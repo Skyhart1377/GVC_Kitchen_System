@@ -53,7 +53,7 @@ Tabs the app creates:
 | RetreatMeals | One day and meal slot on one retreat |
 | RetreatMealItems | The dishes on that meal, including any side swap |
 
-Ids look like `rec_m5k2p8ab`. Renaming a row or sorting the sheet does not break links. Columns are matched by the header name, so a column typed by hand is kept. Empty tabs named for later (`InventoryLots`, `Orders`, and so on) are listed in `src/data/schema.ts` and are not created yet.
+Ids look like `rec_m5k2p8ab`. Renaming a row or sorting the sheet does not break links. Columns are matched by the header name, so a column typed by hand is kept. `GroupProfiles` is created with the other tabs. `InventoryLots`, `Orders`, and `OrderLines` are named in `src/data/schema.ts` and are not created yet.
 
 Who can edit: the editor email saved on the setup screen is the only account that sees Save and Delete. Every other signed-in account is view-only. There is no role-admin screen. The real lock is still the spreadsheet's sharing settings in Google Drive. See `src/auth/access.ts`.
 
@@ -70,7 +70,10 @@ Headcount: guests + staff. A blank per-meal override uses the retreat number. Di
 - View mode (the default) shows only days and meals that have food. Edit menu mode shows the full grid plus the guest, staff, and dietary counts.
 - Scaled amounts follow the headcount. People with dietary restrictions stay inside the total.
 - Home shows the retreat that is underway and the next ones.
-- Dark mode is the default. Light mode is in the header and in Settings.
+- Dark mode is the default (a forest-green theme). Light mode is the sun/moon switch in the sidebar and in Settings.
+- Lists are compact tiles. The name opens the full page. Details, on recipes, retreats, and ingredients, opens a quick reference.
+- A retreat opens on a calendar of only the days the group is here, with prep, oven, ordering, guest, and kitchen-screen views.
+- Group profiles remember who a group is, how they eat, and last year's menu.
 - The published site can be installed as an app (a home-screen icon) on the kitchen computer, a phone, or a tablet.
 
 ## Setup Scott does once

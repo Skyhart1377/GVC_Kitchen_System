@@ -8,6 +8,7 @@
 
 import type { ArchivePlan } from '../domain/archive';
 import type {
+  GroupProfile,
   Ingredient,
   KitchenData,
   MealTemplate,
@@ -218,6 +219,14 @@ export class KitchenRepository {
     await this.upsert('Retreats', retreat.id, fromRetreat(retreat), now);
   }
 
+  async saveGroupProfile(profile: GroupProfile, now = new Date().toISOString()): Promise<void> {
+    await this.upsert('GroupProfiles', profile.id, fromGroupProfile(profile), now);
+  }
+
+  async deleteGroupProfile(id: string): Promise<void> {
+    await this.removeById('GroupProfiles', id);
+  }
+
   /** Removes the retreat, its meals, and any frozen snapshot. Recipes and templates stay. */
   async deleteRetreat(id: string): Promise<void> {
     const meals = await this.readRows('RetreatMeals');
@@ -273,10 +282,6 @@ export class KitchenRepository {
 
   async saveRecipeNote(note: { id: string; recipeId: string; note: string; createdAt: string }, now = new Date().toISOString()): Promise<void> {
     await this.upsertPlain('RecipeNotes', note.id, fromRecipeNote({ ...note, createdAt: note.createdAt || now }));
-  }
-
-  async saveGroupProfile(profile: { id: string; name: string; proteinFactor: number; notes: string }): Promise<void> {
-    await this.upsertPlain('GroupProfiles', profile.id, fromGroupProfile(profile));
   }
 
   async saveMealTasks(mealId: string, tasks: { id: string; retreatMealId: string; task: string; sortOrder: number }[]): Promise<void> {

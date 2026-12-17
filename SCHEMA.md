@@ -25,9 +25,9 @@ One food, stored once.
 | packSize | How much is in a pack or case | Text, such as `6` or `25 lb` |
 | packUnit | Unit of the pack | Text, such as `lb`, `can`, `each` |
 | casePrice | Price for one case, as typed | Text, such as `24.50` |
-| vendor | Who it is bought from | blank, `US Foods`, `Local Vendor` |
-| storageLocation | Where it lives in the kitchen | Text, such as `Walk-in` or `Freezer` |
-| foodRole | Used only to warn when the same protein or starch lands in back-to-back meals. Does not change the scaled amount by itself. | blank, `protein`, `starch` |
+| vendor | Who it is bought from | blank, `US Foods`, `Local Vendor`, `Sam's Club`. A hand-typed name is kept. |
+| storageLocation | Where it lives in the kitchen | `Dry-Storage`, `Fridge`, `Freezer`, `Waitress Cove`, `Cleaning Closet`, or any older text such as `Pantry`. The app does not rewrite a value it does not recognize. |
+| foodRole | Portion factors and the back-to-back variety check. Blank uses 1.0. | blank, `protein`, `starch`, `veg`, `bread`, `dessert`, `drinks` |
 
 ## Recipes
 
@@ -130,7 +130,21 @@ One group visit.
 | updatedAt | Last save | ISO time |
 | archivedAt | When the retreat was frozen. Blank means it still follows live recipes. | ISO time or blank |
 | gfDfCount | Guests who are both gluten-free and dairy-free. Already inside the guest count. Added to both the GF and DF prep counts. | Whole number |
-| groupProfileId | Group whose protein dishes cook extra | `GroupProfiles.id` or blank |
+| groupProfileId | Group this retreat belongs to | `GroupProfiles.id` or blank |
+| eventType | What kind of visit this is | Text, such as `Youth camp` |
+| allDayDrinks | Drinks available all day | `yes`, `no`, or blank (shown as No) |
+| volunteerCount | Volunteers on site | Whole number |
+| bridgeStudentCount | Bridge students | Whole number |
+| summerStaffCount | Summer staff | Whole number |
+| fullTimeStaffCount | Full-time staff | Whole number |
+| fullTimerKidsCount | Kids of full-time staff | Whole number |
+| adultCount | Adults inside the guest count. Blank means the calendar counts every guest as an adult. | Whole number |
+| youthCount | Youth inside the guest count | Whole number |
+| groupProfileId | Group this retreat belongs to | `GroupProfiles.id` or blank |
+| breakfastTime | Usual breakfast serve time | Text, such as `8:00 AM` |
+| lunchTime | Usual lunch serve time | Text, such as `12:00 PM` |
+| dinnerTime | Usual dinner serve time | Text, such as `6:00 PM` |
+| snackTime | Usual snack serve time | Text, such as `3:00 PM` |
 
 Headcount for a meal is guests + staff. Dietary counts are never subtracted.
 
@@ -150,7 +164,8 @@ One meal slot on one day of a retreat.
 | staffOverride | Staff for this meal only | Blank uses the retreat staff count. `0` means zero staff. |
 | notes | Free notes | Text |
 | sortOrder | Order inside the day | Whole number |
-| serveTime | When the meal is served. The cook timeline counts backward from this. | `HH:MM` in 24-hour time, or blank |
+| serveTime | Serve time. Blank uses the retreat time for that slot. `HH:MM` also drives the cook clock. | Text |
+| drinks | Drinks under this meal. Blank uses the template drinks. | Text |
 
 ## RetreatMealItems
 
@@ -254,14 +269,39 @@ A tweak log for one recipe. New notes are added. Old notes stay.
 
 ## GroupProfiles
 
-A named group, such as a church that eats more protein. Protein lines on that group's retreats are multiplied by the factor. Other foods are not.
+One returning group. The first four columns are the original shape. Everything after `notes` was added at the end.
+
+A blank portion factor means 1.0. The factor applies when an ingredient's `foodRole` matches. Protein is one of those roles, so a protein factor still cooks more protein.
 
 | Column | Meaning | Allowed values |
 | --- | --- | --- |
 | id | Stable id. Prefix `grp_`. | Text, required |
 | name | Group name | Text |
-| proteinFactor | Multiplier for protein. `1.25` is 25 percent more. | Number above 0. Blank is treated as 1 |
+| proteinFactor | Protein multiplier | Number, such as `1.25`. Blank means 1.0 |
 | notes | Free notes | Text |
+| ageMix | Who is in the group | Kids, Youth, Adults, Seniors, Mixed, or blank |
+| genderMix | The group makeup | Men's, Women's, Mixed, or blank |
+| eventType | Usual kind of visit | Text |
+| starchFactor | Starch multiplier | Number. Blank means 1.0 |
+| vegFactor | Vegetable multiplier | Number. Blank means 1.0 |
+| breadFactor | Bread multiplier | Number. Blank means 1.0 |
+| dessertFactor | Dessert multiplier | Number. Blank means 1.0 |
+| drinksFactor | Drinks multiplier | Number. Blank means 1.0 |
+| drinkHabits | How they drink | Coffee-heavy, Juice-heavy, Coffee and juice, Light drinks, or blank |
+| allDayDrinks | Default for a new retreat | `yes`, `no`, or blank |
+| spiceTolerance | How hot they like food | Mild, Medium, Hot, Mixed, or blank |
+| kidFriendly | Keep the menu kid-friendly | `yes`, `no`, or blank |
+| favoriteMeals | Meals they ask for | Text |
+| thingsToAvoid | Foods to leave off | Text |
+| serviceStyle | How the meal is served | Buffet, Family style, Plated, or blank |
+| breakfastTime | Default breakfast time | Text |
+| lunchTime | Default lunch time | Text |
+| dinnerTime | Default dinner time | Text |
+| snackTime | Default snack time | Text |
+| leftoverNotes | What came back after the retreat | Text |
+| portionAdjustments | What to cook more or less of next time | Text |
+
+A retreat points at a profile with `Retreats.groupProfileId`. That link is how last year's menu, headcount, and notes show up on the profile.
 
 ## MealTasks
 

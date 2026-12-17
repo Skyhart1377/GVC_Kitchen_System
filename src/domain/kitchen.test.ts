@@ -119,8 +119,9 @@ describe('retreat menu links', () => {
         guestOverride: '',
         staffOverride: '',
         notes: '',
-        sortOrder: 30,
         serveTime: '',
+        drinks: '',
+        sortOrder: 30,
       },
     ];
     expect(scheduledDates(meals)).toEqual(['2027-03-15']);
@@ -223,8 +224,9 @@ describe('delete guards', () => {
           guestOverride: '',
           staffOverride: '',
           notes: '',
-          sortOrder: 10,
           serveTime: '',
+          drinks: '',
+          sortOrder: 10,
         },
       ],
       retreatMealItems: [

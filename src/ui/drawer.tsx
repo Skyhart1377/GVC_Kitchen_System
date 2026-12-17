@@ -12,8 +12,8 @@ export function Drawer({
   children: ReactNode;
 }) {
   return (
-    <div className="drawer-backdrop" onClick={onClose} role="presentation">
-      <aside className="drawer" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
+    <div className="ref-backdrop" onClick={onClose} role="presentation">
+      <aside className="ref-drawer" role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
         <header className="drawer-head">
           <h2>{title}</h2>
           <button type="button" className="btn quiet small" onClick={onClose}>

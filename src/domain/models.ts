@@ -24,10 +24,13 @@ export interface Ingredient {
   packUnit: string;
   /** Price for one case, as typed. Kept as text so cents are not rounded away. */
   casePrice: string;
-  /** US Foods, Local Vendor, or blank. */
+  /** US Foods, Local Vendor, Sam's Club, or blank. A hand-typed vendor is kept. */
   vendor: string;
   storageLocation: string;
-  /** protein, starch, or blank. Used for the back-to-back variety check. */
+  /**
+   * protein, starch, veg, bread, dessert, drinks, or blank.
+   * Group portion factors and the variety check both use this. Blank uses 1.0.
+   */
   foodRole: string;
 }
 
@@ -127,8 +130,24 @@ export interface Retreat {
    * They are already inside the guest count. Prep adds them to both the GF and DF lines.
    */
   gfDfCount: number;
-  /** Optional saved group, such as a conference that eats more protein. */
+  /** GroupProfiles.id. This column already sits right after gfDfCount on the live sheet. */
   groupProfileId: string;
+  /** Retreat, camp, conference, or whatever the group calls the visit. */
+  eventType: string;
+  /** yes, no, or blank. Blank is treated as no on the calendar header. */
+  allDayDrinks: string;
+  volunteerCount: number;
+  bridgeStudentCount: number;
+  summerStaffCount: number;
+  fullTimeStaffCount: number;
+  fullTimerKidsCount: number;
+  /** Blank (0) means the calendar counts every guest as an adult. */
+  adultCount: number;
+  youthCount: number;
+  breakfastTime: string;
+  lunchTime: string;
+  dinnerTime: string;
+  snackTime: string;
 }
 
 /** A substitute cooked on top of the main recipe for one dietary tag. */
@@ -193,12 +212,37 @@ export interface RecipeNote {
   createdAt: string;
 }
 
+/**
+ * A returning group. Portion factors default to 1.0 when the cell is blank.
+ * Columns are append-only after id, name, proteinFactor, and notes.
+ */
 export interface GroupProfile {
   id: string;
   name: string;
-  /** 1.25 means protein dishes cook 25 percent more for this group. */
+  /** 0 means blank, which scaling treats as 1.0. */
   proteinFactor: number;
   notes: string;
+  ageMix: string;
+  genderMix: string;
+  eventType: string;
+  starchFactor: number;
+  vegFactor: number;
+  breadFactor: number;
+  dessertFactor: number;
+  drinksFactor: number;
+  drinkHabits: string;
+  allDayDrinks: string;
+  spiceTolerance: string;
+  kidFriendly: string;
+  favoriteMeals: string;
+  thingsToAvoid: string;
+  serviceStyle: string;
+  breakfastTime: string;
+  lunchTime: string;
+  dinnerTime: string;
+  snackTime: string;
+  leftoverNotes: string;
+  portionAdjustments: string;
 }
 
 export interface MealTask {
@@ -235,8 +279,10 @@ export interface RetreatMeal {
   staffOverride: string;
   notes: string;
   sortOrder: number;
-  /** Clock time the meal is served, HH:MM, or blank. */
+  /** Blank uses the retreat's usual time for this meal slot. HH:MM also works for the cook clock. */
   serveTime: string;
+  /** Blank uses the template drinks, then the all-day drinks line. */
+  drinks: string;
 }
 
 /**

@@ -21,7 +21,9 @@ import { useRoute } from './router';
 import { SettingsScreen } from './settings';
 import { SetupScreen, SignInScreen } from './setup';
 import { Shell } from './shell';
+import { SearchProvider } from './search';
 import { TemplatesScreen } from './templates';
+import { GroupsScreen } from './groups';
 import { Page, PageHead } from './widgets';
 
 type ThemeName = 'dark' | 'light';
@@ -34,7 +36,7 @@ function useTheme(): { theme: ThemeName; toggle: () => void } {
   const [theme, setTheme] = useState<ThemeName>(currentTheme);
   function apply(next: ThemeName) {
     document.documentElement.setAttribute('data-theme', next);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f6f1e6' : '#1c1814');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f6f7f4' : '#121714');
     localStorage.setItem('gvc.theme', next);
     setTheme(next);
   }
@@ -195,13 +197,14 @@ function Framed({
   } else if (route.name === 'ingredients' || route.name === 'ingredient') screen = <IngredientsScreen />;
   else if (route.name === 'recipes' || route.name === 'recipe') screen = <RecipesScreen />;
   else if (route.name === 'templates' || route.name === 'template') screen = <TemplatesScreen />;
+  else if (route.name === 'groups' || route.name === 'group') screen = <GroupsScreen />;
   else if (route.name === 'retreats') screen = <RetreatList />;
   else if (route.name === 'retreat-new') screen = <NewRetreat />;
   else if (route.name === 'print') screen = <PrintView id={route.id} kind={route.kind} />;
-  else if (route.name === 'calendar') screen = <CalendarScreen id={route.id} />;
+  else if (route.name === 'weeks') screen = <CalendarScreen id={route.id} />;
   else if (route.name === 'pantry') screen = <PantryScreen />;
   else if (route.name === 'retreat' && route.kitchen) screen = <KitchenMode id={route.id} />;
-  else if (route.name === 'retreat') screen = <RetreatDetail id={route.id} editing={route.editing} />;
+  else if (route.name === 'retreat') screen = <RetreatDetail id={route.id} editing={route.editing} view={route.view} />;
   else if (route.name !== 'home') {
     screen = (
       <Page narrow>
@@ -211,8 +214,10 @@ function Framed({
   }
 
   return (
-    <Shell theme={theme} onToggleTheme={onToggleTheme}>
-      {screen}
-    </Shell>
+    <SearchProvider>
+      <Shell theme={theme} onToggleTheme={onToggleTheme}>
+        {screen}
+      </Shell>
+    </SearchProvider>
   );
 }

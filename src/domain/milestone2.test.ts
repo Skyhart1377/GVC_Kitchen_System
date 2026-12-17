@@ -134,8 +134,9 @@ describe('archive and dietary swaps', () => {
       guestOverride: '',
       staffOverride: '',
       notes: '',
-      sortOrder: 10,
       serveTime: '',
+      drinks: '',
+      sortOrder: 10,
     });
     data.retreatMealItems.push({
       id: 'rmi_1',
@@ -205,6 +206,7 @@ describe('archive and dietary swaps', () => {
     expect(copy.retreat.id).not.toBe(source.id);
     expect(copy.retreat.archivedAt).toBe('');
     expect(copy.meals).toHaveLength(1);
+    expect(copy.meals[0]?.date).toBe('2027-06-02');
     expect(copy.items[0]?.recipeId).toBe('rec_cake');
     expect(copy.items[0]?.retreatMealId).toBe(copy.meals[0]?.id);
   });
@@ -227,7 +229,10 @@ describe('additive schema', () => {
     expect(TABLE_HEADERS.Recipes.slice(-4)).toEqual(['ovenType', 'leadHours', 'leadNote', 'isPlanB']);
     expect(TABLE_HEADERS.Ingredients[8]).toBe('altitudeRole');
     expect(TABLE_HEADERS.Retreats.includes('archivedAt')).toBe(true);
-    expect(TABLE_HEADERS.Retreats.slice(-2)).toEqual(['gfDfCount', 'groupProfileId']);
+    expect(TABLE_HEADERS.Retreats.includes('gfDfCount')).toBe(true);
+    const gfIndex = TABLE_HEADERS.Retreats.indexOf('gfDfCount');
+    expect(TABLE_HEADERS.Retreats[gfIndex + 1]).toBe('groupProfileId');
+    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('snackTime');
   });
 
   it('adds new columns at the end of an existing sheet without moving data', async () => {

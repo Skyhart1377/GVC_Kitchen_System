@@ -37,8 +37,9 @@ describe('dietary-only dishes', () => {
       guestOverride: '',
       staffOverride: '',
       notes: '',
-      sortOrder: 10,
       serveTime: '',
+      drinks: '',
+      sortOrder: 10,
     });
     data.retreatMealItems.push(
       {

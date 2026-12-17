@@ -3,17 +3,20 @@
 import { href } from './router';
 import { useKitchen } from './kitchen';
 import { formatDateRange } from '../domain/dates';
-import { isArchived } from '../domain/archive';
 import { homeBoard, menuLabel, retreatTiming } from '../domain/home';
-import { dietaryChips, retreatHeadcount } from '../domain/scaling';
+import { retreatHeadcount } from '../domain/scaling';
 import { todayISO } from '../domain/dates';
 import { prepReminders } from '../domain/phase1';
+import { usePageQuery } from './search';
+import { SmallTile, TileGrid } from './tiles';
 import { Empty, Notice, Page, PageHead } from './widgets';
 
 export function HomeScreen() {
   const { data, canEdit, loading } = useKitchen();
   const today = todayISO();
-  const board = homeBoard(data.retreats, today);
+  const query = usePageQuery().trim().toLowerCase();
+  const visible = query ? data.retreats.filter((retreat) => retreat.name.toLowerCase().includes(query)) : data.retreats;
+  const board = homeBoard(visible, today);
   const reminders = prepReminders({
     today,
     retreats: data.retreats,
@@ -54,40 +57,23 @@ export function HomeScreen() {
         </Empty>
       ) : null}
 
-      <div className="home-grid">
+      {board.featured.length > 0 ? <TileGrid>
         {board.featured.map((retreat) => {
           const timing = retreatTiming(retreat, today);
-          const chips = dietaryChips(retreat);
           return (
-            <a key={retreat.id} className="card feature-card" href={href(`/retreats/${retreat.id}`)}>
-              <p className="eyebrow">{timing === 'current' ? 'In progress' : `${retreat.season} ${retreat.year}`}</p>
-              <h2>
-                {retreat.name}
-                {isArchived(retreat) ? ' · Archived' : ''}
-              </h2>
-              <p>{formatDateRange(retreat.startDate, retreat.endDate)}</p>
-              <p className="stat">
-                {retreatHeadcount(retreat)} to feed
-                <span>
-                  {retreat.guestCount} guests + {retreat.staffCount} staff
-                </span>
-              </p>
-              <p>{menuLabel(retreat.id, data.retreatMeals)}</p>
-              {chips.length > 0 ? (
-                <p className="chips">
-                  {chips.map((chip) => (
-                    <span key={chip.label} className="chip">
-                      {chip.count} {chip.label}
-                    </span>
-                  ))}
-                </p>
-              ) : (
-                <p className="hint">No dietary counts entered yet.</p>
-              )}
-            </a>
+            <SmallTile
+              key={retreat.id}
+              href={href(`/retreats/${retreat.id}`)}
+              name={retreat.name}
+              attention={timing === 'current'}
+              tags={[
+                { text: timing === 'current' ? 'Today' : `${retreat.season} ${retreat.year}`.trim() || 'Retreat', tone: timing === 'current' ? 'tag-attention' : '' },
+                { text: `${retreatHeadcount(retreat)} to feed` },
+              ]}
+            />
           );
         })}
-      </div>
+      </TileGrid> : null}
 
       {board.later.length > 0 ? (
         <section className="stack">

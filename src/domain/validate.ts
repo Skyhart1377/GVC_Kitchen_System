@@ -2,7 +2,7 @@
 
 import { isSeason } from './dates';
 import { dateOrderProblem, isValidISODate } from './dates';
-import type { Ingredient, MealTemplate, MealTemplateItem, Recipe, RecipeIngredient, Retreat } from './models';
+import type { GroupProfile, Ingredient, MealTemplate, MealTemplateItem, Recipe, RecipeIngredient, Retreat } from './models';
 
 export function validateIngredient(item: Ingredient): string | null {
   if (!item.name.trim()) return 'Give the ingredient a name.';
@@ -41,5 +41,10 @@ export function validateRetreat(retreat: Retreat): string | null {
   }
   if (!isSeason(retreat.season)) return 'Pick a season.';
   if (!/^\d{4}$/.test(retreat.year.trim())) return 'Year should be four digits, such as 2027.';
+  return null;
+}
+
+export function validateGroup(profile: GroupProfile): string | null {
+  if (!profile.name.trim()) return 'Give the group a name.';
   return null;
 }

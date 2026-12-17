@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+export type RetreatView = 'calendar' | 'prep' | 'oven' | 'ordering' | 'guest' | 'board';
+
 export type Route =
   | { name: 'home' }
   | { name: 'settings' }
@@ -11,13 +13,17 @@ export type Route =
   | { name: 'recipe'; id: string }
   | { name: 'templates' }
   | { name: 'template'; id: string }
+  | { name: 'groups' }
+  | { name: 'group'; id: string }
   | { name: 'retreats' }
   | { name: 'retreat-new' }
-  | { name: 'retreat'; id: string; editing: boolean; kitchen: boolean }
-  | { name: 'calendar'; id: string }
+  | { name: 'retreat'; id: string; editing: boolean; kitchen: boolean; view: RetreatView }
+  | { name: 'weeks'; id: string }
   | { name: 'popout'; retreatId: string; mealId: string }
   | { name: 'print'; id: string; kind: 'guest' | 'wall' | 'prep' }
   | { name: 'pantry' };
+
+const RETREAT_VIEWS: readonly RetreatView[] = ['calendar', 'prep', 'oven', 'ordering', 'guest', 'board'];
 
 export function parseRoute(hash: string): Route {
   const path = (hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
@@ -28,15 +34,19 @@ export function parseRoute(hash: string): Route {
   if (section === 'ingredients') return id ? { name: 'ingredient', id } : { name: 'ingredients' };
   if (section === 'recipes') return id ? { name: 'recipe', id } : { name: 'recipes' };
   if (section === 'templates') return id ? { name: 'template', id } : { name: 'templates' };
+  if (section === 'groups') return id ? { name: 'group', id } : { name: 'groups' };
+  if (section === 'pantry') return { name: 'pantry' };
   if (section === 'retreats' && id === 'new') return { name: 'retreat-new' };
   if (section === 'retreats' && id && extra === 'print' && (detail === 'guest' || detail === 'wall' || detail === 'prep')) {
     return { name: 'print', id, kind: detail };
   }
-  if (section === 'retreats' && id && extra === 'calendar') return { name: 'calendar', id };
   if (section === 'retreats' && id && extra === 'board' && detail) return { name: 'popout', retreatId: id, mealId: detail };
-  if (section === 'retreats' && id) return { name: 'retreat', id, editing: extra === 'edit', kitchen: extra === 'kitchen' };
+  if (section === 'retreats' && id && extra === 'weeks') return { name: 'weeks', id };
+  if (section === 'retreats' && id) {
+    const view = (RETREAT_VIEWS as readonly string[]).includes(extra ?? '') ? (extra as RetreatView) : 'calendar';
+    return { name: 'retreat', id, editing: extra === 'edit', kitchen: extra === 'kitchen', view };
+  }
   if (section === 'retreats') return { name: 'retreats' };
-  if (section === 'pantry') return { name: 'pantry' };
   return { name: 'home' };
 }
 
@@ -58,6 +68,9 @@ export function navSection(route: Route): string {
   if (route.name === 'ingredient') return 'ingredients';
   if (route.name === 'recipe') return 'recipes';
   if (route.name === 'template') return 'templates';
-  if (route.name === 'retreat' || route.name === 'retreat-new' || route.name === 'print' || route.name === 'calendar' || route.name === 'popout') return 'retreats';
+  if (route.name === 'group') return 'groups';
+  if (route.name === 'retreat' || route.name === 'retreat-new' || route.name === 'print' || route.name === 'weeks' || route.name === 'popout') {
+    return 'retreats';
+  }
   return route.name;
 }

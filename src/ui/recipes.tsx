@@ -14,10 +14,12 @@ import { recipeUsage, usageBlocksDelete } from '../domain/links';
 import type { Recipe, RecipeIngredient, RecipeSwap } from '../domain/models';
 import { formatQuantity } from '../domain/units';
 import { validateRecipe } from '../domain/validate';
+import { recipeAmountsReady } from '../domain/ordering';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
-import { Drawer, MountainCard } from './drawer';
-import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField, TagChecks } from './widgets';
+import { usePageQuery } from './search';
+import { dietTone, QuickDrawer, SmallTile, TileGrid } from './tiles';
+import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, TagChecks } from './widgets';
 
 export function RecipesScreen() {
   const route = useRoute();
@@ -27,17 +29,17 @@ export function RecipesScreen() {
 
 function RecipeList() {
   const { data, canEdit } = useKitchen();
-  const [query, setQuery] = useState('');
+  const query = usePageQuery();
   const [category, setCategory] = useState('All');
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const [planBOnly, setPlanBOnly] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
   const items = byName(data.recipes).filter((recipe) => {
     if (category !== 'All' && recipe.category !== category) return false;
     if (planBOnly && !recipe.isPlanB) return false;
     return !needle || recipe.name.toLowerCase().includes(needle);
   });
-  const open = items.find((recipe) => recipe.id === openId) ?? data.recipes.find((recipe) => recipe.id === openId);
+  const details = data.recipes.find((recipe) => recipe.id === detailsId) ?? null;
 
   return (
     <Page>
@@ -48,60 +50,81 @@ function RecipeList() {
           </a>
         ) : null}
       </PageHead>
-      <div className="browse">
-        <aside className="filters card pad">
-          <SearchField value={query} onChange={setQuery} placeholder="Search recipes" />
-          <Field label="Category">
-            <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
-              <option>All</option>
-              {RECIPE_CATEGORIES.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </Field>
-          <label className="check">
-            <input type="checkbox" checked={planBOnly} onChange={(event) => setPlanBOnly(event.target.checked)} />
-            <span>Plan B only</span>
-          </label>
-        </aside>
-        {items.length === 0 ? (
-          <Empty>
-            <p>{data.recipes.length === 0 ? 'No recipes yet.' : 'Nothing matches that search.'}</p>
-          </Empty>
-        ) : (
-          <div className="card-grid">
-            {items.map((recipe, index) => (
-              <MountainCard
-                key={recipe.id}
-                name={recipe.name}
-                tone={index}
-                meta={`${recipe.category || 'Recipe'} · serves ${recipe.servings || '—'}`}
-                tags={[
-                  ...(isEstimated(recipe.notes) ? ['Estimated'] : []),
-                  ...(recipe.isPlanB ? ['Plan B'] : []),
-                  ...splitTags(recipe.dietaryTags),
-                ]}
-                onOpen={() => setOpenId(recipe.id)}
-              />
-            ))}
-          </div>
-        )}
+      <div className="toolbar">
+        <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option>All</option>
+          {RECIPE_CATEGORIES.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+        <label className="check">
+          <input type="checkbox" checked={planBOnly} onChange={(event) => setPlanBOnly(event.target.checked)} />
+          <span>Plan B only</span>
+        </label>
       </div>
-      {open ? (
-        <Drawer title={open.name} onClose={() => setOpenId(null)}>
+      {items.length === 0 ? (
+        <Empty>
+          <p>{data.recipes.length === 0 ? 'No recipes yet.' : 'Nothing matches that search.'}</p>
+        </Empty>
+      ) : (
+        <TileGrid>
+          {items.map((recipe) => {
+            const ready = recipeAmountsReady(recipe.id, data.recipeIngredients);
+            const diet = dietTag(recipe.dietaryTags);
+            return (
+              <SmallTile
+                key={recipe.id}
+                href={href(`/recipes/${recipe.id}`)}
+                name={recipe.name}
+                attention={!ready || isEstimated(recipe.notes)}
+                tags={[
+                  { text: recipe.isPlanB ? 'Plan B' : recipe.category || 'Recipe' },
+                  diet ?? (ready ? { text: 'Ready', tone: 'tag-ready' } : { text: 'Needs amounts', tone: 'tag-attention' }),
+                ]}
+                onDetails={() => setDetailsId(recipe.id)}
+              />
+            );
+          })}
+        </TileGrid>
+      )}
+      {details ? (
+        <QuickDrawer title={details.name} onClose={() => setDetailsId(null)}>
           <p>
-            {open.category || 'Recipe'} · tested for {open.servings || '—'}
-            {open.leadHours > 0 ? ` · start ${open.leadHours} hours ahead` : ''}
+            {details.category || 'Recipe'} · serves {details.servings || '—'}
+            {details.leadHours > 0 ? ` · start ${details.leadHours} hours ahead` : ''}
           </p>
-          {open.leadNote ? <p>{open.leadNote}</p> : null}
-          {open.notes ? <p>{open.notes}</p> : null}
-          <a className="btn primary" href={href(`/recipes/${open.id}`)}>
+          {details.leadNote ? <p>{details.leadNote}</p> : null}
+          <p className="chips">
+            {splitTags(details.dietaryTags).map((tag) => (
+              <span key={tag} className={`tag ${dietTone(tagLabel(tag))}`}>
+                {tagLabel(tag)}
+              </span>
+            ))}
+            {details.isPlanB ? <span className="tag tag-attention">Plan B</span> : null}
+            {recipeAmountsReady(details.id, data.recipeIngredients) ? <span className="tag tag-ready">Ready</span> : <span className="tag tag-attention">Needs amounts</span>}
+          </p>
+          {details.notes ? <p>{details.notes}</p> : <p className="hint">No notes.</p>}
+          <a className="btn primary" href={href(`/recipes/${details.id}`)}>
             Open recipe
           </a>
-        </Drawer>
+        </QuickDrawer>
       ) : null}
     </Page>
   );
+}
+
+function dietTag(value: string): { text: string; tone: string } | null {
+  const tags = splitTags(value);
+  if (tags.includes('gf') && tags.includes('df')) return { text: 'Gluten + Dairy Free', tone: 'tag-both' };
+  if (tags.includes('gf')) return { text: 'Gluten Free', tone: 'tag-gf' };
+  if (tags.includes('df')) return { text: 'Dairy Free', tone: 'tag-df' };
+  return null;
+}
+
+function tagLabel(tag: string): string {
+  if (tag === 'gf') return 'Gluten Free';
+  if (tag === 'df') return 'Dairy Free';
+  return tag;
 }
 
 function RecipeEditor({ id }: { id: string }) {

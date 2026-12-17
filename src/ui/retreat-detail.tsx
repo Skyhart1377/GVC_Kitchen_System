@@ -7,8 +7,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DISH_ROLES, dishRoleLabel, MEAL_SLOTS, mealSlotLabel } from '../domain/catalog';
-import { dateOrderProblem, formatDate, suggestSeasonYear } from '../domain/dates';
-import { editDates, editRangeTooLong, extraDish, itemsForMeal, mealFromRecipe, mealFromTemplate, mealsOnDate, scheduledDates, swapMealItem } from '../domain/menu';
+import { dateOrderProblem, formatDate, formatDateRange, suggestSeasonYear } from '../domain/dates';
+import { editDates, editRangeTooLong, extraDish, itemsForMeal, mealFromRecipe, mealFromTemplate, mealsOnDate, swapMealItem } from '../domain/menu';
 import type { Recipe, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
 import { isArchived, planClone, presentMeal } from '../domain/archive';
 import { DIETARY_ONLY_TAGS, portionForDish } from '../domain/diet';
@@ -16,7 +16,12 @@ import { backwardsTimeline, laterToday, lineCost, varietyWarnings } from '../dom
 import { dietaryChips, mealHeadcount, retreatHeadcount } from '../domain/scaling';
 import { validateRetreat } from '../domain/validate';
 import { createId } from '../data/ids';
-import { href } from './router';
+import { allDayDrinksLabel } from '../domain/calendar';
+import { href, type RetreatView } from './router';
+import { usePageQuery } from './search';
+import { RetreatCalendar } from './retreat-calendar';
+import { BoardPlan, GuestPreview, OrderingPlan, OvenPlan, PrepPlan } from './retreat-plans';
+import { dietTone } from './tiles';
 import { useKitchen } from './kitchen';
 import { RetreatFields } from './retreats';
 import { MealSheet } from './meal-sheet';
@@ -24,7 +29,7 @@ import { usePhoneOrTablet } from './kitchen-mode';
 import { openMealBoard } from './popout';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
-export function RetreatDetail({ id, editing }: { id: string; editing: boolean }) {
+export function RetreatDetail({ id, editing, view }: { id: string; editing: boolean; view: RetreatView }) {
   const kitchen = useKitchen();
   const retreat = kitchen.data.retreats.find((item) => item.id === id);
   if (!retreat) {
@@ -35,7 +40,7 @@ export function RetreatDetail({ id, editing }: { id: string; editing: boolean })
       </Page>
     );
   }
-  if (!editing || !kitchen.canEdit || isArchived(retreat)) return <RetreatView retreat={retreat} />;
+  if (!editing || !kitchen.canEdit || isArchived(retreat)) return <RetreatView retreat={retreat} view={view} />;
   return <RetreatEdit key={retreat.id} retreat={retreat} />;
 }
 
@@ -62,18 +67,17 @@ function ScaledDishes({ retreat, meal }: { retreat: Retreat; meal: RetreatMeal }
   return <MealSheet presented={presented} />;
 }
 
-function RetreatView({ retreat }: { retreat: Retreat }) {
+function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView }) {
   const kitchen = useKitchen();
-  const { data, canEdit } = kitchen;
-  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
-  const dates = scheduledDates(meals);
+  const { canEdit } = kitchen;
   const chips = dietaryChips(retreat);
-  const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const narrow = usePhoneOrTablet();
   const archived = isArchived(retreat);
+  const query = usePageQuery();
+  if (view === 'board') return <BoardPlan retreat={retreat} />;
 
   async function archive() {
     setBusy(true);
@@ -89,7 +93,10 @@ function RetreatView({ retreat }: { retreat: Retreat }) {
 
   return (
     <Page>
-      <PageHead title={retreat.name} lede={`${retreat.season} ${retreat.year} · ${formatDate(retreat.startDate, false)} – ${formatDate(retreat.endDate, false)}`}>
+      <PageHead
+        title={retreat.name}
+        lede={`${retreat.eventType ? `${retreat.eventType} · ` : ''}${retreat.season} ${retreat.year} · ${formatDateRange(retreat.startDate, retreat.endDate)} · All-day drinks: ${allDayDrinksLabel(retreat.allDayDrinks)}`}
+      >
         {canEdit && !archived ? (
           <a className="btn primary" href={href(`/retreats/${retreat.id}/edit`)}>
             Edit menu
@@ -148,52 +155,53 @@ function RetreatView({ retreat }: { retreat: Retreat }) {
       ) : null}
       <HeadcountLine retreat={retreat} />
       <RetreatInsights retreat={retreat} />
-      {chips.length > 0 ? (
+      <RetreatViews id={retreat.id} view={view} />
+      {view === 'calendar' ? <RetreatCalendar retreat={retreat} query={query} /> : null}
+      {view === 'prep' ? <PrepPlan retreat={retreat} /> : null}
+      {view === 'oven' ? <OvenPlan retreat={retreat} /> : null}
+      {view === 'ordering' ? <OrderingPlan retreat={retreat} /> : null}
+      {view === 'guest' ? <GuestPreview retreat={retreat} /> : null}
+      {view !== 'calendar' && chips.length > 0 ? (
         <p className="chips">
           {chips.map((chip) => (
-            <span key={chip.label} className="chip">
+            <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
               {chip.count} {chip.label}
             </span>
           ))}
         </p>
       ) : null}
-      {retreat.notes ? <p>{retreat.notes}</p> : null}
-      {dates.length === 0 ? (
-        <Empty>
-          <p>No meals scheduled yet.</p>
-          {canEdit && !archived ? (
-            <a className="btn primary" href={href(`/retreats/${retreat.id}/edit`)}>
-              Add meals
-            </a>
-          ) : null}
-        </Empty>
-      ) : (
-        dates.map((date) => (
-          <section key={date} className="day-block">
-            <h2>{formatDate(date)}</h2>
-            {mealsOnDate(meals, date).map((meal) => {
-              const count = mealHeadcount(retreat, meal);
-              const dishes = itemsForMeal(data.retreatMealItems, meal.id);
-              const open = openId === meal.id;
-              return (
-                <article key={meal.id} className={`meal slot-${meal.mealSlot}`}>
-                  <button type="button" className="meal-toggle" onClick={() => setOpenId(open ? null : meal.id)} aria-expanded={open}>
-                    <span>
-                      <strong>{mealSlotLabel(meal.mealSlot)}</strong> · {meal.name || 'Meal'}
-                    </span>
-                    <span className="hint">{open ? 'Hide amounts' : 'Show amounts'} · {count.total} to feed</span>
-                  </button>
-                  <p className="dish-names">
-                    {dishes.map((item) => data.recipes.find((recipe) => recipe.id === item.recipeId)?.name ?? 'Missing recipe').join(' · ') || 'No dishes'}
-                  </p>
-                  {open ? <ScaledDishes retreat={retreat} meal={meal} /> : null}
-                </article>
-              );
-            })}
-          </section>
-        ))
-      )}
+      {view === 'prep' && retreat.notes ? <p>{retreat.notes}</p> : null}
     </Page>
+  );
+}
+
+const RETREAT_VIEWS: { id: RetreatView; label: string }[] = [
+  { id: 'calendar', label: 'Calendar' },
+  { id: 'prep', label: 'Prep plan' },
+  { id: 'oven', label: 'Oven plan' },
+  { id: 'ordering', label: 'Ordering' },
+  { id: 'guest', label: 'Guest PDF' },
+  { id: 'board', label: 'Pop-out' },
+];
+
+function RetreatViews({ id, view }: { id: string; view: RetreatView }) {
+  return (
+    <nav className="view-nav" aria-label="Retreat views">
+      {RETREAT_VIEWS.map((item) =>
+        item.id === 'board' ? (
+          <a key={item.id} className="btn small" href={href(`/retreats/${id}/board`)} target="_blank" rel="noopener">
+            Pop-out
+          </a>
+        ) : (
+          <a key={item.id} className={item.id === view ? 'btn small primary' : 'btn small'} href={href(item.id === 'calendar' ? `/retreats/${id}` : `/retreats/${id}/${item.id}`)}>
+            {item.label}
+          </a>
+        ),
+      )}
+      <a className="btn small" href={href(`/retreats/${id}/weeks`)}>
+        Weeks
+      </a>
+    </nav>
   );
 }
 
@@ -382,6 +390,7 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
   const [open, setOpen] = useState(false);
   const [guestOverride, setGuestOverride] = useState(meal.guestOverride);
   const [staffOverride, setStaffOverride] = useState(meal.staffOverride);
+  const [drinks, setDrinks] = useState(meal.drinks);
   const template = kitchen.data.mealTemplates.find((item) => item.id === meal.templateId);
   const [serveTime, setServeTime] = useState(meal.serveTime);
   const [customLabel, setCustomLabel] = useState('');
@@ -392,7 +401,8 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
     setGuestOverride(meal.guestOverride);
     setStaffOverride(meal.staffOverride);
     setServeTime(meal.serveTime);
-  }, [meal.guestOverride, meal.staffOverride, meal.serveTime]);
+    setDrinks(meal.drinks);
+  }, [meal.guestOverride, meal.staffOverride, meal.serveTime, meal.drinks]);
 
   async function saveItems(nextMeal: RetreatMeal, nextItems: RetreatMealItem[]) {
     try {
@@ -574,6 +584,12 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
             }}
           />
           <small className="hint">Blank uses the retreat staff count.</small>
+        </label>
+        <label className="field">
+          <span>Drinks</span>
+          <input value={drinks} placeholder={template?.drinks || 'Coffee, lemonade'} onChange={(event) => setDrinks(event.target.value)} onBlur={() => {
+            if (drinks !== meal.drinks) void saveItems({ ...meal, guestOverride, staffOverride, serveTime, drinks }, items);
+          }} />
         </label>
       </div>
       <button type="button" className="btn quiet small" onClick={() => setOpen((value) => !value)} aria-expanded={open}>

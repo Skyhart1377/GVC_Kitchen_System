@@ -135,8 +135,9 @@ describe('kitchen repository', () => {
         guestOverride: '',
         staffOverride: '',
         notes: '',
-        sortOrder: 10,
         serveTime: '',
+        drinks: '',
+        sortOrder: 10,
       },
       [
         {

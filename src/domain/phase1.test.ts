@@ -43,8 +43,8 @@ describe('phase 1 kitchen math', () => {
     expect(reminders[0]?.text).toMatch(/Thaw Roast/);
 
     const meals: RetreatMeal[] = [
-      { id: 'a', retreatId: 'ret', date: '2027-03-14', mealSlot: 'lunch', templateId: '', name: 'Lunch', guestOverride: '', staffOverride: '', notes: '', sortOrder: 1, serveTime: '' },
-      { id: 'b', retreatId: 'ret', date: '2027-03-14', mealSlot: 'dinner', templateId: '', name: 'Dinner', guestOverride: '', staffOverride: '', notes: '', sortOrder: 2, serveTime: '' },
+      { id: 'a', retreatId: 'ret', date: '2027-03-14', mealSlot: 'lunch', templateId: '', name: 'Lunch', guestOverride: '', staffOverride: '', notes: '', sortOrder: 1, serveTime: '', drinks: '' },
+      { id: 'b', retreatId: 'ret', date: '2027-03-14', mealSlot: 'dinner', templateId: '', name: 'Dinner', guestOverride: '', staffOverride: '', notes: '', sortOrder: 2, serveTime: '', drinks: '' },
     ];
     const items: RetreatMealItem[] = [
       { id: '1', retreatMealId: 'a', recipeId: 'rec', role: 'main', sortOrder: 1, sourceTemplateId: '', sourceTemplateItemId: '', swappedFromRecipeId: '', notes: '', dietaryTag: '', isCustom: '', customLabel: '' },
@@ -60,7 +60,7 @@ describe('phase 1 kitchen math', () => {
   });
 
   it('names the extra to prep when the same food returns later today', () => {
-    const lunch: RetreatMeal = { id: 'a', retreatId: 'ret', date: '2027-03-14', mealSlot: 'lunch', templateId: '', name: 'Lunch', guestOverride: '', staffOverride: '', notes: '', sortOrder: 1, serveTime: '' };
+    const lunch: RetreatMeal = { id: 'a', retreatId: 'ret', date: '2027-03-14', mealSlot: 'lunch', templateId: '', name: 'Lunch', guestOverride: '', staffOverride: '', notes: '', sortOrder: 1, serveTime: '', drinks: '' };
     const dinner: RetreatMeal = { ...lunch, id: 'b', mealSlot: 'dinner', name: 'Dinner' };
     const items: RetreatMealItem[] = [
       { id: '1', retreatMealId: 'a', recipeId: 'rec', role: 'main', sortOrder: 1, sourceTemplateId: '', sourceTemplateItemId: '', swappedFromRecipeId: '', notes: '', dietaryTag: '', isCustom: '', customLabel: '' },

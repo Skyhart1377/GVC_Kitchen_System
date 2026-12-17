@@ -79,6 +79,17 @@ export const ALLERGENS = [
   ['sesame', 'Sesame'],
 ] as const;
 
+export const VENDORS = ['US Foods', 'Local Vendor', "Sam's Club"] as const;
+
+export const FOOD_ROLES = [
+  ['protein', 'Protein'],
+  ['starch', 'Starch'],
+  ['veg', 'Vegetable'],
+  ['bread', 'Bread'],
+  ['dessert', 'Dessert'],
+  ['drinks', 'Drinks'],
+] as const;
+
 export const COMMON_UNITS = [
   'tsp',
   'tbsp',

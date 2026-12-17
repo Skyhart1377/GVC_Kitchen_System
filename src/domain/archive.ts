@@ -8,8 +8,11 @@
  */
 
 import { createId } from '../data/ids';
+import { addYearsISO, daysBetween, shiftISODate, suggestSeasonYear } from './dates';
+import { portionFactor } from './groups';
 import { itemsForMeal } from './menu';
 import type {
+  GroupProfile,
   KitchenData,
   RecipeSwap,
   Retreat,
@@ -136,6 +139,8 @@ export function swapsFor(data: KitchenData, retreat: Retreat, recipeId: string):
 
 export interface ScaledRow {
   ingredientName: string;
+  totalAmount: number;
+  unit: string;
   totalLabel: string;
   perPersonLabel: string;
   prepNote: string;
@@ -144,15 +149,22 @@ export interface ScaledRow {
   rawLabel: string;
 }
 
-export function scaleView(lines: readonly ViewLine[], people: number, baked: boolean, proteinFactor = 1): ScaledRow[] {
+export function scaleView(
+  lines: readonly ViewLine[],
+  people: number,
+  baked: boolean,
+  profile?: GroupProfile | null,
+): ScaledRow[] {
   const headcount = people > 0 ? people : 0;
   return lines.map((line) => {
-    const factor = line.foodRole === 'protein' && proteinFactor > 0 ? proteinFactor : 1;
+    const factor = portionFactor(profile, line.foodRole);
     const total = line.amountPerServing * headcount * factor;
     const yieldPercent = line.yieldPercent || 100;
     const purchased = rawAmount(total, yieldPercent);
     return {
       ingredientName: line.ingredientName,
+      totalAmount: total,
+      unit: line.unit,
       totalLabel: formatQuantity(total, line.unit),
       perPersonLabel: formatQuantity(line.amountPerServing, line.unit),
       prepNote: line.prepNote,
@@ -199,8 +211,7 @@ function ovenNoteFor(view: RecipeView): string {
 
 export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMeal): PresentedMeal {
   const head = mealHeadcount(retreat, meal);
-  const profile = data.groupProfiles.find((item) => item.id === retreat.groupProfileId);
-  const proteinFactor = profile && profile.proteinFactor > 0 ? profile.proteinFactor : 1;
+  const profile = data.groupProfiles.find((item) => item.id === retreat.groupProfileId) ?? null;
   const dishes: PresentedDish[] = [];
   const ovenDishes: OvenDish[] = [];
   for (const item of itemsForMeal(data.retreatMealItems, meal.id)) {
@@ -246,7 +257,7 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
     const estimated = view.estimated || isEstimated(item.notes);
     const swaps = swapsFor(data, retreat, item.recipeId).map((swap) => ({
       ...swap,
-      rows: scaleView(swap.view.lines, swap.count, swap.view.bakedGood, proteinFactor),
+      rows: scaleView(swap.view.lines, swap.count, swap.view.bakedGood, profile),
       ovenNote: ovenNoteFor(swap.view),
     }));
     dishes.push({
@@ -256,7 +267,7 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
       portionLabel: portion.dietaryOnly ? `${dietaryTagLabel(portion.tag)} only · ${portion.people} people, not the full meal` : '',
       customLabel: '',
       view: { ...view, estimated },
-      rows: scaleView(view.lines, portion.people, view.bakedGood, proteinFactor),
+      rows: scaleView(view.lines, portion.people, view.bakedGood, profile),
       ovenNote: ovenNoteFor(view),
       swaps,
     });
@@ -399,14 +410,57 @@ export function planClone(input: {
   };
   const meals: RetreatMeal[] = [];
   const items: RetreatMealItem[] = [];
+  const shift = daysBetween(input.source.startDate, input.startDate);
   for (const meal of input.meals.filter((item) => item.retreatId === input.source.id)) {
     const mealId = newId('rml');
-    meals.push({ ...meal, id: mealId, retreatId });
+    meals.push({ ...meal, id: mealId, retreatId, date: shiftISODate(meal.date, shift) });
     for (const item of input.items.filter((row) => row.retreatMealId === meal.id)) {
       items.push({ ...item, id: newId('rmi'), retreatMealId: mealId });
     }
   }
   return { retreat, meals, items };
+}
+
+/**
+ * Clone last year's menu onto the dates being set up.
+ * When no dates are typed yet, the copy lands one year later.
+ * Pass id to drop the meals onto a retreat that was just started.
+ */
+export function planLastYearClone(input: {
+  source: Retreat;
+  meals: readonly RetreatMeal[];
+  items: readonly RetreatMealItem[];
+  profileId: string;
+  name?: string;
+  startDate?: string;
+  endDate?: string;
+  season?: string;
+  year?: string;
+  guestCount?: number;
+  staffCount?: number;
+  id?: string;
+}): { retreat: Retreat; meals: RetreatMeal[]; items: RetreatMealItem[] } {
+  const startDate = input.startDate || addYearsISO(input.source.startDate, 1);
+  const endDate = input.endDate || addYearsISO(input.source.endDate, 1);
+  const suggestion = suggestSeasonYear(startDate);
+  const plan = planClone({
+    source: input.source,
+    meals: input.meals,
+    items: input.items,
+    name: (input.name || input.source.name).trim(),
+    startDate,
+    endDate,
+    season: input.season || suggestion?.season || input.source.season,
+    year: input.year || suggestion?.year || input.source.year,
+    guestCount: input.guestCount && input.guestCount > 0 ? input.guestCount : input.source.guestCount,
+    staffCount: input.staffCount && input.staffCount > 0 ? input.staffCount : input.source.staffCount,
+  });
+  plan.retreat.groupProfileId = input.profileId || input.source.groupProfileId;
+  if (input.id && input.id !== plan.retreat.id) {
+    for (const meal of plan.meals) meal.retreatId = input.id;
+    plan.retreat.id = input.id;
+  }
+  return plan;
 }
 
 export function seasonRank(season: string): number {

@@ -1,0 +1,184 @@
+/**
+ * One retreat, only the days it runs. Counts sit beside the dishes the way
+ * the spring planning sheet does: Adult, Youth, Staff, Total, then drinks.
+ */
+
+import { mealSlotLabel } from '../domain/catalog';
+import { allDayDrinksLabel, countStack, dailyMealTotals, drinksForMeal, retreatDays, serveTime } from '../domain/calendar';
+import { monthDay, spanTooLong, todayISO, weekdayShort } from '../domain/dates';
+import { mealsOnDate } from '../domain/menu';
+import type { Retreat, RetreatMeal } from '../domain/models';
+import { useKitchen } from './kitchen';
+import { dietTone } from './tiles';
+
+export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: string }) {
+  const { data } = useKitchen();
+  const dates = retreatDays(retreat);
+  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
+  const today = todayISO();
+  const needle = query.trim().toLowerCase();
+  const totals = dailyMealTotals(retreat, meals, dates);
+  const both = retreat.gfDfCount || 0;
+  const staffRows = [
+    ['Volunteers', retreat.volunteerCount],
+    ['Bridge students', retreat.bridgeStudentCount],
+    ['Summer staff', retreat.summerStaffCount],
+    ['Full-time staff', retreat.fullTimeStaffCount],
+    ['Full-timer kids', retreat.fullTimerKidsCount],
+  ] as const;
+
+  return (
+    <div className="calendar-layout">
+      <div className="cal-scroll">
+        {dates.length === 0 ? <p className="hint">Add a start and end date to see the days.</p> : null}
+        {dates.length > 0 ? (
+          <div className="cal-grid" style={{ gridTemplateColumns: `7.4rem repeat(${dates.length}, minmax(9.2rem, 1fr))` }}>
+            <div className="cal-corner" />
+            {dates.map((date) => (
+              <div key={date} className={date === today ? 'cal-head is-today' : 'cal-head'}>
+                <strong>{weekdayShort(date)}</strong>
+                <span>{monthDay(date)}</span>
+              </div>
+            ))}
+            {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((slot) => (
+              <SlotRow key={slot} slot={slot} dates={dates} meals={meals} retreat={retreat} today={today} needle={needle} />
+            ))}
+          </div>
+        ) : null}
+        {spanTooLong(retreat.startDate, retreat.endDate, 21) ? <p className="hint">Showing the first 21 days. Shorten the dates if this retreat is longer than that.</p> : null}
+      </div>
+      <aside className="side-panel">
+        <section>
+          <h2>Staff breakdown</h2>
+          <ul className="metric-list">
+            {staffRows.map(([label, count]) => (
+              <li key={label}>
+                <span>{label}</span>
+                <strong>{count || 0}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>Daily totals</h2>
+          {totals.length === 0 ? (
+            <p className="hint">No days yet.</p>
+          ) : (
+            <div className="cal-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Meal</th>
+                    {totals.map((day) => (
+                      <th key={day.date}>{day.weekday}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <TotalRow label="Breakfast" values={totals.map((day) => day.breakfast)} />
+                  <TotalRow label="Lunch" values={totals.map((day) => day.lunch)} />
+                  <TotalRow label="Dinner" values={totals.map((day) => day.dinner)} />
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section>
+          <h2>Dietary counts</h2>
+          <ul className="metric-list">
+            <DietRow label="Gluten Free" count={retreat.gfCount + both} />
+            <DietRow label="Dairy Free" count={retreat.dfCount + both} />
+            <DietRow label="Gluten + Dairy Free" count={both} />
+            <li>
+              <span className="tag tag-allergy">Other</span>
+              <strong>
+                {retreat.otherDietaryCount > 0
+                  ? `${retreat.otherDietaryLabel || 'Note'} (${retreat.otherDietaryCount})`
+                  : '0'}
+              </strong>
+            </li>
+          </ul>
+          <p className="hint">All-day drinks: {allDayDrinksLabel(retreat.allDayDrinks)}</p>
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+function SlotRow({
+  slot,
+  dates,
+  meals,
+  retreat,
+  today,
+  needle,
+}: {
+  slot: string;
+  dates: string[];
+  meals: RetreatMeal[];
+  retreat: Retreat;
+  today: string;
+  needle: string;
+}) {
+  const { data } = useKitchen();
+  return (
+    <>
+      <div className="cal-slot">
+        <strong>{mealSlotLabel(slot)}</strong>
+        <small>{serveTime(retreat, slot)}</small>
+      </div>
+      {dates.map((date) => {
+        const inSlot = mealsOnDate(meals, date).filter((meal) => meal.mealSlot === slot);
+        const meal = inSlot[0];
+        const names = inSlot.flatMap((item) => dishNames(data, item));
+        const stack = countStack(retreat, meal);
+        const template = meal?.templateId ? data.mealTemplates.find((entry) => entry.id === meal.templateId)?.drinks ?? '' : '';
+        const drinks = meal ? drinksForMeal(meal, template, retreat.allDayDrinks === 'yes') : retreat.allDayDrinks === 'yes' ? 'All-day drinks' : '';
+        const haystack = [...names, meal?.name ?? '', drinks].join(' ').toLowerCase();
+        const dim = Boolean(needle) && !haystack.includes(needle);
+        return (
+          <div key={`${slot}-${date}`} className={date === today ? 'cal-cell is-today' : 'cal-cell'}>
+            <div className={dim ? 'cal-main is-dim' : 'cal-main'}>
+              {names.length === 0 ? <p className="hint">—</p> : <ul className="cal-dishes">{names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}</ul>}
+              {drinks ? <p className="cal-drinks">Drinks: {drinks}</p> : <p className="cal-drinks">Drinks: —</p>}
+            </div>
+            <dl className="count-stack">
+              <div><dt>Adult</dt><dd>{stack.adult}</dd></div>
+              <div><dt>Youth</dt><dd>{stack.youth}</dd></div>
+              <div><dt>Staff</dt><dd>{stack.staff}</dd></div>
+              <div className="total"><dt>Total</dt><dd>{stack.total}</dd></div>
+            </dl>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function dishNames(data: { retreatMealItems: { retreatMealId: string; recipeId: string; sortOrder: number }[]; recipes: { id: string; name: string }[] }, meal: RetreatMeal): string[] {
+  return data.retreatMealItems
+    .filter((item) => item.retreatMealId === meal.id)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((item) => data.recipes.find((recipe) => recipe.id === item.recipeId)?.name)
+    .filter((name): name is string => Boolean(name));
+}
+
+function TotalRow({ label, values }: { label: string; values: (number | null)[] }) {
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      {values.map((value, index) => (
+        <td key={`${label}-${index}`}>{value === null ? '—' : value}</td>
+      ))}
+    </tr>
+  );
+}
+
+function DietRow({ label, count }: { label: string; count: number }) {
+  return (
+    <li>
+      <span className={`tag ${dietTone(label)}`}>{label}</span>
+      <strong>{count}</strong>
+    </li>
+  );
+}

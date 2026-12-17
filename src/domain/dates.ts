@@ -107,6 +107,46 @@ export function compareDates(a: string, b: string): number {
   return a.localeCompare(b);
 }
 
+export function weekdayShort(iso: string): string {
+  const parsed = parseISODate(iso);
+  if (!parsed) return '';
+  const date = new Date(parsed.year, parsed.month - 1, parsed.day);
+  return WEEKDAYS[date.getDay()] ?? '';
+}
+
+export function monthDay(iso: string): string {
+  const parsed = parseISODate(iso);
+  if (!parsed) return iso;
+  return `${MONTHS[parsed.month - 1] ?? ''} ${parsed.day}`;
+}
+
+/** Whole days from `from` to `to`. Zero when either date is not a real calendar day. */
+export function daysBetween(from: string, to: string): number {
+  const start = parseISODate(from);
+  const end = parseISODate(to);
+  if (!start || !end) return 0;
+  const startMs = new Date(start.year, start.month - 1, start.day).getTime();
+  const endMs = new Date(end.year, end.month - 1, end.day).getTime();
+  return Math.round((endMs - startMs) / 86_400_000);
+}
+
+export function shiftISODate(iso: string, days: number): string {
+  const parsed = parseISODate(iso);
+  if (!parsed || !Number.isFinite(days)) return iso;
+  const date = new Date(parsed.year, parsed.month - 1, parsed.day);
+  date.setDate(date.getDate() + Math.round(days));
+  return todayISO(date);
+}
+
+/** Same month and day, the given number of years later. Feb 29 lands on Feb 28. */
+export function addYearsISO(iso: string, years: number): string {
+  const parsed = parseISODate(iso);
+  if (!parsed) return iso;
+  const date = new Date(parsed.year + years, parsed.month - 1, parsed.day);
+  if (date.getMonth() !== parsed.month - 1) date.setDate(0);
+  return todayISO(date);
+}
+
 export function dateOrderProblem(start: string, end: string): boolean {
   if (!isValidISODate(start) || !isValidISODate(end)) return false;
   return end < start;

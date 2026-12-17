@@ -150,21 +150,21 @@ export function WeekGrid({
   onOpen?: (mealId: string) => void;
 }) {
   return (
-    <div className="cal">
-      <div className="cal-head">
+    <div className="week-cal">
+      <div className="week-cal-head">
         <span />
         {days.map((day) => (
           <strong key={day}>{formatDate(day).replace(/,?\s*\d{4}$/, '')}</strong>
         ))}
       </div>
       {slots.map((slot) => (
-        <div key={slot} className="cal-row">
+        <div key={slot} className="week-cal-row">
           <strong>{mealSlotLabel(slot)}</strong>
           {days.map((day) => {
             const meal = meals.find((item) => item.date === day && item.mealSlot === slot);
             const names = meal ? labels(meal.id) : [];
             return (
-              <div key={day} className="cal-cell">
+              <div key={day} className="week-cal-cell">
                 {meal && onOpen ? (
                   <button type="button" onClick={() => onOpen(meal.id)}>
                     <span>{names.join(', ') || meal.name || 'Meal'}</span>
