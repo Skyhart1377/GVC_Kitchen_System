@@ -1,0 +1,5 @@
+{
+  "clientId": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+  "spreadsheetId": "PASTE_THE_SPREADSHEET_ID_OR_FULL_URL",
+  "ownerEmail": "scott@example.com"
+}

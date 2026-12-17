@@ -1,0 +1,243 @@
+/**
+ * Maps between sheet rows and the typed kitchen objects.
+ * Blank numeric cells become 0. Override cells stay strings so blank
+ * ("use the retreat count") is different from 0 ("nobody at this meal").
+ */
+
+import type {
+  Ingredient,
+  MealTemplate,
+  MealTemplateItem,
+  Recipe,
+  RecipeIngredient,
+  Retreat,
+  RetreatMeal,
+  RetreatMealItem,
+} from '../domain/models';
+import { amount, count, fromAmount, fromCount, fromOrder, text, type Row } from './codec';
+
+export function toIngredient(row: Row): Ingredient {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    category: text(row, 'category'),
+    defaultUnit: text(row, 'defaultUnit'),
+    allergens: text(row, 'allergens'),
+    notes: text(row, 'notes'),
+    createdAt: text(row, 'createdAt'),
+    updatedAt: text(row, 'updatedAt'),
+  };
+}
+
+export function fromIngredient(item: Ingredient): Row {
+  return {
+    id: item.id,
+    name: item.name.trim(),
+    category: item.category.trim(),
+    defaultUnit: item.defaultUnit.trim(),
+    allergens: item.allergens.trim(),
+    notes: item.notes.trim(),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+export function toRecipe(row: Row): Recipe {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    category: text(row, 'category'),
+    servings: count(row, 'servings'),
+    instructions: row.instructions ?? '',
+    dietaryTags: text(row, 'dietaryTags'),
+    notes: row.notes ?? '',
+    createdAt: text(row, 'createdAt'),
+    updatedAt: text(row, 'updatedAt'),
+  };
+}
+
+export function fromRecipe(item: Recipe): Row {
+  return {
+    id: item.id,
+    name: item.name.trim(),
+    category: item.category.trim(),
+    servings: fromCount(item.servings),
+    instructions: item.instructions.trim(),
+    dietaryTags: item.dietaryTags.trim(),
+    notes: item.notes.trim(),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+export function toRecipeIngredient(row: Row): RecipeIngredient {
+  return {
+    id: text(row, 'id'),
+    recipeId: text(row, 'recipeId'),
+    ingredientId: text(row, 'ingredientId'),
+    amountPerServing: amount(row, 'amountPerServing'),
+    unit: text(row, 'unit'),
+    prepNote: text(row, 'prepNote'),
+    sortOrder: count(row, 'sortOrder'),
+  };
+}
+
+export function fromRecipeIngredient(item: RecipeIngredient): Row {
+  return {
+    id: item.id,
+    recipeId: item.recipeId,
+    ingredientId: item.ingredientId,
+    amountPerServing: fromAmount(item.amountPerServing),
+    unit: item.unit.trim(),
+    prepNote: item.prepNote.trim(),
+    sortOrder: fromOrder(item.sortOrder),
+  };
+}
+
+export function toMealTemplate(row: Row): MealTemplate {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    description: text(row, 'description'),
+    notes: row.notes ?? '',
+    createdAt: text(row, 'createdAt'),
+    updatedAt: text(row, 'updatedAt'),
+  };
+}
+
+export function fromMealTemplate(item: MealTemplate): Row {
+  return {
+    id: item.id,
+    name: item.name.trim(),
+    description: item.description.trim(),
+    notes: item.notes.trim(),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+export function toMealTemplateItem(row: Row): MealTemplateItem {
+  return {
+    id: text(row, 'id'),
+    templateId: text(row, 'templateId'),
+    recipeId: text(row, 'recipeId'),
+    role: text(row, 'role'),
+    sortOrder: count(row, 'sortOrder'),
+    notes: text(row, 'notes'),
+  };
+}
+
+export function fromMealTemplateItem(item: MealTemplateItem): Row {
+  return {
+    id: item.id,
+    templateId: item.templateId,
+    recipeId: item.recipeId,
+    role: item.role.trim(),
+    sortOrder: fromOrder(item.sortOrder),
+    notes: item.notes.trim(),
+  };
+}
+
+export function toRetreat(row: Row): Retreat {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    startDate: text(row, 'startDate'),
+    endDate: text(row, 'endDate'),
+    season: text(row, 'season'),
+    year: text(row, 'year'),
+    guestCount: count(row, 'guestCount'),
+    staffCount: count(row, 'staffCount'),
+    gfCount: count(row, 'gfCount'),
+    dfCount: count(row, 'dfCount'),
+    nutFreeCount: count(row, 'nutFreeCount'),
+    vegetarianCount: count(row, 'vegetarianCount'),
+    veganCount: count(row, 'veganCount'),
+    otherDietaryCount: count(row, 'otherDietaryCount'),
+    otherDietaryLabel: text(row, 'otherDietaryLabel'),
+    notes: row.notes ?? '',
+    createdAt: text(row, 'createdAt'),
+    updatedAt: text(row, 'updatedAt'),
+  };
+}
+
+export function fromRetreat(item: Retreat): Row {
+  return {
+    id: item.id,
+    name: item.name.trim(),
+    startDate: item.startDate.trim(),
+    endDate: item.endDate.trim(),
+    season: item.season.trim(),
+    year: item.year.trim(),
+    guestCount: fromCount(item.guestCount),
+    staffCount: fromCount(item.staffCount),
+    gfCount: fromCount(item.gfCount),
+    dfCount: fromCount(item.dfCount),
+    nutFreeCount: fromCount(item.nutFreeCount),
+    vegetarianCount: fromCount(item.vegetarianCount),
+    veganCount: fromCount(item.veganCount),
+    otherDietaryCount: fromCount(item.otherDietaryCount),
+    otherDietaryLabel: item.otherDietaryLabel.trim(),
+    notes: item.notes.trim(),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+export function toRetreatMeal(row: Row): RetreatMeal {
+  return {
+    id: text(row, 'id'),
+    retreatId: text(row, 'retreatId'),
+    date: text(row, 'date'),
+    mealSlot: text(row, 'mealSlot'),
+    templateId: text(row, 'templateId'),
+    name: text(row, 'name'),
+    guestOverride: (row.guestOverride ?? '').trim(),
+    staffOverride: (row.staffOverride ?? '').trim(),
+    notes: row.notes ?? '',
+    sortOrder: count(row, 'sortOrder'),
+  };
+}
+
+export function fromRetreatMeal(item: RetreatMeal): Row {
+  return {
+    id: item.id,
+    retreatId: item.retreatId,
+    date: item.date.trim(),
+    mealSlot: item.mealSlot.trim(),
+    templateId: item.templateId.trim(),
+    name: item.name.trim(),
+    guestOverride: item.guestOverride.trim(),
+    staffOverride: item.staffOverride.trim(),
+    notes: item.notes.trim(),
+    sortOrder: fromOrder(item.sortOrder),
+  };
+}
+
+export function toRetreatMealItem(row: Row): RetreatMealItem {
+  return {
+    id: text(row, 'id'),
+    retreatMealId: text(row, 'retreatMealId'),
+    recipeId: text(row, 'recipeId'),
+    role: text(row, 'role'),
+    sortOrder: count(row, 'sortOrder'),
+    sourceTemplateId: text(row, 'sourceTemplateId'),
+    sourceTemplateItemId: text(row, 'sourceTemplateItemId'),
+    swappedFromRecipeId: text(row, 'swappedFromRecipeId'),
+    notes: text(row, 'notes'),
+  };
+}
+
+export function fromRetreatMealItem(item: RetreatMealItem): Row {
+  return {
+    id: item.id,
+    retreatMealId: item.retreatMealId,
+    recipeId: item.recipeId,
+    role: item.role.trim(),
+    sortOrder: fromOrder(item.sortOrder),
+    sourceTemplateId: item.sourceTemplateId.trim(),
+    sourceTemplateItemId: item.sourceTemplateItemId.trim(),
+    swappedFromRecipeId: item.swappedFromRecipeId.trim(),
+    notes: item.notes.trim(),
+  };
+}

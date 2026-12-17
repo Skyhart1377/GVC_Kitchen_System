@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+.vite
+*.local
+
+# Real connection settings stay on the kitchen computer, not in git.
+public/config.json

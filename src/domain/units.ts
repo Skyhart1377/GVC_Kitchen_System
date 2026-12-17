@@ -1,0 +1,130 @@
+/**
+ * Turns scaled amounts into kitchen-sized units.
+ * 48 tbsp becomes 3 cups. This file is also the place for later
+ * high-altitude baking adjustments (8,300 ft) and trim/yield loss —
+ * every screen should call formatQuantity instead of doing its own math.
+ *
+ * Only units in a known family are converted. "each", "clove", and "can"
+ * stay as they are. Pints are skipped on purpose: the kitchen reads
+ * tablespoons, cups, quarts, and gallons.
+ */
+
+interface Family {
+  aliases: Record<string, string>;
+  /** Smallest unit first. inBase = how many of the smallest unit this one holds. */
+  units: { unit: string; inBase: number }[];
+}
+
+const FAMILIES: Family[] = [
+  {
+    aliases: {
+      tsp: 'tsp',
+      teaspoon: 'tsp',
+      teaspoons: 'tsp',
+      tbsp: 'tbsp',
+      tablespoon: 'tbsp',
+      tablespoons: 'tbsp',
+      cup: 'cup',
+      cups: 'cup',
+      quart: 'qt',
+      quarts: 'qt',
+      qt: 'qt',
+      gallon: 'gal',
+      gallons: 'gal',
+      gal: 'gal',
+    },
+    units: [
+      { unit: 'tsp', inBase: 1 },
+      { unit: 'tbsp', inBase: 3 },
+      { unit: 'cup', inBase: 48 },
+      { unit: 'qt', inBase: 192 },
+      { unit: 'gal', inBase: 768 },
+    ],
+  },
+  {
+    aliases: {
+      oz: 'oz',
+      ounce: 'oz',
+      ounces: 'oz',
+      lb: 'lb',
+      lbs: 'lb',
+      pound: 'lb',
+      pounds: 'lb',
+    },
+    units: [
+      { unit: 'oz', inBase: 1 },
+      { unit: 'lb', inBase: 16 },
+    ],
+  },
+  {
+    aliases: {
+      g: 'g',
+      gram: 'g',
+      grams: 'g',
+      kg: 'kg',
+      kilogram: 'kg',
+      kilograms: 'kg',
+    },
+    units: [
+      { unit: 'g', inBase: 1 },
+      { unit: 'kg', inBase: 1000 },
+    ],
+  },
+];
+
+export interface Quantity {
+  amount: number;
+  unit: string;
+}
+
+function findFamily(unit: string): { family: Family; canonical: string } | null {
+  const key = unit.trim().toLowerCase();
+  for (const family of FAMILIES) {
+    const canonical = family.aliases[key];
+    if (canonical) return { family, canonical };
+  }
+  return null;
+}
+
+/**
+ * Pick the largest unit that still comes out to at least 1.
+ * 0.5 lb stays 8 oz. 48 tbsp (exactly 3 cups, and less than a quart) stays cups.
+ */
+export function tidyQuantity(amount: number, unit: string): Quantity {
+  if (!Number.isFinite(amount)) return { amount, unit: unit.trim() };
+  const found = findFamily(unit);
+  if (!found) return { amount, unit: unit.trim() };
+
+  const spec = found.family.units.find((item) => item.unit === found.canonical);
+  if (!spec) return { amount, unit: found.canonical };
+
+  const inBase = amount * spec.inBase;
+  let chosen = found.family.units[0];
+  if (!chosen) return { amount, unit: found.canonical };
+  for (const candidate of found.family.units) {
+    if (Math.abs(inBase) + 1e-9 >= candidate.inBase) chosen = candidate;
+  }
+  return { amount: inBase / chosen.inBase, unit: chosen.unit };
+}
+
+export function formatNumber(amount: number): string {
+  if (!Number.isFinite(amount)) return '—';
+  const rounded = Math.round(amount * 100) / 100;
+  if (Object.is(rounded, -0) || Math.abs(rounded) < 1e-9) return '0';
+  if (Math.abs(rounded - Math.round(rounded)) < 1e-9) return String(Math.round(rounded));
+  return String(rounded);
+}
+
+/** "3 cups" reads better on a prep sheet than "3 cup". Abbreviations stay as they are. */
+function displayUnit(amount: number, unit: string): string {
+  if (unit === 'cup' && Math.abs(amount) > 1) return 'cups';
+  return unit;
+}
+
+export function formatQuantity(amount: number, unit: string): string {
+  if (!Number.isFinite(amount)) return '—';
+  const tidy = tidyQuantity(amount, unit);
+  const number = formatNumber(tidy.amount);
+  if (!tidy.unit) return number;
+  return `${number} ${displayUnit(tidy.amount, tidy.unit)}`;
+}

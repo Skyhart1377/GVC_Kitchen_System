@@ -1,0 +1,233 @@
+/** Retreat list, filters, and the form for a new retreat. The menu grid lives on the retreat page. */
+
+import { useState } from 'react';
+import { SEASONS } from '../domain/catalog';
+import { formatDateRange, suggestSeasonYear } from '../domain/dates';
+import { blankRetreat } from '../domain/drafts';
+import { menuLabel } from '../domain/home';
+import type { Retreat } from '../domain/models';
+import { retreatHeadcount } from '../domain/scaling';
+import { validateRetreat } from '../domain/validate';
+import { href } from './router';
+import { useKitchen } from './kitchen';
+import { Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField } from './widgets';
+
+export function RetreatList() {
+  const { data, canEdit } = useKitchen();
+  const [query, setQuery] = useState('');
+  const [season, setSeason] = useState('All');
+  const [year, setYear] = useState('All');
+  const years = [...new Set(data.retreats.map((retreat) => retreat.year).filter(Boolean))].sort();
+  const needle = query.trim().toLowerCase();
+  const items = [...data.retreats]
+    .filter((retreat) => (season === 'All' ? true : retreat.season === season))
+    .filter((retreat) => (year === 'All' ? true : retreat.year === year))
+    .filter((retreat) => !needle || retreat.name.toLowerCase().includes(needle))
+    .sort((a, b) => b.startDate.localeCompare(a.startDate) || a.name.localeCompare(b.name));
+
+  return (
+    <Page>
+      <PageHead title="Retreats" lede="Guest count and staff count stay separate. Dietary counts are part of the guest total, not a deduction.">
+        {canEdit ? (
+          <a className="btn primary" href={href('/retreats/new')}>
+            New retreat
+          </a>
+        ) : null}
+      </PageHead>
+      <div className="toolbar">
+        <SearchField value={query} onChange={setQuery} placeholder="Search retreats" />
+        <select aria-label="Season" value={season} onChange={(event) => setSeason(event.target.value)}>
+          <option>All</option>
+          {SEASONS.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+        <select aria-label="Year" value={year} onChange={(event) => setYear(event.target.value)}>
+          <option>All</option>
+          {years.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+      {items.length === 0 ? (
+        <Empty>
+          <p>{data.retreats.length === 0 ? 'No retreats yet.' : 'Nothing matches that filter.'}</p>
+        </Empty>
+      ) : (
+        <ul className="card-list">
+          {items.map((retreat) => (
+            <li key={retreat.id}>
+              <a className="card" href={href(`/retreats/${retreat.id}`)}>
+                <strong>{retreat.name}</strong>
+                <span>
+                  {retreat.season} {retreat.year} · {formatDateRange(retreat.startDate, retreat.endDate)}
+                </span>
+                <span>
+                  {retreatHeadcount(retreat)} to feed · {menuLabel(retreat.id, data.retreatMeals)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Page>
+  );
+}
+
+export function NewRetreat() {
+  const kitchen = useKitchen();
+  const [draft, setDraft] = useState(blankRetreat);
+  const [seasonTouched, setSeasonTouched] = useState(false);
+  const [yearTouched, setYearTouched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function setStart(startDate: string) {
+    const suggestion = suggestSeasonYear(startDate);
+    setDraft({
+      ...draft,
+      startDate,
+      season: suggestion && !seasonTouched ? suggestion.season : draft.season,
+      year: suggestion && !yearTouched ? suggestion.year : draft.year,
+    });
+  }
+
+  async function save() {
+    const problem = validateRetreat(draft);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await kitchen.saveRetreat(draft);
+      window.location.hash = `/retreats/${draft.id}/edit`;
+    } catch (caught) {
+      setError(errorText(caught));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Page narrow>
+      <PageHead title="New retreat" lede="After this is saved you can place meals on the day-by-day grid." />
+      <form className="stack" onSubmit={onSubmit(save)}>
+        {error ? <Notice tone="bad">{error}</Notice> : null}
+        <RetreatFields
+          value={draft}
+          onChange={setDraft}
+          onStartDate={setStart}
+          onSeason={() => setSeasonTouched(true)}
+          onYear={() => setYearTouched(true)}
+        />
+        <div className="row-actions">
+          {kitchen.canEdit ? (
+            <button className="btn primary" type="submit" disabled={busy}>
+              {busy ? 'Saving…' : 'Save and build the menu'}
+            </button>
+          ) : null}
+          <a className="btn quiet" href={href('/retreats')}>
+            Back
+          </a>
+        </div>
+      </form>
+    </Page>
+  );
+}
+
+export function RetreatFields({
+  value,
+  onChange,
+  onStartDate,
+  onSeason,
+  onYear,
+}: {
+  value: Retreat;
+  onChange: (next: Retreat) => void;
+  onStartDate?: (startDate: string) => void;
+  onSeason?: () => void;
+  onYear?: () => void;
+}) {
+  function count(
+    key: 'guestCount' | 'staffCount' | 'gfCount' | 'dfCount' | 'nutFreeCount' | 'vegetarianCount' | 'veganCount' | 'otherDietaryCount',
+    raw: string,
+  ) {
+    const parsed = raw === '' ? 0 : Number(raw);
+    const safe = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+    onChange({ ...value, [key]: safe });
+  }
+
+  return (
+    <>
+      <Field label="Name">
+        <input value={value.name} onChange={(event) => onChange({ ...value, name: event.target.value })} required />
+      </Field>
+      <div className="form-grid">
+        <Field label="Starts">
+          <input type="date" value={value.startDate} onChange={(event) => (onStartDate ? onStartDate(event.target.value) : onChange({ ...value, startDate: event.target.value }))} required />
+        </Field>
+        <Field label="Ends">
+          <input type="date" value={value.endDate} onChange={(event) => onChange({ ...value, endDate: event.target.value })} required />
+        </Field>
+        <Field label="Season">
+          <select
+            value={value.season}
+            onChange={(event) => {
+              onSeason?.();
+              onChange({ ...value, season: event.target.value });
+            }}
+          >
+            {SEASONS.map((season) => (
+              <option key={season}>{season}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Year" hint="Tied to the season, such as Spring 2027.">
+          <input
+            inputMode="numeric"
+            value={value.year}
+            onChange={(event) => {
+              onYear?.();
+              onChange({ ...value, year: event.target.value });
+            }}
+          />
+        </Field>
+        <Field label="Guests">
+          <input type="number" min={0} step={1} value={value.guestCount} onChange={(event) => count('guestCount', event.target.value)} />
+        </Field>
+        <Field label="Staff">
+          <input type="number" min={0} step={1} value={value.staffCount} onChange={(event) => count('staffCount', event.target.value)} />
+        </Field>
+      </div>
+      <fieldset className="diet-grid">
+        <legend>Dietary counts</legend>
+        <p className="hint">These guests are already included in the guest count. Cook the full meal. Do not subtract them.</p>
+        <Field label="Gluten-free">
+          <input type="number" min={0} step={1} value={value.gfCount} onChange={(event) => count('gfCount', event.target.value)} />
+        </Field>
+        <Field label="Dairy-free">
+          <input type="number" min={0} step={1} value={value.dfCount} onChange={(event) => count('dfCount', event.target.value)} />
+        </Field>
+        <Field label="Nut-free">
+          <input type="number" min={0} step={1} value={value.nutFreeCount} onChange={(event) => count('nutFreeCount', event.target.value)} />
+        </Field>
+        <Field label="Vegetarian">
+          <input type="number" min={0} step={1} value={value.vegetarianCount} onChange={(event) => count('vegetarianCount', event.target.value)} />
+        </Field>
+        <Field label="Vegan">
+          <input type="number" min={0} step={1} value={value.veganCount} onChange={(event) => count('veganCount', event.target.value)} />
+        </Field>
+        <Field label="Other count">
+          <input type="number" min={0} step={1} value={value.otherDietaryCount} onChange={(event) => count('otherDietaryCount', event.target.value)} />
+        </Field>
+        <Field label="Other label">
+          <input value={value.otherDietaryLabel} onChange={(event) => onChange({ ...value, otherDietaryLabel: event.target.value })} />
+        </Field>
+      </fieldset>
+      <Field label="Notes">
+        <textarea rows={3} value={value.notes} onChange={(event) => onChange({ ...value, notes: event.target.value })} />
+      </Field>
+    </>
+  );
+}
