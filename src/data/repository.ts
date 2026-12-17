@@ -6,6 +6,7 @@
  * Extra columns Scott typed by hand are copied onto the new row and kept.
  */
 
+import type { ArchivePlan } from '../domain/archive';
 import type {
   Ingredient,
   KitchenData,
@@ -13,11 +14,11 @@ import type {
   MealTemplateItem,
   Recipe,
   RecipeIngredient,
+  RecipeSwap,
   Retreat,
   RetreatMeal,
   RetreatMealItem,
 } from '../domain/models';
-import { emptyKitchen } from '../domain/models';
 import { gridToRows, rowsToGrid, type Row } from './codec';
 import {
   fromIngredient,
@@ -28,6 +29,10 @@ import {
   fromRetreat,
   fromRetreatMeal,
   fromRetreatMealItem,
+  fromRecipeSwap,
+  fromSnapshotRecipe,
+  fromSnapshotRecipeIngredient,
+  fromSnapshotSwap,
   toIngredient,
   toMealTemplate,
   toMealTemplateItem,
@@ -35,7 +40,11 @@ import {
   toRecipeIngredient,
   toRetreat,
   toRetreatMeal,
+  toRecipeSwap,
   toRetreatMealItem,
+  toSnapshotRecipe,
+  toSnapshotRecipeIngredient,
+  toSnapshotSwap,
 } from './mappers';
 import { TABLE_HEADERS, TABLE_NAMES, type TableName } from './schema';
 import type { TableStore } from './store';
@@ -60,21 +69,37 @@ export class KitchenRepository {
   async load(): Promise<KitchenData> {
     const names = await this.store.listTables();
     const missingTables = TABLE_NAMES.filter((name) => !names.includes(name));
-    const data = emptyKitchen();
-    data.missingTables = [...missingTables];
-    if (missingTables.length > 0) return data;
-
-    const [ingredients, recipes, recipeIngredients, mealTemplates, mealTemplateItems, retreats, retreatMeals, retreatMealItems] =
-      await Promise.all([
-        this.read('Ingredients', toIngredient),
-        this.read('Recipes', toRecipe),
-        this.read('RecipeIngredients', toRecipeIngredient),
-        this.read('MealTemplates', toMealTemplate),
-        this.read('MealTemplateItems', toMealTemplateItem),
-        this.read('Retreats', toRetreat),
-        this.read('RetreatMeals', toRetreatMeal),
-        this.read('RetreatMealItems', toRetreatMealItem),
-      ]);
+    const readIf = async <T extends { id: string }>(table: TableName, parse: (row: Row) => T): Promise<T[]> => {
+      if (!names.includes(table)) return [];
+      return this.read(table, parse);
+    };
+    const [
+      ingredients,
+      recipes,
+      recipeIngredients,
+      mealTemplates,
+      mealTemplateItems,
+      retreats,
+      retreatMeals,
+      retreatMealItems,
+      recipeSwaps,
+      snapshotRecipes,
+      snapshotRecipeIngredients,
+      snapshotSwaps,
+    ] = await Promise.all([
+      readIf('Ingredients', toIngredient),
+      readIf('Recipes', toRecipe),
+      readIf('RecipeIngredients', toRecipeIngredient),
+      readIf('MealTemplates', toMealTemplate),
+      readIf('MealTemplateItems', toMealTemplateItem),
+      readIf('Retreats', toRetreat),
+      readIf('RetreatMeals', toRetreatMeal),
+      readIf('RetreatMealItems', toRetreatMealItem),
+      readIf('RecipeSwaps', toRecipeSwap),
+      readIf('SnapshotRecipes', toSnapshotRecipe),
+      readIf('SnapshotRecipeIngredients', toSnapshotRecipeIngredient),
+      readIf('SnapshotSwaps', toSnapshotSwap),
+    ]);
 
     return {
       ingredients,
@@ -85,7 +110,11 @@ export class KitchenRepository {
       retreats,
       retreatMeals,
       retreatMealItems,
-      missingTables: [],
+      recipeSwaps,
+      snapshotRecipes,
+      snapshotRecipeIngredients,
+      snapshotSwaps,
+      missingTables: [...missingTables],
     };
   }
 
@@ -136,15 +165,20 @@ export class KitchenRepository {
     await this.removeById('Ingredients', id);
   }
 
-  async saveRecipe(recipe: Recipe, lines: RecipeIngredient[], now = new Date().toISOString()): Promise<void> {
+  async saveRecipe(recipe: Recipe, lines: RecipeIngredient[], swaps: RecipeSwap[] = [], now = new Date().toISOString()): Promise<void> {
     await this.upsert('Recipes', recipe.id, fromRecipe(recipe), now);
     const kept = lines.map((line, index) => fromRecipeIngredient({ ...line, recipeId: recipe.id, sortOrder: (index + 1) * 10 }));
     await this.replaceChildren('RecipeIngredients', 'recipeId', recipe.id, kept);
+    const swapRows = swaps
+      .filter((swap) => swap.swapRecipeId)
+      .map((swap) => fromRecipeSwap({ ...swap, recipeId: recipe.id }));
+    await this.replaceChildren('RecipeSwaps', 'recipeId', recipe.id, swapRows);
   }
 
   async deleteRecipe(id: string): Promise<void> {
     await this.removeById('Recipes', id);
     await this.replaceChildren('RecipeIngredients', 'recipeId', id, []);
+    await this.replaceChildren('RecipeSwaps', 'recipeId', id, []);
   }
 
   async saveTemplate(template: MealTemplate, items: MealTemplateItem[], now = new Date().toISOString()): Promise<void> {
@@ -164,16 +198,49 @@ export class KitchenRepository {
     await this.upsert('Retreats', retreat.id, fromRetreat(retreat), now);
   }
 
-  /** Removes the retreat and the meals that belong to it. Templates and recipes stay. */
+  /** Removes the retreat, its meals, and any frozen snapshot. Recipes and templates stay. */
   async deleteRetreat(id: string): Promise<void> {
     const meals = await this.readRows('RetreatMeals');
     const mealIds = new Set(meals.filter((row) => row.retreatId === id).map((row) => row.id));
+    const snapshots = await this.readRows('SnapshotRecipes');
+    const snapshotIds = new Set(snapshots.filter((row) => row.retreatId === id).map((row) => row.id));
     await this.removeById('Retreats', id);
     await this.replaceChildren('RetreatMeals', 'retreatId', id, []);
+    await this.replaceChildren('SnapshotRecipes', 'retreatId', id, []);
+    await this.replaceChildren('SnapshotSwaps', 'retreatId', id, []);
+    if (snapshotIds.size > 0) {
+      const { headers, rows } = await this.readBundle('SnapshotRecipeIngredients');
+      const kept = rows.filter((row) => !snapshotIds.has(row.snapshotRecipeId ?? ''));
+      await this.store.writeTable('SnapshotRecipeIngredients', rowsToGrid(headers, kept));
+    }
     if (mealIds.size === 0) return;
     const { headers, rows } = await this.readBundle('RetreatMealItems');
     const kept = rows.filter((row) => !mealIds.has(row.retreatMealId ?? ''));
     await this.store.writeTable('RetreatMealItems', rowsToGrid(headers, kept));
+  }
+
+  /**
+   * Writes the frozen recipe copy first, then marks the retreat archived.
+   * A later edit to a live recipe does not rewrite these rows.
+   */
+  async commitArchive(retreat: Retreat, plan: ArchivePlan, now = new Date().toISOString()): Promise<void> {
+    const previous = await this.readRows('SnapshotRecipes');
+    const oldIds = new Set(previous.filter((row) => row.retreatId === retreat.id).map((row) => row.id));
+    await this.replaceChildren('SnapshotRecipes', 'retreatId', retreat.id, plan.recipes.map(fromSnapshotRecipe));
+    const { headers, rows } = await this.readBundle('SnapshotRecipeIngredients');
+    const kept = rows.filter((row) => !oldIds.has(row.snapshotRecipeId ?? ''));
+    await this.store.writeTable('SnapshotRecipeIngredients', rowsToGrid(headers, [...kept, ...plan.lines.map(fromSnapshotRecipeIngredient)]));
+    await this.replaceChildren('SnapshotSwaps', 'retreatId', retreat.id, plan.swaps.map(fromSnapshotSwap));
+    await this.upsert('Retreats', retreat.id, fromRetreat({ ...retreat, archivedAt: retreat.archivedAt || now }), now);
+  }
+
+  /** Saves a cloned retreat and its meals. The copy is live, not archived. */
+  async commitClone(plan: { retreat: Retreat; meals: RetreatMeal[]; items: RetreatMealItem[] }): Promise<void> {
+    await this.saveRetreat({ ...plan.retreat, archivedAt: '' });
+    for (const meal of plan.meals) {
+      const items = plan.items.filter((item) => item.retreatMealId === meal.id);
+      await this.saveMeal(meal, items);
+    }
   }
 
   async saveMeal(meal: RetreatMeal, items: RetreatMealItem[]): Promise<void> {

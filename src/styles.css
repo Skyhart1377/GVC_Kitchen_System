@@ -419,6 +419,32 @@ a.card:hover { border-color: var(--accent); }
 .setup-help ol { display: grid; gap: 0.45rem; padding-left: 1.2rem; }
 code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.92em; }
 
+.altitude {
+  color: var(--accent);
+  font-size: 0.92rem;
+  margin: 0.25rem 0 0;
+}
+.swap-block {
+  margin-top: 0.7rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--line);
+}
+.oven-plan { display: grid; gap: 0.45rem; }
+.kitchen-mode { font-size: 1.2rem; }
+.kitchen-mode h2 { font-size: 1.8rem; }
+.kitchen-check { align-items: flex-start; font-size: 1.15rem; }
+.kitchen-check small { display: block; }
+.print-sheet { display: grid; gap: 0.8rem; }
+
+@media print {
+  .sidebar, .topbar, .banners, .no-print, .skip { display: none !important; }
+  .shell, .workspace { display: block; min-height: 0; padding: 0; }
+  body, .print-sheet, .page { background: white; color: black; box-shadow: none; }
+  .page { padding: 0; }
+  a { color: black; text-decoration: none; }
+  .altitude, .hint, .notice { color: black; }
+}
+
 @media (max-width: 900px) {
   .editor-layout { grid-template-columns: minmax(0, 1fr); }
   .counts-panel { position: static; order: -1; }

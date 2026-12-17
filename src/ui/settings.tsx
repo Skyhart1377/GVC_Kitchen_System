@@ -86,7 +86,7 @@ export function SettingsScreen({
           </>
         )}
         <p className="hint">
-          Create the tabs once on an empty sheet. Running it again only fills in tabs or columns that are missing. Rows you already typed stay put.
+          The editor’s browser also checks for missing tabs and columns when it opens. This button does the same thing. It adds what is missing at the end of a tab and does not rename, reorder, or erase rows.
         </p>
         {kitchen.canEdit ? (
           <button type="button" className="btn primary" onClick={createTabs} disabled={busy}>

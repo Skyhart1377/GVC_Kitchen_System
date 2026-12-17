@@ -1,0 +1,109 @@
+/**
+ * Paper views. The browser print dialog can save a PDF.
+ * The guest sheet has the retreat name, dates, and meal names only.
+ */
+
+import { mealSlotLabel } from '../domain/catalog';
+import { formatDate, formatDateRange } from '../domain/dates';
+import { presentMeal, viewRecipe } from '../domain/archive';
+import { itemsForMeal, mealsOnDate, scheduledDates } from '../domain/menu';
+import { href } from './router';
+import { useKitchen } from './kitchen';
+import { MealSheet } from './meal-sheet';
+import { Page } from './widgets';
+
+export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | 'prep' }) {
+  const { data } = useKitchen();
+  const retreat = data.retreats.find((item) => item.id === id);
+  if (!retreat) {
+    return (
+      <Page narrow>
+        <h1>Retreat not found</h1>
+      </Page>
+    );
+  }
+  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
+  const dates = scheduledDates(meals);
+  const title = kind === 'guest' ? 'Guest menu' : kind === 'wall' ? 'Kitchen wall menu' : 'Prep sheet';
+
+  return (
+    <Page>
+      <div className="no-print row-actions">
+        <a className="btn quiet" href={href(`/retreats/${retreat.id}`)}>
+          Back
+        </a>
+        <button type="button" className="btn primary" onClick={() => window.print()}>
+          Print or save as PDF
+        </button>
+      </div>
+      <article className="print-sheet">
+        <p className="brand-kicker">Grand View Camp</p>
+        <h1>{retreat.name}</h1>
+        <p>
+          {retreat.season} {retreat.year} · {formatDateRange(retreat.startDate, retreat.endDate)}
+        </p>
+        <p className="hint">{title}</p>
+        {kind === 'guest'
+          ? dates.map((date) => (
+              <section key={date}>
+                <h2>{formatDate(date)}</h2>
+                {mealsOnDate(meals, date).map((meal) => {
+                  const names = itemsForMeal(data.retreatMealItems, meal.id)
+                    .map((item) => viewRecipe(data, retreat, item.recipeId)?.name)
+                    .filter(Boolean);
+                  const dishes = names.join(', ');
+                  const title = meal.name && meal.name !== dishes ? `${meal.name}. ` : '';
+                  return (
+                    <p key={meal.id}>
+                      <strong>{mealSlotLabel(meal.mealSlot)}. </strong>
+                      {title}
+                      {dishes}
+                    </p>
+                  );
+                })}
+              </section>
+            ))
+          : null}
+        {kind === 'wall'
+          ? dates.map((date) => (
+              <section key={date}>
+                <h2>{formatDate(date)}</h2>
+                {mealsOnDate(meals, date).map((meal) => {
+                  const presented = presentMeal(data, retreat, meal);
+                  return (
+                    <section key={meal.id}>
+                      <h3>
+                        {mealSlotLabel(meal.mealSlot)} · {meal.name || 'Meal'} · {presented.people} to feed
+                      </h3>
+                      {presented.dishes.map((dish) => (
+                        <p key={`${meal.id}:${dish.view.id}`}>
+                          {dish.view.name}
+                          {dish.view.ovenTemp > 0 ? ` · ${dish.view.ovenTemp}°F` : ''}
+                          {dish.view.cookMinutes > 0 ? ` · ${dish.view.cookMinutes} min` : ''}
+                        </p>
+                      ))}
+                    </section>
+                  );
+                })}
+              </section>
+            ))
+          : null}
+        {kind === 'prep'
+          ? dates.map((date) => (
+              <section key={date}>
+                <h2>{formatDate(date)}</h2>
+                {mealsOnDate(meals, date).map((meal) => (
+                  <section key={meal.id}>
+                    <h3>
+                      {mealSlotLabel(meal.mealSlot)} · {meal.name || 'Meal'}
+                    </h3>
+                    <MealSheet presented={presentMeal(data, retreat, meal)} />
+                  </section>
+                ))}
+              </section>
+            ))
+          : null}
+      </article>
+    </Page>
+  );
+}

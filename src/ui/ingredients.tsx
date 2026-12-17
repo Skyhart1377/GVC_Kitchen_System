@@ -130,6 +130,16 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
             <input value={draft.defaultUnit} onChange={(event) => setDraft({ ...draft, defaultUnit: event.target.value })} list="unit-suggestions" />
           </Field>
         </div>
+        <Field label="Altitude role" hint="Only for baked recipes. The scaled amount does not change. The screen flags a suggestion beside it.">
+          <select value={draft.altitudeRole} onChange={(event) => setDraft({ ...draft, altitudeRole: event.target.value })}>
+            <option value="">Not used for altitude</option>
+            <option value="leavening">Leavening</option>
+            <option value="sugar">Sugar</option>
+            <option value="liquid">Liquid</option>
+            <option value="yeast">Yeast</option>
+            <option value="flour">Flour</option>
+          </select>
+        </Field>
         <TagChecks
           legend="Allergens"
           options={ALLERGENS}

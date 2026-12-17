@@ -13,6 +13,7 @@ export function blankIngredient(): Ingredient {
     notes: '',
     createdAt: '',
     updatedAt: '',
+    altitudeRole: '',
   };
 }
 
@@ -27,6 +28,12 @@ export function blankRecipe(): Recipe {
     notes: '',
     createdAt: '',
     updatedAt: '',
+    bakedGood: false,
+    panType: '',
+    pansPerBatch: 0,
+    ovenTemp: 0,
+    ovenFan: '',
+    cookMinutes: 0,
   };
 }
 
@@ -61,5 +68,6 @@ export function blankRetreat(): Retreat {
     notes: '',
     createdAt: '',
     updatedAt: '',
+    archivedAt: '',
   };
 }

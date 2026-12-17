@@ -183,18 +183,20 @@ npm run build
 
 The Sheets client rewrites one tab per save. That is fine at kitchen scale. It sends back columns it does not understand, so a hand-added column survives.
 
+## What milestone 2 added
+
+- Baked recipes can flag 8,300 ft suggestions for leavening, sugar, liquid, yeast, flour, oven temperature, and proofing. The scaled amount stays the full recipe times the headcount.
+- Each meal with pans is checked against the Blodgett and the Montague. A warning appears when the load does not fit, needs a second temperature, or uses the Montague.
+- Phone and tablet get Kitchen mode: large type and a checklist. The desktop stays on the normal retreat view.
+- A retreat can be copied onto new dates, or archived. An archived retreat keeps a frozen copy of its recipes.
+- A recipe can name a substitute for a dietary tag. The substitute is cooked for that count, on top of the full meal.
+- Guest menu, wall menu, and prep sheet can be printed or saved as PDF from the browser.
+- Opening the app as the editor adds any missing tabs or columns without moving existing cells. The full column list is in `SCHEMA.md`.
+
 ## Next milestones
 
-Not in this version, on purpose. The files above are where they should land.
-
-- High-altitude baking guardrails at 8,300 ft (leavening, liquid, salt, oven temperature).
-- Oven and pan capacity (Blodgett first, then Montague) from the pan sizes in the blueprint.
-- Kitchen Mode: large type, checkable ingredients and steps, meant for a phone.
-- Guest-facing menu PDF and kitchen print views.
-- Clone a past retreat onto new dates, and archive a finished one so its recipes stop moving.
-- Dietary auto-swaps (gluten-free buns and so on) on top of the full headcount.
 - Thaw and advance-prep reminders on Home, shelf-life nudges, and a fuller offline pack for the current week.
 - Yield loss (peel and trim), recipe tweak notes, variety warnings, backwards cook times, helper checklists, and cost per head.
 - Live pantry, par levels, truck check-in, US Foods and local-vendor orders (Hyperion and Demeter), calendar sync, and the Settings guide.
 
-Hyperion and Demeter should use the same tabs and id columns, not a second copy of the recipes.
+Hyperion and Demeter should use the same tabs and id columns, not a second copy of the recipes. `SCHEMA.md` is the list to match.

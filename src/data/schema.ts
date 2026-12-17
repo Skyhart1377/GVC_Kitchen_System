@@ -3,9 +3,10 @@
  * Adding a column later is safe: the app finds columns by header name,
  * and it will not reorder or delete columns Scott adds by hand.
  *
- * Later milestones can add tabs (pantry lots, orders, oven plans) without
- * changing these ids. Do not rename a header that already has data unless
- * you also teach the codec the old name.
+ * Columns are append-only. New fields go at the end of a tab.
+ * Never rename, reorder, or remove a header that may already hold data.
+ * A hand-typed column is kept. ensureSchema only adds tabs and headers
+ * that are not there yet.
  */
 
 export const TABLE_NAMES = [
@@ -17,12 +18,16 @@ export const TABLE_NAMES = [
   'Retreats',
   'RetreatMeals',
   'RetreatMealItems',
+  'RecipeSwaps',
+  'SnapshotRecipes',
+  'SnapshotRecipeIngredients',
+  'SnapshotSwaps',
 ] as const;
 
 export type TableName = (typeof TABLE_NAMES)[number];
 
 export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
-  Ingredients: ['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt'],
+  Ingredients: ['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt', 'altitudeRole'],
   Recipes: [
     'id',
     'name',
@@ -33,6 +38,12 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'notes',
     'createdAt',
     'updatedAt',
+    'bakedGood',
+    'panType',
+    'pansPerBatch',
+    'ovenTemp',
+    'ovenFan',
+    'cookMinutes',
   ],
   RecipeIngredients: ['id', 'recipeId', 'ingredientId', 'amountPerServing', 'unit', 'prepNote', 'sortOrder'],
   MealTemplates: ['id', 'name', 'description', 'notes', 'createdAt', 'updatedAt'],
@@ -56,6 +67,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'notes',
     'createdAt',
     'updatedAt',
+    'archivedAt',
   ],
   RetreatMeals: [
     'id',
@@ -80,9 +92,38 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'swappedFromRecipeId',
     'notes',
   ],
+  RecipeSwaps: ['id', 'recipeId', 'dietaryTag', 'swapRecipeId'],
+  SnapshotRecipes: [
+    'id',
+    'retreatId',
+    'sourceRecipeId',
+    'name',
+    'category',
+    'servings',
+    'instructions',
+    'dietaryTags',
+    'notes',
+    'bakedGood',
+    'panType',
+    'pansPerBatch',
+    'ovenTemp',
+    'ovenFan',
+    'cookMinutes',
+  ],
+  SnapshotRecipeIngredients: [
+    'id',
+    'snapshotRecipeId',
+    'ingredientName',
+    'amountPerServing',
+    'unit',
+    'prepNote',
+    'sortOrder',
+    'altitudeRole',
+  ],
+  SnapshotSwaps: ['id', 'retreatId', 'sourceRecipeId', 'dietaryTag', 'swapSourceRecipeId'],
 };
 
-/** Planned tabs that are not created yet. Named here so the next milestone has a home. */
+/** Planned tabs that are not created yet. Named here so a later milestone has a home. */
 export const FUTURE_TABLES = [
   'InventoryLots',
   'Orders',

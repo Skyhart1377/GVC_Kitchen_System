@@ -10,9 +10,13 @@ import type {
   MealTemplateItem,
   Recipe,
   RecipeIngredient,
+  RecipeSwap,
   Retreat,
   RetreatMeal,
   RetreatMealItem,
+  SnapshotRecipe,
+  SnapshotRecipeIngredient,
+  SnapshotSwap,
 } from '../domain/models';
 import { amount, count, fromAmount, fromCount, fromOrder, text, type Row } from './codec';
 
@@ -26,6 +30,7 @@ export function toIngredient(row: Row): Ingredient {
     notes: text(row, 'notes'),
     createdAt: text(row, 'createdAt'),
     updatedAt: text(row, 'updatedAt'),
+    altitudeRole: text(row, 'altitudeRole'),
   };
 }
 
@@ -39,6 +44,7 @@ export function fromIngredient(item: Ingredient): Row {
     notes: item.notes.trim(),
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
+    altitudeRole: (item.altitudeRole ?? '').trim(),
   };
 }
 
@@ -53,6 +59,12 @@ export function toRecipe(row: Row): Recipe {
     notes: row.notes ?? '',
     createdAt: text(row, 'createdAt'),
     updatedAt: text(row, 'updatedAt'),
+    bakedGood: text(row, 'bakedGood') === 'yes',
+    panType: text(row, 'panType'),
+    pansPerBatch: count(row, 'pansPerBatch'),
+    ovenTemp: count(row, 'ovenTemp'),
+    ovenFan: text(row, 'ovenFan'),
+    cookMinutes: count(row, 'cookMinutes'),
   };
 }
 
@@ -67,6 +79,12 @@ export function fromRecipe(item: Recipe): Row {
     notes: item.notes.trim(),
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
+    bakedGood: item.bakedGood ? 'yes' : '',
+    panType: item.panType.trim(),
+    pansPerBatch: fromCount(item.pansPerBatch),
+    ovenTemp: fromCount(item.ovenTemp),
+    ovenFan: item.ovenFan.trim(),
+    cookMinutes: fromCount(item.cookMinutes),
   };
 }
 
@@ -158,6 +176,7 @@ export function toRetreat(row: Row): Retreat {
     notes: row.notes ?? '',
     createdAt: text(row, 'createdAt'),
     updatedAt: text(row, 'updatedAt'),
+    archivedAt: text(row, 'archivedAt'),
   };
 }
 
@@ -181,6 +200,7 @@ export function fromRetreat(item: Retreat): Row {
     notes: item.notes.trim(),
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
+    archivedAt: item.archivedAt.trim(),
   };
 }
 
@@ -239,5 +259,109 @@ export function fromRetreatMealItem(item: RetreatMealItem): Row {
     sourceTemplateItemId: item.sourceTemplateItemId.trim(),
     swappedFromRecipeId: item.swappedFromRecipeId.trim(),
     notes: item.notes.trim(),
+  };
+}
+
+export function toRecipeSwap(row: Row): RecipeSwap {
+  return {
+    id: text(row, 'id'),
+    recipeId: text(row, 'recipeId'),
+    dietaryTag: text(row, 'dietaryTag'),
+    swapRecipeId: text(row, 'swapRecipeId'),
+  };
+}
+
+export function fromRecipeSwap(item: RecipeSwap): Row {
+  return {
+    id: item.id,
+    recipeId: item.recipeId,
+    dietaryTag: item.dietaryTag.trim(),
+    swapRecipeId: item.swapRecipeId.trim(),
+  };
+}
+
+export function toSnapshotRecipe(row: Row): SnapshotRecipe {
+  return {
+    id: text(row, 'id'),
+    retreatId: text(row, 'retreatId'),
+    sourceRecipeId: text(row, 'sourceRecipeId'),
+    name: text(row, 'name'),
+    category: text(row, 'category'),
+    servings: count(row, 'servings'),
+    instructions: row.instructions ?? '',
+    dietaryTags: text(row, 'dietaryTags'),
+    notes: row.notes ?? '',
+    bakedGood: text(row, 'bakedGood') === 'yes',
+    panType: text(row, 'panType'),
+    pansPerBatch: count(row, 'pansPerBatch'),
+    ovenTemp: count(row, 'ovenTemp'),
+    ovenFan: text(row, 'ovenFan'),
+    cookMinutes: count(row, 'cookMinutes'),
+  };
+}
+
+export function fromSnapshotRecipe(item: SnapshotRecipe): Row {
+  return {
+    id: item.id,
+    retreatId: item.retreatId,
+    sourceRecipeId: item.sourceRecipeId,
+    name: item.name.trim(),
+    category: item.category.trim(),
+    servings: fromCount(item.servings),
+    instructions: item.instructions.trim(),
+    dietaryTags: item.dietaryTags.trim(),
+    notes: item.notes.trim(),
+    bakedGood: item.bakedGood ? 'yes' : '',
+    panType: item.panType.trim(),
+    pansPerBatch: fromCount(item.pansPerBatch),
+    ovenTemp: fromCount(item.ovenTemp),
+    ovenFan: item.ovenFan.trim(),
+    cookMinutes: fromCount(item.cookMinutes),
+  };
+}
+
+export function toSnapshotRecipeIngredient(row: Row): SnapshotRecipeIngredient {
+  return {
+    id: text(row, 'id'),
+    snapshotRecipeId: text(row, 'snapshotRecipeId'),
+    ingredientName: text(row, 'ingredientName'),
+    amountPerServing: amount(row, 'amountPerServing'),
+    unit: text(row, 'unit'),
+    prepNote: text(row, 'prepNote'),
+    sortOrder: count(row, 'sortOrder'),
+    altitudeRole: text(row, 'altitudeRole'),
+  };
+}
+
+export function fromSnapshotRecipeIngredient(item: SnapshotRecipeIngredient): Row {
+  return {
+    id: item.id,
+    snapshotRecipeId: item.snapshotRecipeId,
+    ingredientName: item.ingredientName.trim(),
+    amountPerServing: fromAmount(item.amountPerServing),
+    unit: item.unit.trim(),
+    prepNote: item.prepNote.trim(),
+    sortOrder: fromOrder(item.sortOrder),
+    altitudeRole: item.altitudeRole.trim(),
+  };
+}
+
+export function toSnapshotSwap(row: Row): SnapshotSwap {
+  return {
+    id: text(row, 'id'),
+    retreatId: text(row, 'retreatId'),
+    sourceRecipeId: text(row, 'sourceRecipeId'),
+    dietaryTag: text(row, 'dietaryTag'),
+    swapSourceRecipeId: text(row, 'swapSourceRecipeId'),
+  };
+}
+
+export function fromSnapshotSwap(item: SnapshotSwap): Row {
+  return {
+    id: item.id,
+    retreatId: item.retreatId,
+    sourceRecipeId: item.sourceRecipeId,
+    dietaryTag: item.dietaryTag.trim(),
+    swapSourceRecipeId: item.swapSourceRecipeId.trim(),
   };
 }

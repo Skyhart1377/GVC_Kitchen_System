@@ -1,0 +1,212 @@
+# Kitchen spreadsheet schema
+
+This is the live database in Scott's Google Sheet. One tab per table. Rows link by the `id` column, never by row number.
+
+The app may **add a tab** or **add a column at the end** of a tab. It must not rename, reorder, or delete a column or tab that already exists. A column typed by hand is kept. Opening the app as the editor, or choosing **Create the spreadsheet tabs** in Settings, runs that check.
+
+Blank cells mean "not set" unless a note below says otherwise. Counts are whole numbers. Dates are `YYYY-MM-DD`.
+
+## Ingredients
+
+One food, stored once.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `ing_`. | Text, required |
+| name | Name on prep sheets | Text |
+| category | Where it sits in the list | Produce, Dairy, Meat, Seafood, Bakery, Dry goods, Frozen, Beverage, Spice, Other |
+| defaultUnit | Suggested unit on a new recipe line | Text, such as `lb` or `cup` |
+| allergens | Comma-separated keys | gluten, dairy, egg, soy, peanut, tree-nut, fish, shellfish, sesame |
+| notes | Free notes | Text |
+| createdAt | When the row was first saved | ISO time |
+| updatedAt | When the row was last saved | ISO time |
+| altitudeRole | How an 8,300 ft flag treats this food. Does not change the scaled amount. | blank, `leavening`, `sugar`, `liquid`, `yeast`, `flour` |
+
+## Recipes
+
+One written recipe.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `rec_`. | Text, required |
+| name | Recipe name | Text |
+| category | Kind of dish | Breakfast, Main, Side, Bread, Dessert, Beverage, Sauce, Other |
+| servings | People the written recipe was tested for | Whole number, at least 1 |
+| instructions | Steps. One step per line works best in Kitchen mode. | Text |
+| dietaryTags | Diets this recipe already satisfies | Comma-separated: `gf`, `df`, `nut-free`, `vegetarian`, `vegan` |
+| notes | Free notes | Text |
+| createdAt | First save | ISO time |
+| updatedAt | Last save | ISO time |
+| bakedGood | Show 8,300 ft suggestions when scaling | `yes` or blank |
+| panType | Pan used in the oven check | blank, `full-sheet`, `half-sheet`, `long-2`, `short-2`, `long-4`, `short-4`, `long-6` |
+| pansPerBatch | How many of those pans the tested batch uses | Whole number. `0` or blank means it is not an oven dish |
+| ovenTemp | Degrees Fahrenheit | Whole number. `0` or blank means not set |
+| ovenFan | Fan setting for the oven check | blank, `high`, `low`, `proof` |
+| cookMinutes | Written cook time | Whole number. `0` or blank means not set |
+
+Pan sizes: a full sheet uses 4 rack slots, a half sheet 2, a long hotel pan 2, a short hotel pan 1. Sheet racks are the shortest, then 2", 4", and 6".
+
+## RecipeIngredients
+
+One ingredient line on one recipe. The amount is for **one person**.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `rli_`. | Text, required |
+| recipeId | Recipe this line belongs to | Ingredients are not copied; this points at `Recipes.id` |
+| ingredientId | The food | `Ingredients.id` |
+| amountPerServing | Amount for one person | Number, may be a decimal |
+| unit | Unit of that amount | Text, such as `tsp`, `tbsp`, `cup`, `oz`, `lb`, `each` |
+| prepNote | Short prep note | Text |
+| sortOrder | Order on the recipe | Whole number |
+
+## MealTemplates
+
+A reusable meal name, such as Burger Bar.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `tpl_`. | Text, required |
+| name | Template name | Text |
+| description | Short description | Text |
+| notes | Free notes | Text |
+| createdAt | First save | ISO time |
+| updatedAt | Last save | ISO time |
+
+## MealTemplateItems
+
+A live pointer from a template to a recipe. Not a copy of the recipe.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `tli_`. | Text, required |
+| templateId | Template | `MealTemplates.id` |
+| recipeId | Recipe | `Recipes.id` |
+| role | Place in the meal | `main`, `side`, `bread`, `dessert`, `beverage`, `other` |
+| sortOrder | Order in the template | Whole number |
+| notes | Free notes | Text |
+
+## Retreats
+
+One group visit.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `ret_`. | Text, required |
+| name | Retreat name | Text |
+| startDate | First day | `YYYY-MM-DD` |
+| endDate | Last day | `YYYY-MM-DD` |
+| season | Season, tied to the year | `Spring`, `Summer`, `Fall`, `Winter` |
+| year | Four-digit year | Such as `2027` |
+| guestCount | Guests | Whole number, 0 or more |
+| staffCount | Staff, kept separate from guests | Whole number, 0 or more |
+| gfCount | Gluten-free people, already inside the guest count | Whole number |
+| dfCount | Dairy-free people, already inside the guest count | Whole number |
+| nutFreeCount | Nut-free people, already inside the guest count | Whole number |
+| vegetarianCount | Vegetarian people, already inside the guest count | Whole number |
+| veganCount | Vegan people, already inside the guest count | Whole number |
+| otherDietaryCount | Any other diet count, already inside the guest count | Whole number |
+| otherDietaryLabel | Name for that other diet | Text |
+| notes | Free notes | Text |
+| createdAt | First save | ISO time |
+| updatedAt | Last save | ISO time |
+| archivedAt | When the retreat was frozen. Blank means it still follows live recipes. | ISO time or blank |
+
+Headcount for a meal is guests + staff. Dietary counts are never subtracted.
+
+## RetreatMeals
+
+One meal slot on one day of a retreat.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `rml_`. | Text, required |
+| retreatId | Retreat | `Retreats.id` |
+| date | Calendar day | `YYYY-MM-DD` |
+| mealSlot | Which service | `breakfast`, `lunch`, `dinner`, `snack` |
+| templateId | Template this meal was placed from | `MealTemplates.id` or blank |
+| name | Name shown on the menu | Text |
+| guestOverride | Guests for this meal only | Blank uses the retreat guest count. `0` means zero guests. |
+| staffOverride | Staff for this meal only | Blank uses the retreat staff count. `0` means zero staff. |
+| notes | Free notes | Text |
+| sortOrder | Order inside the day | Whole number |
+
+## RetreatMealItems
+
+One dish on one retreat meal. A side swap changes this row only.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `rmi_`. | Text, required |
+| retreatMealId | Meal | `RetreatMeals.id` |
+| recipeId | Live recipe, or the recipe id frozen in a snapshot | `Recipes.id` |
+| role | Place in the meal | `main`, `side`, `bread`, `dessert`, `beverage`, `other` |
+| sortOrder | Order on the meal | Whole number |
+| sourceTemplateId | Template the dish came from | `MealTemplates.id` or blank |
+| sourceTemplateItemId | Template line the dish came from | `MealTemplateItems.id` or blank |
+| swappedFromRecipeId | Recipe this slot had before a swap | `Recipes.id` or blank |
+| notes | Free notes | Text |
+
+## RecipeSwaps
+
+A substitute cooked **in addition to** the main recipe.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `swp_`. | Text, required |
+| recipeId | Main recipe | `Recipes.id` |
+| dietaryTag | Which diet gets the substitute | `gf`, `df`, `nut-free`, `vegetarian`, `vegan` |
+| swapRecipeId | Substitute recipe | `Recipes.id` |
+
+The retreat's matching count (for example `gfCount`) is how many people the substitute is cooked for. The main recipe is still scaled to the full headcount.
+
+## SnapshotRecipes
+
+Frozen recipe text, written when a retreat is archived.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `snp_`. | Text, required |
+| retreatId | Archived retreat | `Retreats.id` |
+| sourceRecipeId | The live recipe this copy was taken from | `Recipes.id` |
+| name | Name at archive time | Text |
+| category | Category at archive time | Same list as Recipes |
+| servings | Tested servings at archive time | Whole number |
+| instructions | Steps at archive time | Text |
+| dietaryTags | Tags at archive time | Same as Recipes |
+| notes | Notes at archive time | Text |
+| bakedGood | Baked flag at archive time | `yes` or blank |
+| panType | Pan at archive time | Same as Recipes |
+| pansPerBatch | Pans at archive time | Whole number |
+| ovenTemp | Temperature at archive time | Whole number |
+| ovenFan | Fan at archive time | blank, `high`, `low`, `proof` |
+| cookMinutes | Time at archive time | Whole number |
+
+## SnapshotRecipeIngredients
+
+Frozen ingredient lines for a snapshot recipe. Names are stored as text so a later rename does not change the archive.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `snl_`. | Text, required |
+| snapshotRecipeId | Snapshot recipe | `SnapshotRecipes.id` |
+| ingredientName | Name at archive time | Text |
+| amountPerServing | Amount for one person at archive time | Number |
+| unit | Unit at archive time | Text |
+| prepNote | Prep note at archive time | Text |
+| sortOrder | Order | Whole number |
+| altitudeRole | Altitude role at archive time | blank, `leavening`, `sugar`, `liquid`, `yeast`, `flour` |
+
+## SnapshotSwaps
+
+Frozen dietary substitutes for an archived retreat.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `sns_`. | Text, required |
+| retreatId | Archived retreat | `Retreats.id` |
+| sourceRecipeId | Main recipe id at archive time | `Recipes.id` |
+| dietaryTag | Diet | `gf`, `df`, `nut-free`, `vegetarian`, `vegan` |
+| swapSourceRecipeId | Substitute recipe id at archive time | `Recipes.id` |
+
+The substitute's text is in `SnapshotRecipes` under the same `retreatId` and `sourceRecipeId`.

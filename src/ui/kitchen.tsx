@@ -12,6 +12,7 @@ import { readCache, writeCache } from '../data/cache';
 import { createPracticeStore } from '../data/memoryStore';
 import { KitchenRepository, type SchemaReport } from '../data/repository';
 import { createSheetsStore, SheetsError } from '../data/sheetsStore';
+import { planArchive } from '../domain/archive';
 import type {
   Ingredient,
   KitchenData,
@@ -19,6 +20,7 @@ import type {
   MealTemplateItem,
   Recipe,
   RecipeIngredient,
+  RecipeSwap,
   Retreat,
   RetreatMeal,
   RetreatMealItem,
@@ -41,7 +43,9 @@ export interface KitchenApi {
   ensureSchema: () => Promise<SchemaReport>;
   saveIngredient: (item: Ingredient) => Promise<void>;
   deleteIngredient: (id: string) => Promise<void>;
-  saveRecipe: (recipe: Recipe, lines: RecipeIngredient[]) => Promise<void>;
+  saveRecipe: (recipe: Recipe, lines: RecipeIngredient[], swaps: RecipeSwap[]) => Promise<void>;
+  archiveRetreat: (retreat: Retreat) => Promise<void>;
+  cloneRetreat: (plan: { retreat: Retreat; meals: RetreatMeal[]; items: RetreatMealItem[] }) => Promise<void>;
   deleteRecipe: (id: string) => Promise<void>;
   saveTemplate: (template: MealTemplate, items: MealTemplateItem[]) => Promise<void>;
   deleteTemplate: (id: string) => Promise<void>;
@@ -132,10 +136,11 @@ export function KitchenProvider({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (connection.mode === 'practice') {
-        const probe = await repo.load();
-        if (!cancelled && probe.missingTables.length > 0) await repo.ensureSchema();
-      }
+      const writer =
+        connection.mode === 'practice' ||
+        (connection.mode === 'sheet' && roleForEmail(session?.email ?? '', connection.ownerEmail) === 'owner');
+      // Adds any new tabs or columns. Existing cells stay where they are.
+      if (writer) await repo.ensureSchema();
       if (!cancelled) await refresh();
     })().catch((caught: unknown) => {
       if (!cancelled) {
@@ -146,13 +151,13 @@ export function KitchenProvider({
     return () => {
       cancelled = true;
     };
-  }, [connection.mode, refresh, repo]);
+  }, [connection, refresh, repo, session?.email]);
 
   async function mutate(work: () => Promise<void>): Promise<void> {
     const roleNow = connection.mode === 'practice' ? 'owner' : roleForEmail(session?.email ?? '', connection.ownerEmail);
     if (roleNow !== 'owner') throw new Error('This account can look, but not change the kitchen book.');
     if (dataRef.current.missingTables.length > 0) {
-      throw new Error('Create the spreadsheet tabs in Settings before saving.');
+      await repo.ensureSchema();
     }
     try {
       await work();
@@ -185,7 +190,13 @@ export function KitchenProvider({
     },
     saveIngredient: (item) => mutate(() => repo.saveIngredient(item)),
     deleteIngredient: (id) => mutate(() => repo.deleteIngredient(id)),
-    saveRecipe: (recipe, lines) => mutate(() => repo.saveRecipe(recipe, lines)),
+    saveRecipe: (recipe, lines, swaps) => mutate(() => repo.saveRecipe(recipe, lines, swaps)),
+    archiveRetreat: (retreat) =>
+      mutate(async () => {
+        const current = await repo.load();
+        await repo.commitArchive({ ...retreat, archivedAt: new Date().toISOString() }, planArchive(current, retreat.id));
+      }),
+    cloneRetreat: (plan) => mutate(() => repo.commitClone(plan)),
     deleteRecipe: (id) => mutate(() => repo.deleteRecipe(id)),
     saveTemplate: (template, items) => mutate(() => repo.saveTemplate(template, items)),
     deleteTemplate: (id) => mutate(() => repo.deleteTemplate(id)),

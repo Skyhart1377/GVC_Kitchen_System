@@ -77,8 +77,8 @@ export function Shell({
           ) : null}
           {kitchen.data.missingTables.length > 0 && !kitchen.loading ? (
             <p className="notice warn">
-              This spreadsheet does not have the kitchen tabs yet.{' '}
-              <a href={href('/settings')}>Create them in Settings</a>.
+              This spreadsheet is missing {kitchen.data.missingTables.length === 1 ? 'a tab' : 'some tabs'}. Existing rows are untouched.{' '}
+              {kitchen.canEdit ? <a href={href('/settings')}>Add them in Settings</a> : 'The editor account can add them from Settings.'}
             </p>
           ) : null}
           {!kitchen.canEdit && !kitchen.practice ? (

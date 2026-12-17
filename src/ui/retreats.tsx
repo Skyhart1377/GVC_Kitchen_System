@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { SEASONS } from '../domain/catalog';
 import { formatDateRange, suggestSeasonYear } from '../domain/dates';
+import { compareRetreats, isArchived } from '../domain/archive';
 import { blankRetreat } from '../domain/drafts';
 import { menuLabel } from '../domain/home';
 import type { Retreat } from '../domain/models';
@@ -23,7 +24,14 @@ export function RetreatList() {
     .filter((retreat) => (season === 'All' ? true : retreat.season === season))
     .filter((retreat) => (year === 'All' ? true : retreat.year === year))
     .filter((retreat) => !needle || retreat.name.toLowerCase().includes(needle))
-    .sort((a, b) => b.startDate.localeCompare(a.startDate) || a.name.localeCompare(b.name));
+    .sort(compareRetreats);
+  const groups: { label: string; items: typeof items }[] = [];
+  for (const retreat of items) {
+    const label = retreat.year || retreat.season ? `${retreat.season || 'Season'} ${retreat.year}`.trim() : 'Dates not set';
+    const last = groups.at(-1);
+    if (last?.label === label) last.items.push(retreat);
+    else groups.push({ label, items: [retreat] });
+  }
 
   return (
     <Page>
@@ -54,21 +62,29 @@ export function RetreatList() {
           <p>{data.retreats.length === 0 ? 'No retreats yet.' : 'Nothing matches that filter.'}</p>
         </Empty>
       ) : (
-        <ul className="card-list">
-          {items.map((retreat) => (
-            <li key={retreat.id}>
-              <a className="card" href={href(`/retreats/${retreat.id}`)}>
-                <strong>{retreat.name}</strong>
-                <span>
-                  {retreat.season} {retreat.year} · {formatDateRange(retreat.startDate, retreat.endDate)}
-                </span>
-                <span>
-                  {retreatHeadcount(retreat)} to feed · {menuLabel(retreat.id, data.retreatMeals)}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <>
+        {groups.map((group) => (
+          <section key={group.label} className="stack">
+            <h2>{group.label}</h2>
+            <ul className="card-list">
+              {group.items.map((retreat) => (
+                <li key={retreat.id}>
+                  <a className="card" href={href(`/retreats/${retreat.id}`)}>
+                    <strong>
+                      {retreat.name}
+                      {isArchived(retreat) ? ' · Archived' : ''}
+                    </strong>
+                    <span>{formatDateRange(retreat.startDate, retreat.endDate)}</span>
+                    <span>
+                      {retreatHeadcount(retreat)} to feed · {menuLabel(retreat.id, data.retreatMeals)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        </>
       )}
     </Page>
   );

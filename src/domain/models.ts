@@ -13,6 +13,11 @@ export interface Ingredient {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Blank, or one of leavening, sugar, liquid, yeast, flour.
+   * Used only to flag 8,300 ft suggestions. It does not change the scaled amount.
+   */
+  altitudeRole: string;
 }
 
 export interface Recipe {
@@ -26,6 +31,17 @@ export interface Recipe {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /** Yes when this recipe is baked and should show 8,300 ft guardrails. */
+  bakedGood: boolean;
+  /** full-sheet, half-sheet, long-2, long-4, long-6, short-2, short-4, or blank. */
+  panType: string;
+  /** How many of those pans the tested batch uses. Zero means it does not go in the oven. */
+  pansPerBatch: number;
+  /** Degrees F. Zero means not set. */
+  ovenTemp: number;
+  /** blank, high, low, or proof. */
+  ovenFan: string;
+  cookMinutes: number;
 }
 
 export interface RecipeIngredient {
@@ -77,6 +93,57 @@ export interface Retreat {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /** Set when the retreat was archived. Blank means it still follows live recipes. */
+  archivedAt: string;
+}
+
+/** A substitute cooked on top of the main recipe for one dietary tag. */
+export interface RecipeSwap {
+  id: string;
+  recipeId: string;
+  dietaryTag: string;
+  swapRecipeId: string;
+}
+
+/**
+ * Frozen copy of a recipe, written once when a retreat is archived.
+ * Later edits to the live recipe do not change these rows.
+ */
+export interface SnapshotRecipe {
+  id: string;
+  retreatId: string;
+  sourceRecipeId: string;
+  name: string;
+  category: string;
+  servings: number;
+  instructions: string;
+  dietaryTags: string;
+  notes: string;
+  bakedGood: boolean;
+  panType: string;
+  pansPerBatch: number;
+  ovenTemp: number;
+  ovenFan: string;
+  cookMinutes: number;
+}
+
+export interface SnapshotRecipeIngredient {
+  id: string;
+  snapshotRecipeId: string;
+  ingredientName: string;
+  amountPerServing: number;
+  unit: string;
+  prepNote: string;
+  sortOrder: number;
+  altitudeRole: string;
+}
+
+export interface SnapshotSwap {
+  id: string;
+  retreatId: string;
+  sourceRecipeId: string;
+  dietaryTag: string;
+  swapSourceRecipeId: string;
 }
 
 export interface RetreatMeal {
@@ -123,6 +190,10 @@ export interface KitchenData {
   retreats: Retreat[];
   retreatMeals: RetreatMeal[];
   retreatMealItems: RetreatMealItem[];
+  recipeSwaps: RecipeSwap[];
+  snapshotRecipes: SnapshotRecipe[];
+  snapshotRecipeIngredients: SnapshotRecipeIngredient[];
+  snapshotSwaps: SnapshotSwap[];
   /** Tabs that still need "Create the spreadsheet tabs" in Settings. */
   missingTables: string[];
 }
@@ -137,6 +208,10 @@ export function emptyKitchen(): KitchenData {
     retreats: [],
     retreatMeals: [],
     retreatMealItems: [],
+    recipeSwaps: [],
+    snapshotRecipes: [],
+    snapshotRecipeIngredients: [],
+    snapshotSwaps: [],
     missingTables: [],
   };
 }
