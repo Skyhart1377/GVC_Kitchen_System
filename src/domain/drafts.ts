@@ -14,6 +14,12 @@ export function blankIngredient(): Ingredient {
     createdAt: '',
     updatedAt: '',
     altitudeRole: '',
+    itemNumber: '',
+    packSize: '',
+    packUnit: '',
+    casePrice: '',
+    vendor: '',
+    storageLocation: '',
   };
 }
 
@@ -34,6 +40,7 @@ export function blankRecipe(): Recipe {
     ovenTemp: 0,
     ovenFan: '',
     cookMinutes: 0,
+    ovenType: '',
   };
 }
 
@@ -45,6 +52,11 @@ export function blankTemplate(): MealTemplate {
     notes: '',
     createdAt: '',
     updatedAt: '',
+    drinks: '',
+    dressings: '',
+    pansAndUtensils: '',
+    chaferCount: 0,
+    prepTimeline: '',
   };
 }
 
@@ -69,5 +81,6 @@ export function blankRetreat(): Retreat {
     createdAt: '',
     updatedAt: '',
     archivedAt: '',
+    gfDfCount: 0,
   };
 }

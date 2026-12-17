@@ -1,15 +1,18 @@
 /** Scaled dishes, altitude flags, dietary swaps, and the oven plan for one meal. */
 
 import { dishRoleLabel } from '../domain/catalog';
-import type { PresentedMeal } from '../domain/archive';
+import type { PresentedMeal, TemplateService } from '../domain/archive';
 
 export function MealSheet({ presented, large = false }: { presented: PresentedMeal; large?: boolean }) {
   return (
     <div className={large ? 'scaled kitchen-sheet' : 'scaled'}>
+      {presented.service ? <ServiceNotes service={presented.service} /> : null}
       {presented.dishes.map((dish) => (
         <section key={`${dish.view.id}:${dish.role}`}>
           <h3>
-            {dish.view.name} <span className="hint">{dishRoleLabel(dish.role)} · {dish.people} people</span>
+            {dish.view.name}{' '}
+            {dish.view.estimated ? <span className="badge">Estimated</span> : null}{' '}
+            <span className="hint">{dishRoleLabel(dish.role)} · {dish.portionLabel || `${dish.people} people`}</span>
           </h3>
           {dish.view.missingSnapshot ? <p className="hint">No frozen copy of this recipe was stored, so this is the live recipe.</p> : null}
           {dish.ovenNote ? <p className="altitude">{dish.ovenNote}</p> : null}
@@ -48,6 +51,18 @@ export function MealSheet({ presented, large = false }: { presented: PresentedMe
       ))}
       <OvenPlanView plan={presented.oven} />
     </div>
+  );
+}
+
+export function ServiceNotes({ service }: { service: TemplateService }) {
+  return (
+    <section className="service-notes">
+      {service.drinks ? <p><strong>Drinks. </strong>{service.drinks}</p> : null}
+      {service.dressings ? <p><strong>Dressings. </strong>{service.dressings}</p> : null}
+      {service.pansAndUtensils ? <p><strong>Pans and utensils. </strong>{service.pansAndUtensils}</p> : null}
+      {service.chaferCount > 0 ? <p><strong>Chafers. </strong>{service.chaferCount}</p> : null}
+      {service.prepTimeline ? <p><strong>Prep. </strong>{service.prepTimeline}</p> : null}
+    </section>
   );
 }
 

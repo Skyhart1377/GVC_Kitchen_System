@@ -8,7 +8,6 @@
  */
 
 import { createId } from '../data/ids';
-import { DIETARY_TAGS } from './catalog';
 import { itemsForMeal } from './menu';
 import type {
   KitchenData,
@@ -20,6 +19,7 @@ import type {
   SnapshotRecipeIngredient,
   SnapshotSwap,
 } from './models';
+import { dietaryPeople, dietaryTagLabel, isEstimated, portionForDish } from './diet';
 import { mealHeadcount } from './scaling';
 import { altitudeFlag, altitudeOvenNote, type AltitudeFlag } from './altitude';
 import { formatQuantity } from './units';
@@ -48,7 +48,9 @@ export interface RecipeView {
   ovenTemp: number;
   ovenFan: string;
   cookMinutes: number;
+  ovenType: string;
   lines: ViewLine[];
+  estimated: boolean;
   frozen: boolean;
   missingSnapshot: boolean;
 }
@@ -67,7 +69,7 @@ export function viewRecipe(data: KitchenData, retreat: Retreat | null, recipeId:
           prepNote: line.prepNote,
           altitudeRole: line.altitudeRole,
         }));
-      return { ...snap, id: snap.sourceRecipeId, lines, frozen: true, missingSnapshot: false };
+      return { ...snap, id: snap.sourceRecipeId, lines, frozen: true, missingSnapshot: false, estimated: isEstimated(snap.notes) };
     }
   }
   const recipe = data.recipes.find((item) => item.id === recipeId);
@@ -90,6 +92,7 @@ export function viewRecipe(data: KitchenData, retreat: Retreat | null, recipeId:
     lines,
     frozen: false,
     missingSnapshot: Boolean(retreat && isArchived(retreat)),
+    estimated: isEstimated(recipe.notes),
   };
 }
 
@@ -102,16 +105,7 @@ export interface SwapCook {
 }
 
 function tagLabel(tag: string): string {
-  return DIETARY_TAGS.find(([key]) => key === tag)?.[1] ?? tag;
-}
-
-function dietaryCount(retreat: Retreat, tag: string): number {
-  if (tag === 'gf') return retreat.gfCount;
-  if (tag === 'df') return retreat.dfCount;
-  if (tag === 'nut-free') return retreat.nutFreeCount;
-  if (tag === 'vegetarian') return retreat.vegetarianCount;
-  if (tag === 'vegan') return retreat.veganCount;
-  return 0;
+  return dietaryTagLabel(tag);
 }
 
 export function swapsFor(data: KitchenData, retreat: Retreat, recipeId: string): SwapCook[] {
@@ -124,7 +118,7 @@ export function swapsFor(data: KitchenData, retreat: Retreat, recipeId: string):
         .map((swap) => ({ tag: swap.dietaryTag, swapId: swap.swapRecipeId }));
   const cooked: SwapCook[] = [];
   for (const link of links) {
-    const count = dietaryCount(retreat, link.tag);
+    const count = dietaryPeople(retreat, link.tag);
     if (count <= 0) continue;
     const view = viewRecipe(data, retreat, link.swapId);
     if (!view) continue;
@@ -158,10 +152,20 @@ export function scaleView(lines: readonly ViewLine[], people: number, baked: boo
 export interface PresentedDish {
   role: string;
   people: number;
+  dietaryOnly: boolean;
+  portionLabel: string;
   view: RecipeView;
   rows: ScaledRow[];
   ovenNote: string;
   swaps: Array<SwapCook & { rows: ScaledRow[]; ovenNote: string }>;
+}
+
+export interface TemplateService {
+  drinks: string;
+  dressings: string;
+  pansAndUtensils: string;
+  chaferCount: number;
+  prepTimeline: string;
 }
 
 export interface PresentedMeal {
@@ -171,6 +175,7 @@ export interface PresentedMeal {
   dishes: PresentedDish[];
   oven: OvenPlan;
   frozen: boolean;
+  service: TemplateService | null;
 }
 
 function ovenNoteFor(view: RecipeView): string {
@@ -185,6 +190,14 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
   for (const item of itemsForMeal(data.retreatMealItems, meal.id)) {
     const view = viewRecipe(data, retreat, item.recipeId);
     if (!view) continue;
+    const portion = portionForDish({
+      headcount: head.total,
+      dietaryTag: item.dietaryTag,
+      recipeId: item.recipeId,
+      retreat,
+      swaps: data.recipeSwaps,
+    });
+    const estimated = view.estimated || isEstimated(item.notes);
     const swaps = swapsFor(data, retreat, item.recipeId).map((swap) => ({
       ...swap,
       rows: scaleView(swap.view.lines, swap.count, swap.view.bakedGood),
@@ -192,9 +205,11 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
     }));
     dishes.push({
       role: item.role,
-      people: head.total,
-      view,
-      rows: scaleView(view.lines, head.total, view.bakedGood),
+      people: portion.people,
+      dietaryOnly: portion.dietaryOnly,
+      portionLabel: portion.dietaryOnly ? `${dietaryTagLabel(portion.tag)} only · ${portion.people} people, not the full meal` : '',
+      view: { ...view, estimated },
+      rows: scaleView(view.lines, portion.people, view.bakedGood),
       ovenNote: ovenNoteFor(view),
       swaps,
     });
@@ -203,9 +218,10 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
       panType: view.panType,
       pansPerBatch: view.pansPerBatch,
       servings: view.servings,
-      people: head.total,
+      people: portion.people,
       ovenTemp: view.ovenTemp,
       ovenFan: view.ovenFan,
+      ovenType: view.ovenType,
     });
     for (const swap of swaps) {
       ovenDishes.push({
@@ -216,10 +232,21 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
         people: swap.count,
         ovenTemp: swap.view.ovenTemp,
         ovenFan: swap.view.ovenFan,
+        ovenType: swap.view.ovenType,
       });
     }
   }
-  return { people: head.total, guests: head.guests, staff: head.staff, dishes, oven: planOvens(ovenDishes), frozen: isArchived(retreat) };
+  const template = data.mealTemplates.find((item) => item.id === meal.templateId);
+  const service = template && (template.drinks || template.dressings || template.pansAndUtensils || template.chaferCount || template.prepTimeline)
+    ? {
+        drinks: template.drinks,
+        dressings: template.dressings,
+        pansAndUtensils: template.pansAndUtensils,
+        chaferCount: template.chaferCount,
+        prepTimeline: template.prepTimeline,
+      }
+    : null;
+  return { people: head.total, guests: head.guests, staff: head.staff, dishes, oven: planOvens(ovenDishes), frozen: isArchived(retreat), service };
 }
 
 export interface ArchivePlan {
@@ -261,6 +288,7 @@ export function planArchive(data: KitchenData, retreatId: string, newId: (prefix
       ovenTemp: view.ovenTemp,
       ovenFan: view.ovenFan,
       cookMinutes: view.cookMinutes,
+      ovenType: live.ovenType,
     });
     view.lines.forEach((line, index) => {
       lines.push({

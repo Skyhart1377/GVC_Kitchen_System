@@ -166,7 +166,7 @@ export function RetreatFields({
   onYear?: () => void;
 }) {
   function count(
-    key: 'guestCount' | 'staffCount' | 'gfCount' | 'dfCount' | 'nutFreeCount' | 'vegetarianCount' | 'veganCount' | 'otherDietaryCount',
+    key: 'guestCount' | 'staffCount' | 'gfCount' | 'dfCount' | 'nutFreeCount' | 'vegetarianCount' | 'veganCount' | 'otherDietaryCount' | 'gfDfCount',
     raw: string,
   ) {
     const parsed = raw === '' ? 0 : Number(raw);
@@ -219,7 +219,10 @@ export function RetreatFields({
       <fieldset className="diet-grid">
         <legend>Dietary counts</legend>
         <p className="hint">These guests are already included in the guest count. Cook the full meal. Do not subtract them.</p>
-        <Field label="Gluten-free">
+        <Field label="Both gluten-free and dairy-free" hint="Already in the guest total. Counted on the gluten-free line and the dairy-free line, once each.">
+          <input type="number" min={0} step={1} value={value.gfDfCount} onChange={(event) => count('gfDfCount', event.target.value)} />
+        </Field>
+        <Field label="Gluten-free" hint="Not including people who are also dairy-free.">
           <input type="number" min={0} step={1} value={value.gfCount} onChange={(event) => count('gfCount', event.target.value)} />
         </Field>
         <Field label="Dairy-free">

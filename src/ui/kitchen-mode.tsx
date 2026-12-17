@@ -88,7 +88,8 @@ export function KitchenMode({ id }: { id: string }) {
                   {presented.dishes.map((dish) => (
                     <section key={`${meal.id}:${dish.view.id}:${dish.role}`}>
                       <h3>
-                        {dish.view.name} <span className="hint">{dishRoleLabel(dish.role)}</span>
+                        {dish.view.name} {dish.view.estimated ? <span className="badge">Estimated</span> : null}{' '}
+                        <span className="hint">{dishRoleLabel(dish.role)}{dish.portionLabel ? ` · ${dish.portionLabel}` : ''}</span>
                       </h3>
                       {dish.ovenNote ? <p className="altitude">{dish.ovenNote}</p> : null}
                       {dish.rows.map((row, index) => {

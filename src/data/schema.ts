@@ -27,7 +27,23 @@ export const TABLE_NAMES = [
 export type TableName = (typeof TABLE_NAMES)[number];
 
 export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
-  Ingredients: ['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt', 'altitudeRole'],
+  Ingredients: [
+    'id',
+    'name',
+    'category',
+    'defaultUnit',
+    'allergens',
+    'notes',
+    'createdAt',
+    'updatedAt',
+    'altitudeRole',
+    'itemNumber',
+    'packSize',
+    'packUnit',
+    'casePrice',
+    'vendor',
+    'storageLocation',
+  ],
   Recipes: [
     'id',
     'name',
@@ -44,10 +60,23 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'ovenTemp',
     'ovenFan',
     'cookMinutes',
+    'ovenType',
   ],
   RecipeIngredients: ['id', 'recipeId', 'ingredientId', 'amountPerServing', 'unit', 'prepNote', 'sortOrder'],
-  MealTemplates: ['id', 'name', 'description', 'notes', 'createdAt', 'updatedAt'],
-  MealTemplateItems: ['id', 'templateId', 'recipeId', 'role', 'sortOrder', 'notes'],
+  MealTemplates: [
+    'id',
+    'name',
+    'description',
+    'notes',
+    'createdAt',
+    'updatedAt',
+    'drinks',
+    'dressings',
+    'pansAndUtensils',
+    'chaferCount',
+    'prepTimeline',
+  ],
+  MealTemplateItems: ['id', 'templateId', 'recipeId', 'role', 'sortOrder', 'notes', 'dietaryTag'],
   Retreats: [
     'id',
     'name',
@@ -68,6 +97,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'createdAt',
     'updatedAt',
     'archivedAt',
+    'gfDfCount',
   ],
   RetreatMeals: [
     'id',
@@ -91,6 +121,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'sourceTemplateItemId',
     'swappedFromRecipeId',
     'notes',
+    'dietaryTag',
   ],
   RecipeSwaps: ['id', 'recipeId', 'dietaryTag', 'swapRecipeId'],
   SnapshotRecipes: [
@@ -109,6 +140,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'ovenTemp',
     'ovenFan',
     'cookMinutes',
+    'ovenType',
   ],
   SnapshotRecipeIngredients: [
     'id',

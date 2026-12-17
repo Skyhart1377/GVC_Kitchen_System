@@ -82,10 +82,16 @@ export function fromCount(value: number): string {
   return String(Math.round(value));
 }
 
+/**
+ * Keep about 6 significant figures. Rounding to 4 decimal places used to turn
+ * a teaspoon of spice per serving into zero. The screens still show a shorter number.
+ */
 export function fromAmount(value: number): string {
   if (!Number.isFinite(value)) return '';
-  const rounded = Math.round(value * 10000) / 10000;
-  return String(rounded);
+  if (value === 0) return '0';
+  const text = value.toPrecision(6);
+  if (/e/i.test(text)) return text;
+  return text.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 }
 
 export function fromOrder(value: number): string {

@@ -11,6 +11,7 @@ import { dateOrderProblem, formatDate, suggestSeasonYear } from '../domain/dates
 import { editDates, editRangeTooLong, extraDish, itemsForMeal, mealFromRecipe, mealFromTemplate, mealsOnDate, scheduledDates, swapMealItem } from '../domain/menu';
 import type { Recipe, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
 import { isArchived, planClone, presentMeal } from '../domain/archive';
+import { DIETARY_ONLY_TAGS } from '../domain/diet';
 import { dietaryChips, mealHeadcount, retreatHeadcount } from '../domain/scaling';
 import { validateRetreat } from '../domain/validate';
 import { createId } from '../data/ids';
@@ -114,7 +115,10 @@ function RetreatView({ retreat }: { retreat: Retreat }) {
       {archived ? (
         <Notice>Archived {formatDate(retreat.archivedAt.slice(0, 10), false)}. This copy is frozen. Later recipe edits will not change it.</Notice>
       ) : (
-        <p className="hint">Dietary counts stay inside the guest total. The kitchen plans the full meal, not a smaller one.</p>
+        <p className="hint">
+          Dietary counts stay inside the guest total. The kitchen plans the full meal, not a smaller one.
+          {retreat.gfDfCount > 0 ? ' People who are both gluten-free and dairy-free are included on each of those lines.' : ''}
+        </p>
       )}
       {canEdit ? (
         <div className="row-actions">
@@ -422,6 +426,22 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
                 </option>
               ))}
               {!recipes.some((recipe) => recipe.id === item.recipeId) ? <option value={item.recipeId}>Missing recipe</option> : null}
+            </select>
+            <select
+              aria-label="Who this dish feeds"
+              value={item.dietaryTag}
+              disabled={!kitchen.canEdit}
+              onChange={(event) => {
+                const next = items.map((row) => (row.id === item.id ? { ...row, dietaryTag: event.target.value } : row));
+                void saveItems(meal, next);
+              }}
+            >
+              <option value="">Everyone</option>
+              {DIETARY_ONLY_TAGS.map(([tag, label]) => (
+                <option key={tag} value={tag}>
+                  {label} only
+                </option>
+              ))}
             </select>
             {item.swappedFromRecipeId ? <span className="hint">Swapped from {recipeName(item.swappedFromRecipeId)}</span> : null}
             {kitchen.canEdit ? (

@@ -74,11 +74,13 @@ export interface DietaryChip {
   count: number;
 }
 
-/** Counts above zero, for the home cards and the retreat header. */
+/** Counts above zero. Gluten-free and dairy-free include people who are both. */
 export function dietaryChips(retreat: Retreat): DietaryChip[] {
+  const both = retreat.gfDfCount || 0;
   const chips: DietaryChip[] = [
-    { label: 'Gluten-free', count: retreat.gfCount },
-    { label: 'Dairy-free', count: retreat.dfCount },
+    { label: 'Gluten-free', count: retreat.gfCount + both },
+    { label: 'Dairy-free', count: retreat.dfCount + both },
+    { label: 'Both gluten-free and dairy-free', count: both },
     { label: 'Nut-free', count: retreat.nutFreeCount },
     { label: 'Vegetarian', count: retreat.vegetarianCount },
     { label: 'Vegan', count: retreat.veganCount },
