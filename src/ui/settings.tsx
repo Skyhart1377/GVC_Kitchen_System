@@ -6,6 +6,7 @@ import type { SchemaReport } from '../data/repository';
 import { href } from './router';
 import { useKitchen } from './kitchen';
 import { errorText, Notice, Page, PageHead } from './widgets';
+import { ThemeSwitch } from './theme-switch';
 
 export function SettingsScreen({
   theme,
@@ -58,10 +59,8 @@ export function SettingsScreen({
 
       <section className="stack card pad">
         <h2>Appearance</h2>
-        <p>Dark mode is the default. Use light mode on a bright kitchen screen.</p>
-        <button type="button" className="btn" onClick={onToggleTheme}>
-          Switch to {theme === 'dark' ? 'light' : 'dark'} mode
-        </button>
+        <p>Dark mode is the default. The same switch sits at the bottom of the left menu.</p>
+        <ThemeSwitch theme={theme} onToggle={onToggleTheme} />
       </section>
 
       <section className="stack card pad">

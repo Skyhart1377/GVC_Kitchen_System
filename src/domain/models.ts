@@ -27,6 +27,8 @@ export interface Ingredient {
   /** US Foods, Local Vendor, or blank. */
   vendor: string;
   storageLocation: string;
+  /** protein, starch, or blank. Used for the back-to-back variety check. */
+  foodRole: string;
 }
 
 export interface Recipe {
@@ -53,6 +55,11 @@ export interface Recipe {
   cookMinutes: number;
   /** Blodgett, Montague, combi, Alto-Shaam, griddle/stovetop, none, or blank. */
   ovenType: string;
+  /** Hours before the meal to pull or prep this recipe. Zero means no reminder. */
+  leadHours: number;
+  leadNote: string;
+  /** A quick fallback meal for a shorted delivery or a sudden headcount jump. */
+  isPlanB: boolean;
 }
 
 export interface RecipeIngredient {
@@ -64,6 +71,8 @@ export interface RecipeIngredient {
   unit: string;
   prepNote: string;
   sortOrder: number;
+  /** Edible percent of the purchased amount. 100 means no trim or cook loss. */
+  yieldPercent: number;
 }
 
 export interface MealTemplate {
@@ -118,6 +127,8 @@ export interface Retreat {
    * They are already inside the guest count. Prep adds them to both the GF and DF lines.
    */
   gfDfCount: number;
+  /** Optional saved group, such as a conference that eats more protein. */
+  groupProfileId: string;
 }
 
 /** A substitute cooked on top of the main recipe for one dietary tag. */
@@ -149,6 +160,9 @@ export interface SnapshotRecipe {
   ovenFan: string;
   cookMinutes: number;
   ovenType: string;
+  leadHours: number;
+  leadNote: string;
+  isPlanB: boolean;
 }
 
 export interface SnapshotRecipeIngredient {
@@ -160,6 +174,8 @@ export interface SnapshotRecipeIngredient {
   prepNote: string;
   sortOrder: number;
   altitudeRole: string;
+  foodRole: string;
+  yieldPercent: number;
 }
 
 export interface SnapshotSwap {
@@ -168,6 +184,39 @@ export interface SnapshotSwap {
   sourceRecipeId: string;
   dietaryTag: string;
   swapSourceRecipeId: string;
+}
+
+export interface RecipeNote {
+  id: string;
+  recipeId: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface GroupProfile {
+  id: string;
+  name: string;
+  /** 1.25 means protein dishes cook 25 percent more for this group. */
+  proteinFactor: number;
+  notes: string;
+}
+
+export interface MealTask {
+  id: string;
+  retreatMealId: string;
+  task: string;
+  sortOrder: number;
+}
+
+/** One on-hand pile. Demeter reads and writes this tab directly. */
+export interface PantryItem {
+  id: string;
+  ingredientId: string;
+  storageLocation: string;
+  quantity: number;
+  unit: string;
+  notes: string;
+  updatedAt: string;
 }
 
 export interface RetreatMeal {
@@ -186,6 +235,8 @@ export interface RetreatMeal {
   staffOverride: string;
   notes: string;
   sortOrder: number;
+  /** Clock time the meal is served, HH:MM, or blank. */
+  serveTime: string;
 }
 
 /**
@@ -205,6 +256,9 @@ export interface RetreatMealItem {
   notes: string;
   /** Blank means the full headcount. A tag means this dish is only for that diet. */
   dietaryTag: string;
+  /** yes when this line is a note, such as donuts from town, not a recipe. */
+  isCustom: string;
+  customLabel: string;
 }
 
 export interface KitchenData {
@@ -220,6 +274,10 @@ export interface KitchenData {
   snapshotRecipes: SnapshotRecipe[];
   snapshotRecipeIngredients: SnapshotRecipeIngredient[];
   snapshotSwaps: SnapshotSwap[];
+  recipeNotes: RecipeNote[];
+  groupProfiles: GroupProfile[];
+  mealTasks: MealTask[];
+  pantry: PantryItem[];
   /** Tabs that still need "Create the spreadsheet tabs" in Settings. */
   missingTables: string[];
 }
@@ -238,6 +296,10 @@ export function emptyKitchen(): KitchenData {
     snapshotRecipes: [],
     snapshotRecipeIngredients: [],
     snapshotSwaps: [],
+    recipeNotes: [],
+    groupProfiles: [],
+    mealTasks: [],
+    pantry: [],
     missingTables: [],
   };
 }

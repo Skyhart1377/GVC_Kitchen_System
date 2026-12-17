@@ -7,12 +7,20 @@ import { isArchived } from '../domain/archive';
 import { homeBoard, menuLabel, retreatTiming } from '../domain/home';
 import { dietaryChips, retreatHeadcount } from '../domain/scaling';
 import { todayISO } from '../domain/dates';
-import { Empty, Page, PageHead } from './widgets';
+import { prepReminders } from '../domain/phase1';
+import { Empty, Notice, Page, PageHead } from './widgets';
 
 export function HomeScreen() {
   const { data, canEdit, loading } = useKitchen();
   const today = todayISO();
   const board = homeBoard(data.retreats, today);
+  const reminders = prepReminders({
+    today,
+    retreats: data.retreats,
+    meals: data.retreatMeals,
+    items: data.retreatMealItems,
+    recipes: data.recipes,
+  });
 
   return (
     <Page>
@@ -33,6 +41,11 @@ export function HomeScreen() {
       </PageHead>
 
       {loading && data.retreats.length === 0 ? <p className="lede">Opening the kitchen book…</p> : null}
+      {reminders.map((reminder) => (
+        <Notice key={reminder.text} tone="warn">
+          {reminder.text}
+        </Notice>
+      ))}
 
       {!loading && board.featured.length === 0 && board.later.length === 0 ? (
         <Empty>

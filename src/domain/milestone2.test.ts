@@ -18,6 +18,7 @@ function line(partial: Partial<RecipeIngredient> & { ingredientId: string }): Re
     unit: 'cup',
     prepNote: '',
     sortOrder: 10,
+    yieldPercent: 100,
     ...partial,
   };
 }
@@ -114,6 +115,7 @@ describe('archive and dietary swaps', () => {
       casePrice: '',
       vendor: '',
       storageLocation: '',
+      foodRole: '',
     });
     data.recipes.push(
       { ...blankRecipe(), id: 'rec_cake', name: 'Cake', servings: 1, bakedGood: true, panType: 'full-sheet', pansPerBatch: 1, ovenTemp: 350, ovenFan: 'high' },
@@ -133,6 +135,7 @@ describe('archive and dietary swaps', () => {
       staffOverride: '',
       notes: '',
       sortOrder: 10,
+      serveTime: '',
     });
     data.retreatMealItems.push({
       id: 'rmi_1',
@@ -145,6 +148,8 @@ describe('archive and dietary swaps', () => {
       swappedFromRecipeId: '',
       notes: '',
       dietaryTag: '',
+      isCustom: '',
+      customLabel: '',
     });
     return data;
   }
@@ -219,10 +224,10 @@ describe('additive schema', () => {
       'updatedAt',
     ]);
     expect(TABLE_HEADERS.Recipes.slice(9, 15)).toEqual(['bakedGood', 'panType', 'pansPerBatch', 'ovenTemp', 'ovenFan', 'cookMinutes']);
-    expect(TABLE_HEADERS.Recipes.at(-1)).toBe('ovenType');
+    expect(TABLE_HEADERS.Recipes.slice(-4)).toEqual(['ovenType', 'leadHours', 'leadNote', 'isPlanB']);
     expect(TABLE_HEADERS.Ingredients[8]).toBe('altitudeRole');
     expect(TABLE_HEADERS.Retreats.includes('archivedAt')).toBe(true);
-    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('gfDfCount');
+    expect(TABLE_HEADERS.Retreats.slice(-2)).toEqual(['gfDfCount', 'groupProfileId']);
   });
 
   it('adds new columns at the end of an existing sheet without moving data', async () => {
@@ -240,7 +245,8 @@ describe('additive schema', () => {
     expect(grid[0]?.slice(0, 8)).toEqual(['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt']);
     expect(grid[0]?.[8]).toBe('Bin');
     expect(grid[0]?.[9]).toBe('altitudeRole');
-    expect(grid[0]?.at(-1)).toBe('storageLocation');
+    expect(grid[0]?.at(-2)).toBe('storageLocation');
+    expect(grid[0]?.at(-1)).toBe('foodRole');
     expect(grid[1]?.[1]).toBe('Salt');
     expect(grid[1]?.[8]).toBe('A3');
     const book = await repo.load();

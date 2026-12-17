@@ -53,6 +53,7 @@ describe('scaled amounts', () => {
     unit: 'tbsp',
     prepNote: '',
     sortOrder: 10,
+    yieldPercent: 100,
   };
 
   it('multiplies the per-serving amount by the people to feed', () => {
@@ -119,6 +120,7 @@ describe('retreat menu links', () => {
         staffOverride: '',
         notes: '',
         sortOrder: 30,
+        serveTime: '',
       },
     ];
     expect(scheduledDates(meals)).toEqual(['2027-03-15']);
@@ -179,6 +181,7 @@ describe('delete guards', () => {
           unit: 'tsp',
           prepNote: '',
           sortOrder: 10,
+          yieldPercent: 100,
         },
       ],
       mealTemplates: [],
@@ -190,6 +193,10 @@ describe('delete guards', () => {
       snapshotRecipes: [],
       snapshotRecipeIngredients: [],
       snapshotSwaps: [],
+      recipeNotes: [],
+      groupProfiles: [],
+      mealTasks: [],
+      pantry: [],
       missingTables: [],
     });
     expect(names).toEqual(['Rolls']);
@@ -217,6 +224,7 @@ describe('delete guards', () => {
           staffOverride: '',
           notes: '',
           sortOrder: 10,
+          serveTime: '',
         },
       ],
       retreatMealItems: [
@@ -231,12 +239,18 @@ describe('delete guards', () => {
           swappedFromRecipeId: '',
           notes: '',
           dietaryTag: '',
+          isCustom: '',
+          customLabel: '',
         },
       ],
       recipeSwaps: [],
       snapshotRecipes: [],
       snapshotRecipeIngredients: [],
       snapshotSwaps: [],
+      recipeNotes: [],
+      groupProfiles: [],
+      mealTasks: [],
+      pantry: [],
       missingTables: [],
     });
     expect(usage.templates).toEqual(['Burger Bar']);

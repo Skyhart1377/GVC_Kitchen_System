@@ -20,6 +20,7 @@ export function blankIngredient(): Ingredient {
     casePrice: '',
     vendor: '',
     storageLocation: '',
+    foodRole: '',
   };
 }
 
@@ -41,6 +42,9 @@ export function blankRecipe(): Recipe {
     ovenFan: '',
     cookMinutes: 0,
     ovenType: '',
+    leadHours: 0,
+    leadNote: '',
+    isPlanB: false,
   };
 }
 
@@ -82,5 +86,6 @@ export function blankRetreat(): Retreat {
     updatedAt: '',
     archivedAt: '',
     gfDfCount: 0,
+    groupProfileId: '',
   };
 }

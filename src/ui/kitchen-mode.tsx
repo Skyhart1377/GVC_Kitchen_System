@@ -79,6 +79,18 @@ export function KitchenMode({ id }: { id: string }) {
                   <h3>
                     {mealSlotLabel(meal.mealSlot)} · {meal.name || 'Meal'}
                   </h3>
+                  {kitchen.data.mealTasks
+                    .filter((task) => task.retreatMealId === meal.id)
+                    .sort((a, b) => a.sortOrder - b.sortOrder)
+                    .map((task) => {
+                      const key = `${meal.id}:task:${task.id}`;
+                      return (
+                        <label key={task.id} className="check kitchen-check">
+                          <input type="checkbox" checked={Boolean(checks[key])} onChange={() => toggle(key)} />
+                          <span>{task.task}</span>
+                        </label>
+                      );
+                    })}
                   <p className="stat">
                     {presented.people} to feed
                     <span>

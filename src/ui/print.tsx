@@ -3,14 +3,46 @@
  * The guest sheet has the retreat name, dates, and meal names only.
  */
 
-import { mealSlotLabel } from '../domain/catalog';
-import { formatDate, formatDateRange } from '../domain/dates';
-import { presentMeal, viewRecipe } from '../domain/archive';
-import { itemsForMeal, mealsOnDate, scheduledDates } from '../domain/menu';
+import { MEAL_SLOTS, mealSlotLabel } from '../domain/catalog';
+import { eachDate, formatDate, formatDateRange } from '../domain/dates';
+import { presentMeal } from '../domain/archive';
+import { mealsOnDate, scheduledDates } from '../domain/menu';
+import { weekContaining } from '../domain/phase1';
 import { href } from './router';
 import { useKitchen } from './kitchen';
+import { dishLabels, WeekGrid } from './calendar';
 import { MealSheet } from './meal-sheet';
 import { Page } from './widgets';
+
+function GuestWeeks({ retreatId }: { retreatId: string }) {
+  const { data } = useKitchen();
+  const retreat = data.retreats.find((item) => item.id === retreatId);
+  if (!retreat?.startDate || !retreat.endDate) return null;
+  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
+  const slots = meals.some((meal) => meal.mealSlot === 'snack') ? [...MEAL_SLOTS] : (['breakfast', 'lunch', 'dinner'] as const);
+  const weeks: { start: string; end: string }[] = [];
+  let cursor = weekContaining(retreat.startDate).start;
+  const last = weekContaining(retreat.endDate).start;
+  while (cursor <= last) {
+    const week = weekContaining(cursor);
+    weeks.push(week);
+    const [year, month, day] = week.end.split('-').map(Number);
+    const next = new Date(year || 2027, (month || 1) - 1, (day || 1) + 1);
+    cursor = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+  }
+  return (
+    <>
+      {weeks.map((week) => (
+        <section key={week.start} className="guest-week">
+          <h2>
+            {formatDate(week.start, false)} – {formatDate(week.end, false)}
+          </h2>
+          <WeekGrid days={eachDate(week.start, week.end)} slots={slots} meals={meals} labels={(mealId) => dishLabels(data, retreat, mealId)} />
+        </section>
+      ))}
+    </>
+  );
+}
 
 export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | 'prep' }) {
   const { data } = useKitchen();
@@ -36,34 +68,14 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
           Print or save as PDF
         </button>
       </div>
-      <article className="print-sheet">
+      <article className={kind === 'guest' ? 'print-sheet guest-calendar' : 'print-sheet'}>
         <p className="brand-kicker">Grand View Camp</p>
         <h1>{retreat.name}</h1>
         <p>
           {retreat.season} {retreat.year} · {formatDateRange(retreat.startDate, retreat.endDate)}
         </p>
         <p className="hint">{title}</p>
-        {kind === 'guest'
-          ? dates.map((date) => (
-              <section key={date}>
-                <h2>{formatDate(date)}</h2>
-                {mealsOnDate(meals, date).map((meal) => {
-                  const names = itemsForMeal(data.retreatMealItems, meal.id)
-                    .map((item) => viewRecipe(data, retreat, item.recipeId)?.name)
-                    .filter(Boolean);
-                  const dishes = names.join(', ');
-                  const title = meal.name && meal.name !== dishes ? `${meal.name}. ` : '';
-                  return (
-                    <p key={meal.id}>
-                      <strong>{mealSlotLabel(meal.mealSlot)}. </strong>
-                      {title}
-                      {dishes}
-                    </p>
-                  );
-                })}
-              </section>
-            ))
-          : null}
+        {kind === 'guest' ? <GuestWeeks retreatId={retreat.id} /> : null}
         {kind === 'wall'
           ? dates.map((date) => (
               <section key={date}>

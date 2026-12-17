@@ -6,11 +6,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { clearSession, readSession, signInWithGoogle, type GoogleSession } from '../auth/google';
 import { clearConnection, loadConnection, writeConnection, type Connection } from '../config';
+import { CalendarScreen } from './calendar';
 import { HomeScreen } from './home';
 import { IngredientsScreen } from './ingredients';
 import { KitchenProvider } from './kitchen';
 import { RecipesScreen } from './recipes';
 import { KitchenMode } from './kitchen-mode';
+import { PantryScreen } from './pantry';
+import { MealBoard } from './popout';
 import { PrintView } from './print';
 import { RetreatDetail } from './retreat-detail';
 import { NewRetreat, RetreatList } from './retreats';
@@ -31,7 +34,7 @@ function useTheme(): { theme: ThemeName; toggle: () => void } {
   const [theme, setTheme] = useState<ThemeName>(currentTheme);
   function apply(next: ThemeName) {
     document.documentElement.setAttribute('data-theme', next);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f4efe6' : '#1b1814');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f6f1e6' : '#1c1814');
     localStorage.setItem('gvc.theme', next);
     setTheme(next);
   }
@@ -120,6 +123,17 @@ function SignInGate({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!session) return undefined;
+    const wait = Math.max(15_000, session.expiresAt - Date.now() - 5 * 60_000);
+    const timer = window.setTimeout(() => {
+      signInWithGoogle(clientId, 'silent').then((next) => {
+        if (next) setSession(next);
+      });
+    }, wait);
+    return () => window.clearTimeout(timer);
+  }, [clientId, session]);
+
+  useEffect(() => {
     if (session) return;
     let cancelled = false;
     signInWithGoogle(clientId, 'silent')
@@ -147,7 +161,7 @@ function SignInGate({
         onSignIn={() => {
           setBusy(true);
           setError(null);
-          signInWithGoogle(clientId, 'consent')
+          signInWithGoogle(clientId, 'click')
             .then((next) => {
               if (next) setSession(next);
               else setError('Google did not finish signing you in.');
@@ -174,6 +188,7 @@ function Framed({
   onChangeConnection: () => void;
 }) {
   const route = useRoute();
+  if (route.name === 'popout') return <MealBoard retreatId={route.retreatId} mealId={route.mealId} />;
   let screen = <HomeScreen />;
   if (route.name === 'settings') {
     screen = <SettingsScreen theme={theme} onToggleTheme={onToggleTheme} onSignOut={onSignOut} onChangeConnection={onChangeConnection} />;
@@ -183,6 +198,8 @@ function Framed({
   else if (route.name === 'retreats') screen = <RetreatList />;
   else if (route.name === 'retreat-new') screen = <NewRetreat />;
   else if (route.name === 'print') screen = <PrintView id={route.id} kind={route.kind} />;
+  else if (route.name === 'calendar') screen = <CalendarScreen id={route.id} />;
+  else if (route.name === 'pantry') screen = <PantryScreen />;
   else if (route.name === 'retreat' && route.kitchen) screen = <KitchenMode id={route.id} />;
   else if (route.name === 'retreat') screen = <RetreatDetail id={route.id} editing={route.editing} />;
   else if (route.name !== 'home') {

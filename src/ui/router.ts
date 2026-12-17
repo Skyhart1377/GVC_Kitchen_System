@@ -14,7 +14,10 @@ export type Route =
   | { name: 'retreats' }
   | { name: 'retreat-new' }
   | { name: 'retreat'; id: string; editing: boolean; kitchen: boolean }
-  | { name: 'print'; id: string; kind: 'guest' | 'wall' | 'prep' };
+  | { name: 'calendar'; id: string }
+  | { name: 'popout'; retreatId: string; mealId: string }
+  | { name: 'print'; id: string; kind: 'guest' | 'wall' | 'prep' }
+  | { name: 'pantry' };
 
 export function parseRoute(hash: string): Route {
   const path = (hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
@@ -29,8 +32,11 @@ export function parseRoute(hash: string): Route {
   if (section === 'retreats' && id && extra === 'print' && (detail === 'guest' || detail === 'wall' || detail === 'prep')) {
     return { name: 'print', id, kind: detail };
   }
+  if (section === 'retreats' && id && extra === 'calendar') return { name: 'calendar', id };
+  if (section === 'retreats' && id && extra === 'board' && detail) return { name: 'popout', retreatId: id, mealId: detail };
   if (section === 'retreats' && id) return { name: 'retreat', id, editing: extra === 'edit', kitchen: extra === 'kitchen' };
   if (section === 'retreats') return { name: 'retreats' };
+  if (section === 'pantry') return { name: 'pantry' };
   return { name: 'home' };
 }
 
@@ -52,6 +58,6 @@ export function navSection(route: Route): string {
   if (route.name === 'ingredient') return 'ingredients';
   if (route.name === 'recipe') return 'recipes';
   if (route.name === 'template') return 'templates';
-  if (route.name === 'retreat' || route.name === 'retreat-new' || route.name === 'print') return 'retreats';
+  if (route.name === 'retreat' || route.name === 'retreat-new' || route.name === 'print' || route.name === 'calendar' || route.name === 'popout') return 'retreats';
   return route.name;
 }

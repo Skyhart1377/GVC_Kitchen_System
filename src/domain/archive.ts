@@ -22,6 +22,7 @@ import type {
 import { dietaryPeople, dietaryTagLabel, isEstimated, portionForDish } from './diet';
 import { mealHeadcount } from './scaling';
 import { altitudeFlag, altitudeOvenNote, type AltitudeFlag } from './altitude';
+import { rawAmount } from './phase1';
 import { formatQuantity } from './units';
 import { planOvens, type OvenDish, type OvenPlan } from './ovens';
 
@@ -35,6 +36,8 @@ export interface ViewLine {
   unit: string;
   prepNote: string;
   altitudeRole: string;
+  foodRole: string;
+  yieldPercent: number;
 }
 
 export interface RecipeView {
@@ -68,6 +71,8 @@ export function viewRecipe(data: KitchenData, retreat: Retreat | null, recipeId:
           unit: line.unit,
           prepNote: line.prepNote,
           altitudeRole: line.altitudeRole,
+          foodRole: line.foodRole,
+          yieldPercent: line.yieldPercent || 100,
         }));
       return { ...snap, id: snap.sourceRecipeId, lines, frozen: true, missingSnapshot: false, estimated: isEstimated(snap.notes) };
     }
@@ -85,6 +90,8 @@ export function viewRecipe(data: KitchenData, retreat: Retreat | null, recipeId:
         unit: line.unit,
         prepNote: line.prepNote,
         altitudeRole: ingredient?.altitudeRole ?? '',
+        foodRole: ingredient?.foodRole ?? '',
+        yieldPercent: line.yieldPercent || 100,
       };
     });
   return {
@@ -133,18 +140,24 @@ export interface ScaledRow {
   perPersonLabel: string;
   prepNote: string;
   flag: AltitudeFlag | null;
+  /** Purchased amount when trim or cook loss applies. */
+  rawLabel: string;
 }
 
-export function scaleView(lines: readonly ViewLine[], people: number, baked: boolean): ScaledRow[] {
+export function scaleView(lines: readonly ViewLine[], people: number, baked: boolean, proteinFactor = 1): ScaledRow[] {
   const headcount = people > 0 ? people : 0;
   return lines.map((line) => {
-    const total = line.amountPerServing * headcount;
+    const factor = line.foodRole === 'protein' && proteinFactor > 0 ? proteinFactor : 1;
+    const total = line.amountPerServing * headcount * factor;
+    const yieldPercent = line.yieldPercent || 100;
+    const purchased = rawAmount(total, yieldPercent);
     return {
       ingredientName: line.ingredientName,
       totalLabel: formatQuantity(total, line.unit),
       perPersonLabel: formatQuantity(line.amountPerServing, line.unit),
       prepNote: line.prepNote,
       flag: altitudeFlag({ baked, role: line.altitudeRole, scaledAmount: total, unit: line.unit }),
+      rawLabel: yieldPercent < 100 ? `${formatQuantity(purchased, line.unit)} as purchased` : '',
     };
   });
 }
@@ -154,6 +167,7 @@ export interface PresentedDish {
   people: number;
   dietaryOnly: boolean;
   portionLabel: string;
+  customLabel: string;
   view: RecipeView;
   rows: ScaledRow[];
   ovenNote: string;
@@ -185,9 +199,41 @@ function ovenNoteFor(view: RecipeView): string {
 
 export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMeal): PresentedMeal {
   const head = mealHeadcount(retreat, meal);
+  const profile = data.groupProfiles.find((item) => item.id === retreat.groupProfileId);
+  const proteinFactor = profile && profile.proteinFactor > 0 ? profile.proteinFactor : 1;
   const dishes: PresentedDish[] = [];
   const ovenDishes: OvenDish[] = [];
   for (const item of itemsForMeal(data.retreatMealItems, meal.id)) {
+    if (item.isCustom === 'yes') {
+      dishes.push({
+        role: item.role,
+        people: head.total,
+        dietaryOnly: false,
+        portionLabel: '',
+        customLabel: item.customLabel || 'Note',
+        view: {
+          id: item.id,
+          name: item.customLabel || 'Note',
+          instructions: '',
+          servings: 1,
+          bakedGood: false,
+          panType: '',
+          pansPerBatch: 0,
+          ovenTemp: 0,
+          ovenFan: '',
+          cookMinutes: 0,
+          ovenType: 'none',
+          lines: [],
+          frozen: false,
+          missingSnapshot: false,
+          estimated: false,
+        },
+        rows: [],
+        ovenNote: '',
+        swaps: [],
+      });
+      continue;
+    }
     const view = viewRecipe(data, retreat, item.recipeId);
     if (!view) continue;
     const portion = portionForDish({
@@ -200,7 +246,7 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
     const estimated = view.estimated || isEstimated(item.notes);
     const swaps = swapsFor(data, retreat, item.recipeId).map((swap) => ({
       ...swap,
-      rows: scaleView(swap.view.lines, swap.count, swap.view.bakedGood),
+      rows: scaleView(swap.view.lines, swap.count, swap.view.bakedGood, proteinFactor),
       ovenNote: ovenNoteFor(swap.view),
     }));
     dishes.push({
@@ -208,8 +254,9 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
       people: portion.people,
       dietaryOnly: portion.dietaryOnly,
       portionLabel: portion.dietaryOnly ? `${dietaryTagLabel(portion.tag)} only · ${portion.people} people, not the full meal` : '',
+      customLabel: '',
       view: { ...view, estimated },
-      rows: scaleView(view.lines, portion.people, view.bakedGood),
+      rows: scaleView(view.lines, portion.people, view.bakedGood, proteinFactor),
       ovenNote: ovenNoteFor(view),
       swaps,
     });
@@ -289,6 +336,9 @@ export function planArchive(data: KitchenData, retreatId: string, newId: (prefix
       ovenFan: view.ovenFan,
       cookMinutes: view.cookMinutes,
       ovenType: live.ovenType,
+      leadHours: live.leadHours,
+      leadNote: live.leadNote,
+      isPlanB: live.isPlanB,
     });
     view.lines.forEach((line, index) => {
       lines.push({
@@ -300,6 +350,8 @@ export function planArchive(data: KitchenData, retreatId: string, newId: (prefix
         prepNote: line.prepNote,
         sortOrder: (index + 1) * 10,
         altitudeRole: line.altitudeRole,
+        foodRole: line.foodRole,
+        yieldPercent: line.yieldPercent || 100,
       });
     });
   }

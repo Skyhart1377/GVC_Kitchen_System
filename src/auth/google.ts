@@ -16,6 +16,7 @@ export interface GoogleSession {
 }
 
 const SESSION_KEY = 'gvc.session.v1';
+const GRANTED_KEY = 'gvc.google.granted';
 const SCOPES = [
   'openid',
   'https://www.googleapis.com/auth/userinfo.email',
@@ -31,7 +32,7 @@ interface TokenResponse {
 }
 
 interface GoogleTokenClient {
-  requestAccessToken: (options?: { prompt?: string }) => void;
+  requestAccessToken: (options?: { prompt?: string; login_hint?: string }) => void;
 }
 
 interface GoogleIdentity {
@@ -105,7 +106,7 @@ function requestToken(clientId: string, prompt: '' | 'consent'): Promise<{ acces
         });
       },
     });
-    client.requestAccessToken({ prompt });
+    client.requestAccessToken({ prompt, login_hint: rememberedEmail() || undefined });
   });
 }
 
@@ -121,9 +122,17 @@ async function fetchProfile(token: string): Promise<{ email: string; name: strin
   return { email: profile.email, name: profile.name || profile.email };
 }
 
+function rememberedEmail(): string {
+  try {
+    return localStorage.getItem('gvc.google.email') || '';
+  } catch {
+    return '';
+  }
+}
+
 export function readSession(): GoogleSession | null {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw) as GoogleSession;
     if (!session.token || !session.email || session.expiresAt < Date.now() + 15_000) return null;
@@ -134,33 +143,58 @@ export function readSession(): GoogleSession | null {
 }
 
 function storeSession(session: GoogleSession): void {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  const raw = JSON.stringify(session);
+  localStorage.setItem(SESSION_KEY, raw);
+  localStorage.setItem('gvc.google.email', session.email);
+  localStorage.setItem(GRANTED_KEY, 'yes');
+  sessionStorage.setItem(SESSION_KEY, raw);
 }
 
 export function clearSession(): void {
   const current = readSession();
   sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
   if (current?.token && window.google?.accounts?.oauth2) {
     window.google.accounts.oauth2.revoke(current.token, () => undefined);
   }
 }
 
-/** `silent` returns null instead of opening a window when Google needs a click. */
-export async function signInWithGoogle(clientId: string, mode: 'silent' | 'consent'): Promise<GoogleSession | null> {
+/** True after Scott has granted Sheets access once on this browser. */
+export function hasGrantedSheets(): boolean {
+  try {
+    return localStorage.getItem(GRANTED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+async function sessionFromToken(accessToken: string, expiresIn: number): Promise<GoogleSession> {
+  const profile = await fetchProfile(accessToken);
+  const session: GoogleSession = {
+    token: accessToken,
+    expiresAt: Date.now() + expiresIn * 1000 - 60_000,
+    email: profile.email,
+    name: profile.name,
+  };
+  storeSession(session);
+  return session;
+}
+
+/**
+ * Ask Google for a token without opening a window.
+ * Returns null when a person has to click. It never falls through to the consent screen.
+ */
+export async function signInWithGoogle(clientId: string, mode: 'silent' | 'click'): Promise<GoogleSession | null> {
   await loadGoogleIdentity();
   try {
-    const token = await requestToken(clientId, mode === 'silent' ? '' : 'consent');
-    const profile = await fetchProfile(token.accessToken);
-    const session: GoogleSession = {
-      token: token.accessToken,
-      expiresAt: Date.now() + token.expiresIn * 1000 - 60_000,
-      email: profile.email,
-      name: profile.name,
-    };
-    storeSession(session);
-    return session;
+    const token = await requestToken(clientId, '');
+    return await sessionFromToken(token.accessToken, token.expiresIn);
   } catch (error) {
     if (mode === 'silent') return null;
-    throw error;
+    const message = error instanceof Error ? error.message : '';
+    const needsConsent = !hasGrantedSheets() || /consent_required|invalid_scope/i.test(message);
+    if (!needsConsent) throw error instanceof Error ? error : new Error('Google sign-in did not finish.');
+    const token = await requestToken(clientId, 'consent');
+    return await sessionFromToken(token.accessToken, token.expiresIn);
   }
 }
