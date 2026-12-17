@@ -20,8 +20,20 @@ export function IngredientsScreen() {
 function IngredientList() {
   const { data, canEdit } = useKitchen();
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
+  const [leftover, setLeftover] = useState('');
   const needle = query.trim().toLowerCase();
-  const items = byName(data.ingredients).filter((item) => !needle || item.name.toLowerCase().includes(needle));
+  const items = byName(data.ingredients).filter((item) => {
+    if (category !== 'All' && item.category !== category) return false;
+    return !needle || item.name.toLowerCase().includes(needle);
+  });
+  const leftoverNeedle = leftover.trim().toLowerCase();
+  const leftoverHits = leftoverNeedle
+    ? data.ingredients.filter((item) => item.name.toLowerCase().includes(leftoverNeedle)).map((item) => ({
+        item,
+        recipes: ingredientUsage(item.id, data),
+      }))
+    : [];
 
   return (
     <Page>
@@ -32,29 +44,65 @@ function IngredientList() {
           </a>
         ) : null}
       </PageHead>
-      <SearchField value={query} onChange={setQuery} placeholder="Search ingredients" />
-      {items.length === 0 ? (
-        <Empty>
-          <p>{data.ingredients.length === 0 ? 'No ingredients yet.' : 'Nothing matches that search.'}</p>
-        </Empty>
-      ) : (
-        <ul className="card-list">
-          {items.map((item) => (
-            <li key={item.id}>
-              <a className="card" href={href(`/ingredients/${item.id}`)}>
-                <strong>
-                  {item.name}
-                  {isEstimated(item.notes) ? <span className="badge">Estimated</span> : null}
-                </strong>
-                <span>
-                  {item.category || 'Uncategorized'}
-                  {item.defaultUnit ? ` · ${item.defaultUnit}` : ''}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="browse">
+        <aside className="filters card pad">
+          <SearchField value={query} onChange={setQuery} placeholder="Search ingredients" />
+          <Field label="Category">
+            <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option>All</option>
+              {INGREDIENT_CATEGORIES.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+          <SearchField value={leftover} onChange={setLeftover} placeholder="What uses this leftover?" />
+        </aside>
+        <div className="stack">
+          {leftoverHits.length > 0 ? (
+            <ul className="plain-list">
+              {leftoverHits.map(({ item, recipes }) => (
+                <li key={item.id}>
+                  <strong>{item.name}</strong>
+                  <span>{recipes.length > 0 ? recipes.join(', ') : 'Not used in a recipe yet.'}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {items.length === 0 ? (
+            <Empty>
+              <p>{data.ingredients.length === 0 ? 'No ingredients yet.' : 'Nothing matches that search.'}</p>
+            </Empty>
+          ) : (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Unit</th>
+                  <th>Role</th>
+                  <th>Storage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <a href={href(`/ingredients/${item.id}`)}>
+                        {item.name}
+                        {isEstimated(item.notes) ? ' · Estimated' : ''}
+                      </a>
+                    </td>
+                    <td>{item.category || '—'}</td>
+                    <td>{item.defaultUnit || '—'}</td>
+                    <td>{item.foodRole || '—'}</td>
+                    <td>{item.storageLocation || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
     </Page>
   );
 }
@@ -134,6 +182,13 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
             <input value={draft.defaultUnit} onChange={(event) => setDraft({ ...draft, defaultUnit: event.target.value })} list="unit-suggestions" />
           </Field>
         </div>
+        <Field label="Food role" hint="Protein and starch are checked when the same one lands in back-to-back meals.">
+          <select value={draft.foodRole} onChange={(event) => setDraft({ ...draft, foodRole: event.target.value })}>
+            <option value="">Not protein or starch</option>
+            <option value="protein">Protein</option>
+            <option value="starch">Starch</option>
+          </select>
+        </Field>
         <Field label="Altitude role" hint="Only for baked recipes. The scaled amount does not change. The screen flags a suggestion beside it.">
           <select value={draft.altitudeRole} onChange={(event) => setDraft({ ...draft, altitudeRole: event.target.value })}>
             <option value="">Not used for altitude</option>
@@ -188,7 +243,7 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
           </a>
           {kitchen.canEdit && !isNew ? <ConfirmButton label="Delete" question="Delete this ingredient?" onConfirm={remove} disabled={busy} /> : null}
         </div>
-        {usedBy.length > 0 ? <p className="hint">Used in {usedBy.join(', ')}.</p> : null}
+        <p className="hint">{usedBy.length > 0 ? `Recipes that use this: ${usedBy.join(', ')}.` : 'No recipe uses this yet.'}</p>
       </form>
     </Page>
   );

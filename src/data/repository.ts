@@ -45,6 +45,14 @@ import {
   toSnapshotRecipe,
   toSnapshotRecipeIngredient,
   toSnapshotSwap,
+  fromGroupProfile,
+  fromMealTask,
+  fromPantryItem,
+  fromRecipeNote,
+  toGroupProfile,
+  toMealTask,
+  toPantryItem,
+  toRecipeNote,
 } from './mappers';
 import { TABLE_HEADERS, TABLE_NAMES, type TableName } from './schema';
 import type { TableStore } from './store';
@@ -86,6 +94,10 @@ export class KitchenRepository {
       snapshotRecipes,
       snapshotRecipeIngredients,
       snapshotSwaps,
+      recipeNotes,
+      groupProfiles,
+      mealTasks,
+      pantry,
     ] = await Promise.all([
       readIf('Ingredients', toIngredient),
       readIf('Recipes', toRecipe),
@@ -99,6 +111,10 @@ export class KitchenRepository {
       readIf('SnapshotRecipes', toSnapshotRecipe),
       readIf('SnapshotRecipeIngredients', toSnapshotRecipeIngredient),
       readIf('SnapshotSwaps', toSnapshotSwap),
+      readIf('RecipeNotes', toRecipeNote),
+      readIf('GroupProfiles', toGroupProfile),
+      readIf('MealTasks', toMealTask),
+      readIf('Pantry', toPantryItem),
     ]);
 
     return {
@@ -114,6 +130,10 @@ export class KitchenRepository {
       snapshotRecipes,
       snapshotRecipeIngredients,
       snapshotSwaps,
+      recipeNotes,
+      groupProfiles,
+      mealTasks,
+      pantry,
       missingTables: [...missingTables],
     };
   }
@@ -249,6 +269,26 @@ export class KitchenRepository {
       fromRetreatMealItem({ ...item, retreatMealId: meal.id, sortOrder: (index + 1) * 10 }),
     );
     await this.replaceChildren('RetreatMealItems', 'retreatMealId', meal.id, kept);
+  }
+
+  async saveRecipeNote(note: { id: string; recipeId: string; note: string; createdAt: string }, now = new Date().toISOString()): Promise<void> {
+    await this.upsertPlain('RecipeNotes', note.id, fromRecipeNote({ ...note, createdAt: note.createdAt || now }));
+  }
+
+  async saveGroupProfile(profile: { id: string; name: string; proteinFactor: number; notes: string }): Promise<void> {
+    await this.upsertPlain('GroupProfiles', profile.id, fromGroupProfile(profile));
+  }
+
+  async saveMealTasks(mealId: string, tasks: { id: string; retreatMealId: string; task: string; sortOrder: number }[]): Promise<void> {
+    await this.replaceChildren('MealTasks', 'retreatMealId', mealId, tasks.map(fromMealTask));
+  }
+
+  async savePantryItem(item: { id: string; ingredientId: string; storageLocation: string; quantity: number; unit: string; notes: string; updatedAt: string }, now = new Date().toISOString()): Promise<void> {
+    await this.upsertPlain('Pantry', item.id, fromPantryItem({ ...item, updatedAt: now }));
+  }
+
+  async deletePantryItem(id: string): Promise<void> {
+    await this.removeById('Pantry', id);
   }
 
   async deleteMeal(id: string): Promise<void> {

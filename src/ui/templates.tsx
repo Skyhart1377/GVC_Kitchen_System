@@ -14,6 +14,7 @@ import type { MealTemplate, MealTemplateItem } from '../domain/models';
 import { validateTemplate } from '../domain/validate';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
+import { Drawer, MountainCard } from './drawer';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField } from './widgets';
 
 export function TemplatesScreen() {
@@ -25,8 +26,10 @@ export function TemplatesScreen() {
 function TemplateList() {
   const { data, canEdit } = useKitchen();
   const [query, setQuery] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
   const items = byName(data.mealTemplates).filter((item) => !needle || item.name.toLowerCase().includes(needle));
+  const open = data.mealTemplates.find((item) => item.id === openId);
 
   return (
     <Page>
@@ -37,32 +40,43 @@ function TemplateList() {
           </a>
         ) : null}
       </PageHead>
-      <SearchField value={query} onChange={setQuery} placeholder="Search templates" />
-      {items.length === 0 ? (
-        <Empty>
-          <p>{data.mealTemplates.length === 0 ? 'No meal templates yet.' : 'Nothing matches that search.'}</p>
-        </Empty>
-      ) : (
-        <ul className="card-list">
-          {items.map((template) => {
-            const count = data.mealTemplateItems.filter((item) => item.templateId === template.id).length;
-            return (
-              <li key={template.id}>
-                <a className="card" href={href(`/templates/${template.id}`)}>
-                  <strong>
-                    {template.name}
-                    {isEstimated(template.notes) ? <span className="badge">Estimated</span> : null}
-                  </strong>
-                  <span>
-                    {count === 1 ? '1 recipe' : `${count} recipes`}
-                    {template.description ? ` · ${template.description}` : ''}
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="browse">
+        <aside className="filters card pad">
+          <SearchField value={query} onChange={setQuery} placeholder="Search templates" />
+        </aside>
+        {items.length === 0 ? (
+          <Empty>
+            <p>{data.mealTemplates.length === 0 ? 'No meal templates yet.' : 'Nothing matches that search.'}</p>
+          </Empty>
+        ) : (
+          <div className="card-grid">
+            {items.map((template, index) => {
+              const count = data.mealTemplateItems.filter((item) => item.templateId === template.id).length;
+              return (
+                <MountainCard
+                  key={template.id}
+                  name={template.name}
+                  tone={index}
+                  meta={count === 1 ? '1 recipe' : `${count} recipes`}
+                  tags={[...(isEstimated(template.notes) ? ['Estimated'] : []), ...(template.description ? [template.description] : [])]}
+                  onOpen={() => setOpenId(template.id)}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {open ? (
+        <Drawer title={open.name} onClose={() => setOpenId(null)}>
+          {open.description ? <p>{open.description}</p> : null}
+          {open.drinks ? <p>Drinks: {open.drinks}</p> : null}
+          {open.pansAndUtensils ? <p>Pans and utensils: {open.pansAndUtensils}</p> : null}
+          {open.chaferCount > 0 ? <p>Chafers: {open.chaferCount}</p> : null}
+          <a className="btn primary" href={href(`/templates/${open.id}`)}>
+            Open template
+          </a>
+        </Drawer>
+      ) : null}
     </Page>
   );
 }

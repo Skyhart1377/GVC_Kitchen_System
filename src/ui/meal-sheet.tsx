@@ -10,7 +10,7 @@ export function MealSheet({ presented, large = false }: { presented: PresentedMe
       {presented.dishes.map((dish) => (
         <section key={`${dish.view.id}:${dish.role}`}>
           <h3>
-            {dish.view.name}{' '}
+            {dish.customLabel || dish.view.name}{' '}
             {dish.view.estimated ? <span className="badge">Estimated</span> : null}{' '}
             <span className="hint">{dishRoleLabel(dish.role)} · {dish.portionLabel || `${dish.people} people`}</span>
           </h3>
@@ -26,6 +26,7 @@ export function MealSheet({ presented, large = false }: { presented: PresentedMe
                   {row.perPersonLabel} per person{row.prepNote ? ` · ${row.prepNote}` : ''}
                 </small>
                 {row.flag ? <p className="altitude">{row.flag.text}</p> : null}
+                {row.rawLabel ? <small>{row.rawLabel}</small> : null}
               </li>
             ))}
           </ul>
@@ -42,6 +43,7 @@ export function MealSheet({ presented, large = false }: { presented: PresentedMe
                     <strong>{row.totalLabel}</strong>
                     <small>{row.perPersonLabel} per person</small>
                     {row.flag ? <p className="altitude">{row.flag.text}</p> : null}
+                {row.rawLabel ? <small>{row.rawLabel}</small> : null}
                   </li>
                 ))}
               </ul>

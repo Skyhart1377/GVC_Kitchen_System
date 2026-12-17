@@ -37,6 +37,7 @@ export function mealFromTemplate(input: {
       staffOverride: '',
       notes: '',
       sortOrder: slotIndex(input.mealSlot) * 10,
+      serveTime: '',
     },
     items: ordered.map((item, index) => ({
       id: input.newId('rmi'),
@@ -49,6 +50,8 @@ export function mealFromTemplate(input: {
       swappedFromRecipeId: '',
       notes: '',
       dietaryTag: item.dietaryTag,
+      isCustom: '',
+      customLabel: '',
     })),
   };
 }
@@ -74,6 +77,7 @@ export function mealFromRecipe(input: {
       staffOverride: '',
       notes: '',
       sortOrder: slotIndex(input.mealSlot) * 10,
+      serveTime: '',
     },
     items: [
       {
@@ -87,6 +91,8 @@ export function mealFromRecipe(input: {
         swappedFromRecipeId: '',
         notes: '',
         dietaryTag: '',
+        isCustom: '',
+        customLabel: '',
       },
     ],
   };
@@ -124,6 +130,8 @@ export function extraDish(input: {
     swappedFromRecipeId: '',
     notes: '',
     dietaryTag: '',
+    isCustom: '',
+    customLabel: '',
   };
 }
 

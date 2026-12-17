@@ -27,6 +27,7 @@ One food, stored once.
 | casePrice | Price for one case, as typed | Text, such as `24.50` |
 | vendor | Who it is bought from | blank, `US Foods`, `Local Vendor` |
 | storageLocation | Where it lives in the kitchen | Text, such as `Walk-in` or `Freezer` |
+| foodRole | Used only to warn when the same protein or starch lands in back-to-back meals. Does not change the scaled amount by itself. | blank, `protein`, `starch` |
 
 ## Recipes
 
@@ -50,6 +51,9 @@ One written recipe.
 | ovenFan | Fan setting for the oven check | blank, `high`, `low`, `proof` |
 | cookMinutes | Written cook time | Whole number. `0` or blank means not set |
 | ovenType | Where it is cooked. Griddle, combi, Alto-Shaam, and none are left out of the four-cavity check. | blank, `Blodgett`, `Montague`, `combi`, `Alto-Shaam`, `griddle/stovetop`, `none` |
+| leadHours | How many hours before the meal to start this recipe. Home shows a reminder. | Whole number. `0` or blank means no reminder |
+| leadNote | What that lead time is for | Text, such as `Thaw` |
+| isPlanB | A backup recipe | `yes` or blank |
 
 Pan sizes: a full sheet uses 4 rack slots, a half sheet 2, a long hotel pan 2, a short hotel pan 1. Sheet racks are the shortest, then 2", 4", and 6".
 
@@ -66,6 +70,7 @@ One ingredient line on one recipe. The amount is for **one person**.
 | unit | Unit of that amount | Text, such as `tsp`, `tbsp`, `cup`, `oz`, `lb`, `each` |
 | prepNote | Short prep note | Text |
 | sortOrder | Order on the recipe | Whole number |
+| yieldPercent | Percent of the scaled amount that is usable after peel or trim. The screen also shows the amount to buy. | Whole number from 1 to 100. Blank means 100, no loss |
 
 ## MealTemplates
 
@@ -125,6 +130,7 @@ One group visit.
 | updatedAt | Last save | ISO time |
 | archivedAt | When the retreat was frozen. Blank means it still follows live recipes. | ISO time or blank |
 | gfDfCount | Guests who are both gluten-free and dairy-free. Already inside the guest count. Added to both the GF and DF prep counts. | Whole number |
+| groupProfileId | Group whose protein dishes cook extra | `GroupProfiles.id` or blank |
 
 Headcount for a meal is guests + staff. Dietary counts are never subtracted.
 
@@ -144,6 +150,7 @@ One meal slot on one day of a retreat.
 | staffOverride | Staff for this meal only | Blank uses the retreat staff count. `0` means zero staff. |
 | notes | Free notes | Text |
 | sortOrder | Order inside the day | Whole number |
+| serveTime | When the meal is served. The cook timeline counts backward from this. | `HH:MM` in 24-hour time, or blank |
 
 ## RetreatMealItems
 
@@ -161,6 +168,8 @@ One dish on one retreat meal. A side swap changes this row only.
 | swappedFromRecipeId | Recipe this slot had before a swap | `Recipes.id` or blank |
 | notes | Free notes. If this text contains Estimated, the dish shows an Estimated badge. | Text |
 | dietaryTag | Who this dish is cooked for. Blank means the full headcount. A recipe that is only a substitute is treated as dietary-only even when this is blank. | blank, `gf`, `df`, `gf-df`, `nut-free`, `vegetarian`, `vegan` |
+| isCustom | A one-off note that is not a recipe and is not scaled | `yes` or blank |
+| customLabel | Words for that one-off item | Text, such as `Birthday cake` |
 
 ## RecipeSwaps
 
@@ -197,6 +206,9 @@ Frozen recipe text, written when a retreat is archived.
 | ovenFan | Fan at archive time | blank, `high`, `low`, `proof` |
 | cookMinutes | Time at archive time | Whole number |
 | ovenType | Oven at archive time | Same as Recipes |
+| leadHours | Lead time at archive time | Whole number |
+| leadNote | Lead note at archive time | Text |
+| isPlanB | Plan B flag at archive time | `yes` or blank |
 
 ## SnapshotRecipeIngredients
 
@@ -212,6 +224,8 @@ Frozen ingredient lines for a snapshot recipe. Names are stored as text so a lat
 | prepNote | Prep note at archive time | Text |
 | sortOrder | Order | Whole number |
 | altitudeRole | Altitude role at archive time | blank, `leavening`, `sugar`, `liquid`, `yeast`, `flour` |
+| foodRole | Food role at archive time | blank, `protein`, `starch` |
+| yieldPercent | Usable percent at archive time | Whole number. Blank means 100 |
 
 ## SnapshotSwaps
 
@@ -226,3 +240,52 @@ Frozen dietary substitutes for an archived retreat.
 | swapSourceRecipeId | Substitute recipe id at archive time | `Recipes.id` |
 
 The substitute's text is in `SnapshotRecipes` under the same `retreatId` and `sourceRecipeId`.
+
+## RecipeNotes
+
+A tweak log for one recipe. New notes are added. Old notes stay.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `note_`. | Text, required |
+| recipeId | Recipe | `Recipes.id` |
+| note | What changed | Text |
+| createdAt | When it was written | ISO time |
+
+## GroupProfiles
+
+A named group, such as a church that eats more protein. Protein lines on that group's retreats are multiplied by the factor. Other foods are not.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `grp_`. | Text, required |
+| name | Group name | Text |
+| proteinFactor | Multiplier for protein. `1.25` is 25 percent more. | Number above 0. Blank is treated as 1 |
+| notes | Free notes | Text |
+
+## MealTasks
+
+Helper jobs for one retreat meal. Kitchen mode can check them off on that phone. The checks themselves stay in the browser.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `tsk_`. | Text, required |
+| retreatMealId | Meal | `RetreatMeals.id` |
+| task | What the helper does | Text |
+| sortOrder | Order | Whole number |
+
+## Pantry
+
+What is on hand, and where it sits. Demeter can read and write this tab directly. One row is one pile.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `pan_`. | Text, required |
+| ingredientId | The food | `Ingredients.id` |
+| storageLocation | Where this pile sits | Text, such as `Walk-in` or `Freezer` |
+| quantity | How much is there | Number |
+| unit | Unit of that quantity | Text, such as `lb` or `can` |
+| notes | Free notes | Text |
+| updatedAt | When the row was last saved | ISO time |
+
+Orders, OrderLines, and OrderReports are named for later. They are not created yet.

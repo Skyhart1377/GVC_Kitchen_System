@@ -16,6 +16,7 @@ import { formatQuantity } from '../domain/units';
 import { validateRecipe } from '../domain/validate';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
+import { Drawer, MountainCard } from './drawer';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField, TagChecks } from './widgets';
 
 export function RecipesScreen() {
@@ -28,11 +29,15 @@ function RecipeList() {
   const { data, canEdit } = useKitchen();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [planBOnly, setPlanBOnly] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
   const items = byName(data.recipes).filter((recipe) => {
     if (category !== 'All' && recipe.category !== category) return false;
+    if (planBOnly && !recipe.isPlanB) return false;
     return !needle || recipe.name.toLowerCase().includes(needle);
   });
+  const open = items.find((recipe) => recipe.id === openId) ?? data.recipes.find((recipe) => recipe.id === openId);
 
   return (
     <Page>
@@ -43,37 +48,58 @@ function RecipeList() {
           </a>
         ) : null}
       </PageHead>
-      <div className="toolbar">
-        <SearchField value={query} onChange={setQuery} placeholder="Search recipes" />
-        <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option>All</option>
-          {RECIPE_CATEGORIES.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
+      <div className="browse">
+        <aside className="filters card pad">
+          <SearchField value={query} onChange={setQuery} placeholder="Search recipes" />
+          <Field label="Category">
+            <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option>All</option>
+              {RECIPE_CATEGORIES.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+          <label className="check">
+            <input type="checkbox" checked={planBOnly} onChange={(event) => setPlanBOnly(event.target.checked)} />
+            <span>Plan B only</span>
+          </label>
+        </aside>
+        {items.length === 0 ? (
+          <Empty>
+            <p>{data.recipes.length === 0 ? 'No recipes yet.' : 'Nothing matches that search.'}</p>
+          </Empty>
+        ) : (
+          <div className="card-grid">
+            {items.map((recipe, index) => (
+              <MountainCard
+                key={recipe.id}
+                name={recipe.name}
+                tone={index}
+                meta={`${recipe.category || 'Recipe'} · serves ${recipe.servings || '—'}`}
+                tags={[
+                  ...(isEstimated(recipe.notes) ? ['Estimated'] : []),
+                  ...(recipe.isPlanB ? ['Plan B'] : []),
+                  ...splitTags(recipe.dietaryTags),
+                ]}
+                onOpen={() => setOpenId(recipe.id)}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      {items.length === 0 ? (
-        <Empty>
-          <p>{data.recipes.length === 0 ? 'No recipes yet.' : 'Nothing matches that search.'}</p>
-        </Empty>
-      ) : (
-        <ul className="card-list">
-          {items.map((recipe) => (
-            <li key={recipe.id}>
-              <a className="card" href={href(`/recipes/${recipe.id}`)}>
-                <strong>
-                  {recipe.name}
-                  {isEstimated(recipe.notes) ? <span className="badge">Estimated</span> : null}
-                </strong>
-                <span>
-                  {recipe.category || 'Recipe'} · serves {recipe.servings || '—'}
-                  {recipe.dietaryTags ? ` · ${splitTags(recipe.dietaryTags).join(', ')}` : ''}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open ? (
+        <Drawer title={open.name} onClose={() => setOpenId(null)}>
+          <p>
+            {open.category || 'Recipe'} · tested for {open.servings || '—'}
+            {open.leadHours > 0 ? ` · start ${open.leadHours} hours ahead` : ''}
+          </p>
+          {open.leadNote ? <p>{open.leadNote}</p> : null}
+          {open.notes ? <p>{open.notes}</p> : null}
+          <a className="btn primary" href={href(`/recipes/${open.id}`)}>
+            Open recipe
+          </a>
+        </Drawer>
+      ) : null}
     </Page>
   );
 }
@@ -235,7 +261,17 @@ function RecipeForm({
           <Field label="Cook minutes">
             <input type="number" min={0} step={1} value={recipe.cookMinutes || ''} onChange={(event) => setRecipe({ ...recipe, cookMinutes: Number(event.target.value) || 0 })} />
           </Field>
+          <Field label="Lead time, hours" hint="Home reminds you this many hours before the meal. 48 is two days.">
+            <input type="number" min={0} step={1} value={recipe.leadHours || ''} onChange={(event) => setRecipe({ ...recipe, leadHours: Number(event.target.value) || 0 })} />
+          </Field>
+          <Field label="Lead note" hint="Thaw, soak, marinate, and so on.">
+            <input value={recipe.leadNote} onChange={(event) => setRecipe({ ...recipe, leadNote: event.target.value })} />
+          </Field>
         </div>
+        <label className="check">
+          <input type="checkbox" checked={recipe.isPlanB} onChange={(event) => setRecipe({ ...recipe, isPlanB: event.target.checked })} />
+          <span>Plan B. Keep this ready when the first plan will not work.</span>
+        </label>
         <fieldset className="stack">
           <legend>Dietary substitutes</legend>
           <p className="hint">The main recipe still feeds everyone. A substitute is cooked extra, for the retreat’s count of that diet.</p>
@@ -273,6 +309,7 @@ function RecipeForm({
                       unit: '',
                       prepNote: '',
                       sortOrder: (current.length + 1) * 10,
+                      yieldPercent: 100,
                     },
                   ])
                 }
@@ -326,6 +363,16 @@ function RecipeForm({
                     value={line.prepNote}
                     onChange={(event) => updateLine(line.id, { prepNote: event.target.value })}
                   />
+                  <input
+                    aria-label="Usable percent"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    title="Percent left after peel or trim. 100 means no loss."
+                    value={line.yieldPercent || 100}
+                    onChange={(event) => updateLine(line.id, { yieldPercent: Number(event.target.value) || 100 })}
+                  />
                   {kitchen.canEdit ? (
                     <button type="button" className="btn quiet small" onClick={() => setLines((current) => current.filter((item) => item.id !== line.id))}>
                       Remove
@@ -345,6 +392,7 @@ function RecipeForm({
         <Field label="Notes">
           <textarea value={recipe.notes} rows={3} onChange={(event) => setRecipe({ ...recipe, notes: event.target.value })} />
         </Field>
+        {!isNew ? <TweakLog recipeId={recipe.id} /> : null}
         <div className="row-actions">
           {kitchen.canEdit ? (
             <button className="btn primary" type="submit" disabled={busy}>
@@ -360,6 +408,50 @@ function RecipeForm({
         {usage.retreats.length > 0 ? <p className="hint">On retreats: {usage.retreats.join(', ')}.</p> : null}
       </form>
     </Page>
+  );
+}
+
+function TweakLog({ recipeId }: { recipeId: string }) {
+  const kitchen = useKitchen();
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const notes = kitchen.data.recipeNotes.filter((item) => item.recipeId === recipeId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  async function add() {
+    const text = note.trim();
+    if (!text) return;
+    setError(null);
+    try {
+      await kitchen.saveRecipeNote({ id: createId('note'), recipeId, note: text, createdAt: new Date().toISOString() });
+      setNote('');
+    } catch (caught) {
+      setError(errorText(caught));
+    }
+  }
+
+  return (
+    <section className="stack">
+      <h2>Tweak log</h2>
+      <p className="hint">What changed, and why. Older notes stay.</p>
+      {error ? <Notice tone="bad">{error}</Notice> : null}
+      {notes.length === 0 ? <p className="hint">No tweaks written down yet.</p> : null}
+      <ul className="plain-list">
+        {notes.map((item) => (
+          <li key={item.id}>
+            <strong>{item.note}</strong>
+            <span>{item.createdAt.slice(0, 10)}</span>
+          </li>
+        ))}
+      </ul>
+      {kitchen.canEdit ? (
+        <div className="row-actions">
+          <input aria-label="Tweak note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="What changed" />
+          <button type="button" className="btn small" onClick={() => void add()}>
+            Add note
+          </button>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

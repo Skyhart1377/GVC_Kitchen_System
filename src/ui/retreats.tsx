@@ -11,6 +11,8 @@ import { retreatHeadcount } from '../domain/scaling';
 import { validateRetreat } from '../domain/validate';
 import { href } from './router';
 import { useKitchen } from './kitchen';
+import { Drawer, MountainCard } from './drawer';
+import { createId } from '../data/ids';
 import { Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField } from './widgets';
 
 export function RetreatList() {
@@ -18,6 +20,7 @@ export function RetreatList() {
   const [query, setQuery] = useState('');
   const [season, setSeason] = useState('All');
   const [year, setYear] = useState('All');
+  const [openId, setOpenId] = useState<string | null>(null);
   const years = [...new Set(data.retreats.map((retreat) => retreat.year).filter(Boolean))].sort();
   const needle = query.trim().toLowerCase();
   const items = [...data.retreats]
@@ -42,51 +45,78 @@ export function RetreatList() {
           </a>
         ) : null}
       </PageHead>
-      <div className="toolbar">
-        <SearchField value={query} onChange={setQuery} placeholder="Search retreats" />
-        <select aria-label="Season" value={season} onChange={(event) => setSeason(event.target.value)}>
-          <option>All</option>
-          {SEASONS.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-        <select aria-label="Year" value={year} onChange={(event) => setYear(event.target.value)}>
-          <option>All</option>
-          {years.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-      </div>
-      {items.length === 0 ? (
-        <Empty>
-          <p>{data.retreats.length === 0 ? 'No retreats yet.' : 'Nothing matches that filter.'}</p>
-        </Empty>
-      ) : (
-        <>
-        {groups.map((group) => (
-          <section key={group.label} className="stack">
-            <h2>{group.label}</h2>
-            <ul className="card-list">
-              {group.items.map((retreat) => (
-                <li key={retreat.id}>
-                  <a className="card" href={href(`/retreats/${retreat.id}`)}>
-                    <strong>
-                      {retreat.name}
-                      {isArchived(retreat) ? ' · Archived' : ''}
-                    </strong>
-                    <span>{formatDateRange(retreat.startDate, retreat.endDate)}</span>
-                    <span>
-                      {retreatHeadcount(retreat)} to feed · {menuLabel(retreat.id, data.retreatMeals)}
-                    </span>
-                  </a>
-                </li>
+      <div className="browse">
+        <aside className="filters card pad">
+          <SearchField value={query} onChange={setQuery} placeholder="Search retreats" />
+          <Field label="Season">
+            <select aria-label="Season" value={season} onChange={(event) => setSeason(event.target.value)}>
+              <option>All</option>
+              {SEASONS.map((item) => (
+                <option key={item}>{item}</option>
               ))}
-            </ul>
-          </section>
-        ))}
-        </>
-      )}
+            </select>
+          </Field>
+          <Field label="Year">
+            <select aria-label="Year" value={year} onChange={(event) => setYear(event.target.value)}>
+              <option>All</option>
+              {years.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+        </aside>
+        {items.length === 0 ? (
+          <Empty>
+            <p>{data.retreats.length === 0 ? 'No retreats yet.' : 'Nothing matches that filter.'}</p>
+          </Empty>
+        ) : (
+          <div className="stack">
+            {groups.map((group) => (
+              <section key={group.label} className="stack">
+                <h2>{group.label}</h2>
+                <div className="card-grid">
+                  {group.items.map((retreat, index) => (
+                    <MountainCard
+                      key={retreat.id}
+                      name={retreat.name}
+                      tone={index}
+                      meta={`${formatDateRange(retreat.startDate, retreat.endDate)} · ${retreatHeadcount(retreat)} to feed`}
+                      tags={[...(isArchived(retreat) ? ['Archived'] : []), menuLabel(retreat.id, data.retreatMeals)]}
+                      onOpen={() => setOpenId(retreat.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+      {openId ? (
+        <RetreatDrawer id={openId} onClose={() => setOpenId(null)} />
+      ) : null}
     </Page>
+  );
+}
+
+function RetreatDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const { data } = useKitchen();
+  const retreat = data.retreats.find((item) => item.id === id);
+  if (!retreat) return null;
+  return (
+    <Drawer title={retreat.name} onClose={onClose}>
+      <p>{formatDateRange(retreat.startDate, retreat.endDate)}</p>
+      <p>
+        {retreatHeadcount(retreat)} to feed · {menuLabel(retreat.id, data.retreatMeals)}
+      </p>
+      <div className="row-actions">
+        <a className="btn primary" href={href(`/retreats/${retreat.id}`)}>
+          Open retreat
+        </a>
+        <a className="btn" href={href(`/retreats/${retreat.id}/calendar`)}>
+          Calendar
+        </a>
+      </div>
+    </Drawer>
   );
 }
 
@@ -244,9 +274,67 @@ export function RetreatFields({
           <input value={value.otherDietaryLabel} onChange={(event) => onChange({ ...value, otherDietaryLabel: event.target.value })} />
         </Field>
       </fieldset>
+      <GroupPicker value={value} onChange={onChange} />
       <Field label="Notes">
         <textarea rows={3} value={value.notes} onChange={(event) => onChange({ ...value, notes: event.target.value })} />
       </Field>
     </>
+  );
+}
+
+function GroupPicker({ value, onChange }: { value: Retreat; onChange: (next: Retreat) => void }) {
+  const kitchen = useKitchen();
+  const [name, setName] = useState('');
+  const [factor, setFactor] = useState('1');
+  const [error, setError] = useState<string | null>(null);
+  const profile = kitchen.data.groupProfiles.find((item) => item.id === value.groupProfileId);
+
+  async function saveProfile() {
+    const proteinFactor = Number(factor);
+    if (!name.trim() || !Number.isFinite(proteinFactor) || proteinFactor <= 0) {
+      setError('Name the group and give a protein factor above zero. 1.25 means 25 percent more protein.');
+      return;
+    }
+    const id = createId('grp');
+    setError(null);
+    try {
+      await kitchen.saveGroupProfile({ id, name: name.trim(), proteinFactor, notes: '' });
+      onChange({ ...value, groupProfileId: id });
+      setName('');
+    } catch (caught) {
+      setError(errorText(caught));
+    }
+  }
+
+  return (
+    <fieldset className="stack">
+      <legend>Group profile</legend>
+      <p className="hint">Protein dishes for this group are scaled by the factor. 1 leaves them unchanged. 1.25 cooks 25 percent more protein.</p>
+      {error ? <Notice tone="bad">{error}</Notice> : null}
+      <Field label="Saved group">
+        <select value={value.groupProfileId} onChange={(event) => onChange({ ...value, groupProfileId: event.target.value })}>
+          <option value="">No extra protein</option>
+          {kitchen.data.groupProfiles.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name} · {item.proteinFactor}× protein
+            </option>
+          ))}
+        </select>
+      </Field>
+      {profile ? <p className="hint">{profile.notes || `${profile.name} uses ${profile.proteinFactor}× protein.`}</p> : null}
+      {kitchen.canEdit ? (
+        <div className="form-grid">
+          <Field label="New group name">
+            <input value={name} onChange={(event) => setName(event.target.value)} />
+          </Field>
+          <Field label="Protein factor">
+            <input inputMode="decimal" value={factor} onChange={(event) => setFactor(event.target.value)} />
+          </Field>
+          <button type="button" className="btn small" onClick={() => void saveProfile()}>
+            Save group
+          </button>
+        </div>
+      ) : null}
+    </fieldset>
   );
 }

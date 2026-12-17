@@ -46,6 +46,11 @@ export interface KitchenApi {
   saveRecipe: (recipe: Recipe, lines: RecipeIngredient[], swaps: RecipeSwap[]) => Promise<void>;
   archiveRetreat: (retreat: Retreat) => Promise<void>;
   cloneRetreat: (plan: { retreat: Retreat; meals: RetreatMeal[]; items: RetreatMealItem[] }) => Promise<void>;
+  saveGroupProfile: (profile: { id: string; name: string; proteinFactor: number; notes: string }) => Promise<void>;
+  saveRecipeNote: (note: { id: string; recipeId: string; note: string; createdAt: string }) => Promise<void>;
+  saveMealTasks: (mealId: string, tasks: { id: string; retreatMealId: string; task: string; sortOrder: number }[]) => Promise<void>;
+  savePantryItem: (item: { id: string; ingredientId: string; storageLocation: string; quantity: number; unit: string; notes: string; updatedAt: string }) => Promise<void>;
+  deletePantryItem: (id: string) => Promise<void>;
   deleteRecipe: (id: string) => Promise<void>;
   saveTemplate: (template: MealTemplate, items: MealTemplateItem[]) => Promise<void>;
   deleteTemplate: (id: string) => Promise<void>;
@@ -197,6 +202,11 @@ export function KitchenProvider({
         await repo.commitArchive({ ...retreat, archivedAt: new Date().toISOString() }, planArchive(current, retreat.id));
       }),
     cloneRetreat: (plan) => mutate(() => repo.commitClone(plan)),
+    saveGroupProfile: (profile) => mutate(() => repo.saveGroupProfile(profile)),
+    saveRecipeNote: (note) => mutate(() => repo.saveRecipeNote(note)),
+    saveMealTasks: (mealId, tasks) => mutate(() => repo.saveMealTasks(mealId, tasks)),
+    savePantryItem: (item) => mutate(() => repo.savePantryItem(item)),
+    deletePantryItem: (id) => mutate(() => repo.deletePantryItem(id)),
     deleteRecipe: (id) => mutate(() => repo.deleteRecipe(id)),
     saveTemplate: (template, items) => mutate(() => repo.saveTemplate(template, items)),
     deleteTemplate: (id) => mutate(() => repo.deleteTemplate(id)),
