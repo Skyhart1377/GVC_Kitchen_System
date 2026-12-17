@@ -21,6 +21,12 @@ One food, stored once.
 | createdAt | When the row was first saved | ISO time |
 | updatedAt | When the row was last saved | ISO time |
 | altitudeRole | How an 8,300 ft flag treats this food. Does not change the scaled amount. | blank, `leavening`, `sugar`, `liquid`, `yeast`, `flour` |
+| itemNumber | US Foods item number | Text |
+| packSize | How much is in a pack or case | Text, such as `6` or `25 lb` |
+| packUnit | Unit of the pack | Text, such as `lb`, `can`, `each` |
+| casePrice | Price for one case, as typed | Text, such as `24.50` |
+| vendor | Who it is bought from | blank, `US Foods`, `Local Vendor` |
+| storageLocation | Where it lives in the kitchen | Text, such as `Walk-in` or `Freezer` |
 
 ## Recipes
 
@@ -30,7 +36,7 @@ One written recipe.
 | --- | --- | --- |
 | id | Stable id. Prefix `rec_`. | Text, required |
 | name | Recipe name | Text |
-| category | Kind of dish | Breakfast, Main, Side, Bread, Dessert, Beverage, Sauce, Other |
+| category | Kind of dish | Breakfast, Main, Side, Salad, Bread, Dessert, Drink, Sauce, Other. Older rows may say Beverage. |
 | servings | People the written recipe was tested for | Whole number, at least 1 |
 | instructions | Steps. One step per line works best in Kitchen mode. | Text |
 | dietaryTags | Diets this recipe already satisfies | Comma-separated: `gf`, `df`, `nut-free`, `vegetarian`, `vegan` |
@@ -43,6 +49,7 @@ One written recipe.
 | ovenTemp | Degrees Fahrenheit | Whole number. `0` or blank means not set |
 | ovenFan | Fan setting for the oven check | blank, `high`, `low`, `proof` |
 | cookMinutes | Written cook time | Whole number. `0` or blank means not set |
+| ovenType | Where it is cooked. Griddle, combi, Alto-Shaam, and none are left out of the four-cavity check. | blank, `Blodgett`, `Montague`, `combi`, `Alto-Shaam`, `griddle/stovetop`, `none` |
 
 Pan sizes: a full sheet uses 4 rack slots, a half sheet 2, a long hotel pan 2, a short hotel pan 1. Sheet racks are the shortest, then 2", 4", and 6".
 
@@ -72,6 +79,11 @@ A reusable meal name, such as Burger Bar.
 | notes | Free notes | Text |
 | createdAt | First save | ISO time |
 | updatedAt | Last save | ISO time |
+| drinks | Drinks that go with this meal | Text |
+| dressings | Dressings and condiments | Text |
+| pansAndUtensils | Pans and utensils to set out | Text |
+| chaferCount | How many chafers | Whole number. `0` or blank means not set |
+| prepTimeline | What to do ahead, in order | Text |
 
 ## MealTemplateItems
 
@@ -85,6 +97,7 @@ A live pointer from a template to a recipe. Not a copy of the recipe.
 | role | Place in the meal | `main`, `side`, `bread`, `dessert`, `beverage`, `other` |
 | sortOrder | Order in the template | Whole number |
 | notes | Free notes | Text |
+| dietaryTag | Who this dish is cooked for. Blank means the full headcount. | blank, `gf`, `df`, `gf-df`, `nut-free`, `vegetarian`, `vegan` |
 
 ## Retreats
 
@@ -111,6 +124,7 @@ One group visit.
 | createdAt | First save | ISO time |
 | updatedAt | Last save | ISO time |
 | archivedAt | When the retreat was frozen. Blank means it still follows live recipes. | ISO time or blank |
+| gfDfCount | Guests who are both gluten-free and dairy-free. Already inside the guest count. Added to both the GF and DF prep counts. | Whole number |
 
 Headcount for a meal is guests + staff. Dietary counts are never subtracted.
 
@@ -145,7 +159,8 @@ One dish on one retreat meal. A side swap changes this row only.
 | sourceTemplateId | Template the dish came from | `MealTemplates.id` or blank |
 | sourceTemplateItemId | Template line the dish came from | `MealTemplateItems.id` or blank |
 | swappedFromRecipeId | Recipe this slot had before a swap | `Recipes.id` or blank |
-| notes | Free notes | Text |
+| notes | Free notes. If this text contains Estimated, the dish shows an Estimated badge. | Text |
+| dietaryTag | Who this dish is cooked for. Blank means the full headcount. A recipe that is only a substitute is treated as dietary-only even when this is blank. | blank, `gf`, `df`, `gf-df`, `nut-free`, `vegetarian`, `vegan` |
 
 ## RecipeSwaps
 
@@ -181,6 +196,7 @@ Frozen recipe text, written when a retreat is archived.
 | ovenTemp | Temperature at archive time | Whole number |
 | ovenFan | Fan at archive time | blank, `high`, `low`, `proof` |
 | cookMinutes | Time at archive time | Whole number |
+| ovenType | Oven at archive time | Same as Recipes |
 
 ## SnapshotRecipeIngredients
 

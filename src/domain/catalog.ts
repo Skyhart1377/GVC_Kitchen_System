@@ -17,12 +17,13 @@ export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
   snack: 'Snack',
 };
 
-export const DISH_ROLES = ['main', 'side', 'bread', 'dessert', 'beverage', 'other'] as const;
+export const DISH_ROLES = ['main', 'side', 'salad', 'bread', 'dessert', 'beverage', 'other'] as const;
 export type DishRole = (typeof DISH_ROLES)[number];
 
 export const DISH_ROLE_LABELS: Record<DishRole, string> = {
   main: 'Main',
   side: 'Side',
+  salad: 'Salad',
   bread: 'Bread',
   dessert: 'Dessert',
   beverage: 'Drink',
@@ -46,12 +47,16 @@ export const RECIPE_CATEGORIES = [
   'Breakfast',
   'Main',
   'Side',
+  'Salad',
   'Bread',
   'Dessert',
-  'Beverage',
+  'Drink',
   'Sauce',
   'Other',
 ] as const;
+
+/** Older rows may say Beverage. The field still accepts that value. */
+export const LEGACY_RECIPE_CATEGORIES = ['Beverage'] as const;
 
 /** Keys stored in the sheet. Labels are what Scott sees. */
 export const DIETARY_TAGS = [

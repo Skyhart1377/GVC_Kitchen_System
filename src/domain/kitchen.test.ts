@@ -75,8 +75,8 @@ describe('retreat menu links', () => {
   it('places a template as live recipe links and leaves the template unchanged when a side is swapped', () => {
     const template = { ...blankTemplate(), id: 'tpl_burger', name: 'Burger Bar' };
     const templateItems: MealTemplateItem[] = [
-      { id: 'tli_1', templateId: template.id, recipeId: 'rec_burger', role: 'main', sortOrder: 10, notes: '' },
-      { id: 'tli_2', templateId: template.id, recipeId: 'rec_slaw', role: 'side', sortOrder: 20, notes: '' },
+      { id: 'tli_1', templateId: template.id, recipeId: 'rec_burger', role: 'main', sortOrder: 10, notes: '', dietaryTag: '' },
+      { id: 'tli_2', templateId: template.id, recipeId: 'rec_slaw', role: 'side', sortOrder: 20, notes: '', dietaryTag: '' },
     ];
     const snapshot = templateItems.map((item) => item.recipeId);
     const placed = mealFromTemplate({
@@ -202,7 +202,7 @@ describe('delete guards', () => {
       recipeIngredients: [],
       mealTemplates: [{ ...blankTemplate(), id: 'tpl_1', name: 'Burger Bar' }],
       mealTemplateItems: [
-        { id: 'tli_1', templateId: 'tpl_1', recipeId: 'rec_1', role: 'main', sortOrder: 10, notes: '' },
+        { id: 'tli_1', templateId: 'tpl_1', recipeId: 'rec_1', role: 'main', sortOrder: 10, notes: '', dietaryTag: '' },
       ],
       retreats: [{ ...blankRetreat(), id: 'ret_1', name: 'Men’s Retreat' }],
       retreatMeals: [
@@ -230,6 +230,7 @@ describe('delete guards', () => {
           sourceTemplateItemId: 'tli_1',
           swappedFromRecipeId: '',
           notes: '',
+          dietaryTag: '',
         },
       ],
       recipeSwaps: [],

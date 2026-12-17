@@ -15,11 +15,10 @@ export function validateRecipe(recipe: Recipe, lines: readonly RecipeIngredient[
     return 'Servings has to be at least 1. That is the yield you tested the recipe at.';
   }
   for (const line of lines) {
-    if (!line.ingredientId) return 'Every ingredient line needs an ingredient.';
     if (!Number.isFinite(line.amountPerServing) || line.amountPerServing < 0) {
       return 'Per-serving amounts cannot be negative.';
     }
-    if (!line.unit.trim()) return 'Every ingredient line needs a unit, such as lb, cup, or each.';
+    // Blank ingredient or unit is allowed. Imported rows often have holes, and they still need to open.
   }
   return null;
 }

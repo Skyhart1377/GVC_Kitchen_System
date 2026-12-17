@@ -4,7 +4,9 @@
  */
 
 import { useState } from 'react';
-import { COMMON_UNITS, DIETARY_TAGS, RECIPE_CATEGORIES, splitTags } from '../domain/catalog';
+import { COMMON_UNITS, DIETARY_TAGS, LEGACY_RECIPE_CATEGORIES, RECIPE_CATEGORIES, splitTags } from '../domain/catalog';
+import { isEstimated } from '../domain/diet';
+import { OVEN_TYPE_OPTIONS } from '../domain/ovens';
 import { PAN_LABELS, PAN_TYPES } from '../domain/ovens';
 import { blankRecipe } from '../domain/drafts';
 import { createId } from '../data/ids';
@@ -59,7 +61,10 @@ function RecipeList() {
           {items.map((recipe) => (
             <li key={recipe.id}>
               <a className="card" href={href(`/recipes/${recipe.id}`)}>
-                <strong>{recipe.name}</strong>
+                <strong>
+                  {recipe.name}
+                  {isEstimated(recipe.notes) ? <span className="badge">Estimated</span> : null}
+                </strong>
                 <span>
                   {recipe.category || 'Recipe'} · serves {recipe.servings || '—'}
                   {recipe.dietaryTags ? ` · ${splitTags(recipe.dietaryTags).join(', ')}` : ''}
@@ -171,9 +176,11 @@ function RecipeForm({
           </Field>
           <Field label="Category">
             <select value={recipe.category} onChange={(event) => setRecipe({ ...recipe, category: event.target.value })}>
-              {RECIPE_CATEGORIES.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
+              {[...RECIPE_CATEGORIES, ...LEGACY_RECIPE_CATEGORIES, recipe.category]
+                .filter((category, index, all) => category && all.indexOf(category) === index)
+                .map((category) => (
+                  <option key={category}>{category}</option>
+                ))}
             </select>
           </Field>
           <Field label="Tested servings" hint="How many people this written recipe feeds before a retreat scales it.">
@@ -207,6 +214,15 @@ function RecipeForm({
           </Field>
           <Field label="Oven temperature" hint="Degrees F.">
             <input type="number" min={0} step={5} value={recipe.ovenTemp || ''} onChange={(event) => setRecipe({ ...recipe, ovenTemp: Number(event.target.value) || 0 })} />
+          </Field>
+          <Field label="Oven" hint="Griddle, combi, Alto-Shaam, and none stay out of the Blodgett and Montague check.">
+            <select value={recipe.ovenType} onChange={(event) => setRecipe({ ...recipe, ovenType: event.target.value })}>
+              {OVEN_TYPE_OPTIONS.map(([value, label]) => (
+                <option key={value || 'unset'} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Fan">
             <select value={recipe.ovenFan} onChange={(event) => setRecipe({ ...recipe, ovenFan: event.target.value })}>

@@ -108,6 +108,12 @@ describe('archive and dietary swaps', () => {
       createdAt: '',
       updatedAt: '',
       altitudeRole: 'leavening',
+      itemNumber: '',
+      packSize: '',
+      packUnit: '',
+      casePrice: '',
+      vendor: '',
+      storageLocation: '',
     });
     data.recipes.push(
       { ...blankRecipe(), id: 'rec_cake', name: 'Cake', servings: 1, bakedGood: true, panType: 'full-sheet', pansPerBatch: 1, ovenTemp: 350, ovenFan: 'high' },
@@ -138,6 +144,7 @@ describe('archive and dietary swaps', () => {
       sourceTemplateItemId: '',
       swappedFromRecipeId: '',
       notes: '',
+      dietaryTag: '',
     });
     return data;
   }
@@ -211,9 +218,11 @@ describe('additive schema', () => {
       'createdAt',
       'updatedAt',
     ]);
-    expect(TABLE_HEADERS.Recipes.slice(9)).toEqual(['bakedGood', 'panType', 'pansPerBatch', 'ovenTemp', 'ovenFan', 'cookMinutes']);
-    expect(TABLE_HEADERS.Ingredients.at(-1)).toBe('altitudeRole');
-    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('archivedAt');
+    expect(TABLE_HEADERS.Recipes.slice(9, 15)).toEqual(['bakedGood', 'panType', 'pansPerBatch', 'ovenTemp', 'ovenFan', 'cookMinutes']);
+    expect(TABLE_HEADERS.Recipes.at(-1)).toBe('ovenType');
+    expect(TABLE_HEADERS.Ingredients[8]).toBe('altitudeRole');
+    expect(TABLE_HEADERS.Retreats.includes('archivedAt')).toBe(true);
+    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('gfDfCount');
   });
 
   it('adds new columns at the end of an existing sheet without moving data', async () => {
@@ -230,7 +239,8 @@ describe('additive schema', () => {
     const grid = await store.readTable('Ingredients');
     expect(grid[0]?.slice(0, 8)).toEqual(['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt']);
     expect(grid[0]?.[8]).toBe('Bin');
-    expect(grid[0]?.at(-1)).toBe('altitudeRole');
+    expect(grid[0]?.[9]).toBe('altitudeRole');
+    expect(grid[0]?.at(-1)).toBe('storageLocation');
     expect(grid[1]?.[1]).toBe('Salt');
     expect(grid[1]?.[8]).toBe('A3');
     const book = await repo.load();

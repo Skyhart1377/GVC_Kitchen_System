@@ -68,6 +68,8 @@ export interface OvenDish {
   people: number;
   ovenTemp: number;
   ovenFan: string;
+  /** Blank or Blodgett stays in the cavity planner. Other methods are noted and skipped. */
+  ovenType?: string;
 }
 
 interface FlatPan {
@@ -100,7 +102,30 @@ export interface OvenPlan {
 interface HeatGroup {
   setting: string;
   proof: boolean;
+  preferMontague: boolean;
   pans: FlatPan[];
+}
+
+/** These are real cooking methods, but they are not one of the four convection cavities. */
+const SKIP_CAVITY = new Set(['none', 'griddle', 'griddle/stovetop', 'stovetop', 'combi', 'alto-shaam', 'alto shaam']);
+
+export function normalOvenType(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export const OVEN_TYPE_OPTIONS = [
+  ['', 'Not set'],
+  ['Blodgett', 'Blodgett'],
+  ['Montague', 'Montague'],
+  ['combi', 'Combi'],
+  ['Alto-Shaam', 'Alto-Shaam'],
+  ['griddle/stovetop', 'Griddle / stovetop'],
+  ['none', 'None'],
+] as const;
+
+export function usesCavityOven(ovenType: string): boolean {
+  const normal = normalOvenType(ovenType);
+  return normal === '' || !SKIP_CAVITY.has(normal);
 }
 
 function settingOf(temp: number, fan: string): { setting: string; proof: boolean } {
@@ -113,13 +138,14 @@ function settingOf(temp: number, fan: string): { setting: string; proof: boolean
 function expand(dishes: readonly OvenDish[]): HeatGroup[] {
   const groups = new Map<string, HeatGroup>();
   for (const dish of dishes) {
-    if (!isPanType(dish.panType)) continue;
+    if (!isPanType(dish.panType) || !usesCavityOven(dish.ovenType ?? '')) continue;
     const count = pansNeeded({ pansPerBatch: dish.pansPerBatch, servings: dish.servings, headcount: dish.people });
     if (count <= 0) continue;
     const spec = PAN_SPEC[dish.panType];
     const { setting, proof } = settingOf(dish.ovenTemp, dish.ovenFan);
-    const key = `${proof ? 'proof' : 'heat'}|${setting}`;
-    const group = groups.get(key) ?? { setting, proof, pans: [] };
+    const preferMontague = proof || normalOvenType(dish.ovenType ?? '') === 'montague';
+    const key = `${preferMontague ? 'montague' : 'heat'}|${setting}`;
+    const group = groups.get(key) ?? { setting, proof, preferMontague, pans: [] };
     for (let index = 0; index < count; index += 1) {
       group.pans.push({ name: `${dish.name} (${PAN_LABELS[dish.panType]})`, units: spec.units, slots: spec.slots });
     }
@@ -185,8 +211,8 @@ export function planOvens(dishes: readonly OvenDish[]): OvenPlan {
   if (groups.length === 0) {
     return { fits: true, usesMontague: false, warnings: [], cavities: [] };
   }
-  const heat = groups.filter((group) => !group.proof).sort((a, b) => b.pans.length - a.pans.length);
-  const proof = groups.filter((group) => group.proof);
+  const heat = groups.filter((group) => !group.preferMontague).sort((a, b) => b.pans.length - a.pans.length);
+  const proof = groups.filter((group) => group.preferMontague);
   const remaining = [...CAVITIES];
   const cavities: CavityPlan[] = [];
   let leftoverPans = 0;
@@ -211,7 +237,7 @@ export function planOvens(dishes: readonly OvenDish[]): OvenPlan {
         continue;
       }
       if (group.proof && cavity.oven === 'Blodgett') proofOnBlodgett = true;
-      if (!group.proof && cavity.oven === 'Montague') heatOnMontague = true;
+      if (!group.preferMontague && cavity.oven === 'Montague') heatOnMontague = true;
       cavities.push({
         id: cavity.id,
         label: cavity.label,
@@ -230,7 +256,7 @@ export function planOvens(dishes: readonly OvenDish[]): OvenPlan {
     warnings.push(`This meal uses ${heat.length} oven settings. Each setting needs its own cavity.`);
   }
   if (heatOnMontague) warnings.push('The Blodgett is full, so part of the cooking moves to the Montague.');
-  if (proof.length > 0 && !proofOnBlodgett) warnings.push('Proofing is planned on the Montague.');
+  if (proof.some((group) => group.proof) && !proofOnBlodgett) warnings.push('Proofing is planned on the Montague.');
   if (proofOnBlodgett) warnings.push('The Montague is full, so proofing is on the Blodgett.');
   if (leftoverPans > 0) {
     warnings.push(`This meal does not fit in the four cavities. ${leftoverPans} pan${leftoverPans === 1 ? '' : 's'} still need a home.`);

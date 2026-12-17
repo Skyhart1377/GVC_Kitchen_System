@@ -15,10 +15,18 @@ describe('kitchen repository', () => {
     const second = await repo.ensureSchema();
     expect(second.created).toEqual([]);
 
-    await store.writeTable('Ingredients', [
-      [...TABLE_HEADERS.Ingredients, 'Bin'],
-      ['ing_salt', 'Salt', 'Spice', 'lb', '', 'kosher', 't0', 't0', '', 'A3'],
-    ]);
+    const headers = [...TABLE_HEADERS.Ingredients, 'Bin'];
+    const row = headers.map((header) => {
+      if (header === 'id') return 'ing_salt';
+      if (header === 'name') return 'Salt';
+      if (header === 'category') return 'Spice';
+      if (header === 'defaultUnit') return 'lb';
+      if (header === 'notes') return 'kosher';
+      if (header === 'createdAt' || header === 'updatedAt') return 't0';
+      if (header === 'Bin') return 'A3';
+      return '';
+    });
+    await store.writeTable('Ingredients', [headers, row]);
 
     await repo.saveIngredient({
       id: 'ing_salt',
@@ -30,12 +38,18 @@ describe('kitchen repository', () => {
       createdAt: 't0',
       updatedAt: '',
       altitudeRole: '',
+      itemNumber: '',
+      packSize: '',
+      packUnit: '',
+      casePrice: '',
+      vendor: '',
+      storageLocation: '',
     });
 
     const grid = await store.readTable('Ingredients');
     expect(grid[0]).toEqual([...TABLE_HEADERS.Ingredients, 'Bin']);
     expect(grid[1]?.[1]).toBe('Kosher salt');
-    expect(grid[1]?.[9]).toBe('A3');
+    expect(grid[1]?.at(-1)).toBe('A3');
     expect(grid[1]?.[6]).toBe('t0');
   });
 
@@ -52,8 +66,8 @@ describe('kitchen repository', () => {
 
     const template = { ...blankTemplate(), id: 'tpl_burger', name: 'Burger Bar' };
     await repo.saveTemplate(template, [
-      { id: 'tli_1', templateId: template.id, recipeId: burger.id, role: 'main', sortOrder: 10, notes: '' },
-      { id: 'tli_2', templateId: template.id, recipeId: slaw.id, role: 'side', sortOrder: 20, notes: '' },
+      { id: 'tli_1', templateId: template.id, recipeId: burger.id, role: 'main', sortOrder: 10, notes: '', dietaryTag: '' },
+      { id: 'tli_2', templateId: template.id, recipeId: slaw.id, role: 'side', sortOrder: 20, notes: '', dietaryTag: '' },
     ]);
 
     const retreat = {
@@ -75,8 +89,8 @@ describe('kitchen repository', () => {
       mealSlot: 'lunch',
       template,
       templateItems: [
-        { id: 'tli_1', templateId: template.id, recipeId: burger.id, role: 'main', sortOrder: 10, notes: '' },
-        { id: 'tli_2', templateId: template.id, recipeId: slaw.id, role: 'side', sortOrder: 20, notes: '' },
+        { id: 'tli_1', templateId: template.id, recipeId: burger.id, role: 'main', sortOrder: 10, notes: '', dietaryTag: '' },
+        { id: 'tli_2', templateId: template.id, recipeId: slaw.id, role: 'side', sortOrder: 20, notes: '', dietaryTag: '' },
       ],
       newId: (() => {
         let n = 0;
@@ -133,6 +147,7 @@ describe('kitchen repository', () => {
           sourceTemplateItemId: '',
           swappedFromRecipeId: '',
           notes: '',
+          dietaryTag: '',
         },
       ],
     );

@@ -18,6 +18,15 @@ export interface Ingredient {
    * Used only to flag 8,300 ft suggestions. It does not change the scaled amount.
    */
   altitudeRole: string;
+  /** US Foods item number, when this food is ordered from them. */
+  itemNumber: string;
+  packSize: string;
+  packUnit: string;
+  /** Price for one case, as typed. Kept as text so cents are not rounded away. */
+  casePrice: string;
+  /** US Foods, Local Vendor, or blank. */
+  vendor: string;
+  storageLocation: string;
 }
 
 export interface Recipe {
@@ -42,6 +51,8 @@ export interface Recipe {
   /** blank, high, low, or proof. */
   ovenFan: string;
   cookMinutes: number;
+  /** Blodgett, Montague, combi, Alto-Shaam, griddle/stovetop, none, or blank. */
+  ovenType: string;
 }
 
 export interface RecipeIngredient {
@@ -62,6 +73,11 @@ export interface MealTemplate {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  drinks: string;
+  dressings: string;
+  pansAndUtensils: string;
+  chaferCount: number;
+  prepTimeline: string;
 }
 
 /** A live pointer to a recipe. Not a copy of the recipe's ingredients. */
@@ -72,6 +88,8 @@ export interface MealTemplateItem {
   role: string;
   sortOrder: number;
   notes: string;
+  /** Blank means the full headcount. A tag means this dish is only for that diet. */
+  dietaryTag: string;
 }
 
 export interface Retreat {
@@ -95,6 +113,11 @@ export interface Retreat {
   updatedAt: string;
   /** Set when the retreat was archived. Blank means it still follows live recipes. */
   archivedAt: string;
+  /**
+   * Guests who are both gluten-free and dairy-free.
+   * They are already inside the guest count. Prep adds them to both the GF and DF lines.
+   */
+  gfDfCount: number;
 }
 
 /** A substitute cooked on top of the main recipe for one dietary tag. */
@@ -125,6 +148,7 @@ export interface SnapshotRecipe {
   ovenTemp: number;
   ovenFan: string;
   cookMinutes: number;
+  ovenType: string;
 }
 
 export interface SnapshotRecipeIngredient {
@@ -179,6 +203,8 @@ export interface RetreatMealItem {
   /** The recipe this slot had before a swap. Blank when it still matches the template. */
   swappedFromRecipeId: string;
   notes: string;
+  /** Blank means the full headcount. A tag means this dish is only for that diet. */
+  dietaryTag: string;
 }
 
 export interface KitchenData {

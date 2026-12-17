@@ -107,8 +107,19 @@ export function tidyQuantity(amount: number, unit: string): Quantity {
   return { amount: inBase / chosen.inBase, unit: chosen.unit };
 }
 
+/**
+ * A friendly display number. Everyday amounts stay at two decimals.
+ * A very small amount keeps three significant figures so it does not show as 0.
+ */
 export function formatNumber(amount: number): string {
   if (!Number.isFinite(amount)) return '—';
+  const abs = Math.abs(amount);
+  if (abs < 1e-12) return '0';
+  if (abs < 0.01) {
+    const text = amount.toPrecision(3);
+    if (/e/i.test(text)) return text;
+    return text.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  }
   const rounded = Math.round(amount * 100) / 100;
   if (Object.is(rounded, -0) || Math.abs(rounded) < 1e-9) return '0';
   if (Math.abs(rounded - Math.round(rounded)) < 1e-9) return String(Math.round(rounded));

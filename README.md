@@ -193,6 +193,17 @@ The Sheets client rewrites one tab per save. That is fine at kitchen scale. It s
 - Guest menu, wall menu, and prep sheet can be printed or saved as PDF from the browser.
 - Opening the app as the editor adds any missing tabs or columns without moving existing cells. The full column list is in `SCHEMA.md`.
 
+## What milestone 3 added
+
+- A dish can be marked dietary-only, on a template or on one retreat. It scales to that diet’s count. A recipe used as a substitute does this even before the marker is filled in. The main dish still feeds everyone.
+- Guests who are both gluten-free and dairy-free have their own count. They stay inside the guest total and are added to both the gluten-free and dairy-free lines.
+- Per-serving amounts keep about six significant figures. The screen still shows a short, friendly number.
+- Ingredients can store a US Foods item number, pack size, pack unit, case price, vendor, and storage location.
+- Meal templates have drinks, dressings, pans and utensils, chafer count, and a prep timeline, shown on the retreat and the prep sheet.
+- A recipe can name its oven: Blodgett, Montague, combi, Alto-Shaam, griddle/stovetop, or none. The cavity check skips methods that are not those four ovens.
+- Recipe categories include main, side, salad, bread, dessert, drink, breakfast, and other. Older values such as Beverage still open.
+- A recipe or ingredient with a blank amount or unit still opens. If the notes say Estimated, the row shows an Estimated badge.
+
 ## Next milestones
 
 - Thaw and advance-prep reminders on Home, shelf-life nudges, and a fuller offline pack for the current week.

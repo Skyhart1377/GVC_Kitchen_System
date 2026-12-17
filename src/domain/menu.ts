@@ -48,6 +48,7 @@ export function mealFromTemplate(input: {
       sourceTemplateItemId: item.id,
       swappedFromRecipeId: '',
       notes: '',
+      dietaryTag: item.dietaryTag,
     })),
   };
 }
@@ -85,6 +86,7 @@ export function mealFromRecipe(input: {
         sourceTemplateItemId: '',
         swappedFromRecipeId: '',
         notes: '',
+        dietaryTag: '',
       },
     ],
   };
@@ -121,6 +123,7 @@ export function extraDish(input: {
     sourceTemplateItemId: '',
     swappedFromRecipeId: '',
     notes: '',
+    dietaryTag: '',
   };
 }
 

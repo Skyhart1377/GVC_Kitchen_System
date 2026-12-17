@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ALLERGENS, INGREDIENT_CATEGORIES } from '../domain/catalog';
+import { isEstimated } from '../domain/diet';
 import { blankIngredient } from '../domain/drafts';
 import { ingredientUsage } from '../domain/links';
 import type { Ingredient } from '../domain/models';
@@ -41,7 +42,10 @@ function IngredientList() {
           {items.map((item) => (
             <li key={item.id}>
               <a className="card" href={href(`/ingredients/${item.id}`)}>
-                <strong>{item.name}</strong>
+                <strong>
+                  {item.name}
+                  {isEstimated(item.notes) ? <span className="badge">Estimated</span> : null}
+                </strong>
                 <span>
                   {item.category || 'Uncategorized'}
                   {item.defaultUnit ? ` · ${item.defaultUnit}` : ''}
@@ -146,6 +150,30 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
           value={draft.allergens}
           onChange={(allergens) => setDraft({ ...draft, allergens })}
         />
+        <div className="form-grid">
+          <Field label="US Foods item number">
+            <input value={draft.itemNumber} onChange={(event) => setDraft({ ...draft, itemNumber: event.target.value })} />
+          </Field>
+          <Field label="Vendor">
+            <select value={draft.vendor} onChange={(event) => setDraft({ ...draft, vendor: event.target.value })}>
+              <option value="">Not set</option>
+              <option>US Foods</option>
+              <option>Local Vendor</option>
+            </select>
+          </Field>
+          <Field label="Pack size">
+            <input value={draft.packSize} onChange={(event) => setDraft({ ...draft, packSize: event.target.value })} />
+          </Field>
+          <Field label="Pack unit">
+            <input value={draft.packUnit} onChange={(event) => setDraft({ ...draft, packUnit: event.target.value })} list="unit-suggestions" />
+          </Field>
+          <Field label="Case price">
+            <input value={draft.casePrice} onChange={(event) => setDraft({ ...draft, casePrice: event.target.value })} />
+          </Field>
+          <Field label="Storage location" hint="Walk-in, freezer, dry storage, and so on.">
+            <input value={draft.storageLocation} onChange={(event) => setDraft({ ...draft, storageLocation: event.target.value })} />
+          </Field>
+        </div>
         <Field label="Notes">
           <textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} rows={3} />
         </Field>

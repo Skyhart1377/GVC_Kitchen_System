@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { DISH_ROLES, dishRoleLabel } from '../domain/catalog';
+import { DIETARY_ONLY_TAGS, isEstimated } from '../domain/diet';
 import { blankTemplate } from '../domain/drafts';
 import { createId } from '../data/ids';
 import { templateUsage } from '../domain/links';
@@ -48,7 +49,10 @@ function TemplateList() {
             return (
               <li key={template.id}>
                 <a className="card" href={href(`/templates/${template.id}`)}>
-                  <strong>{template.name}</strong>
+                  <strong>
+                    {template.name}
+                    {isEstimated(template.notes) ? <span className="badge">Estimated</span> : null}
+                  </strong>
                   <span>
                     {count === 1 ? '1 recipe' : `${count} recipes`}
                     {template.description ? ` · ${template.description}` : ''}
@@ -154,7 +158,7 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
                 onClick={() =>
                   setItems((current) => [
                     ...current,
-                    { id: createId('tli'), templateId: template.id, recipeId: '', role: 'side', sortOrder: (current.length + 1) * 10, notes: '' },
+                    { id: createId('tli'), templateId: template.id, recipeId: '', role: 'side', sortOrder: (current.length + 1) * 10, notes: '', dietaryTag: '' },
                   ])
                 }
               >
@@ -181,6 +185,14 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
                     </option>
                   ))}
                 </select>
+                <select aria-label="Who this dish feeds" value={item.dietaryTag} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, dietaryTag: event.target.value } : row)))}>
+                  <option value="">Everyone</option>
+                  {DIETARY_ONLY_TAGS.map(([tag, label]) => (
+                    <option key={tag} value={tag}>
+                      {label} only
+                    </option>
+                  ))}
+                </select>
                 <span className="row-actions">
                   <button type="button" className="btn quiet small" onClick={() => move(index, -1)} disabled={index === 0}>
                     Up
@@ -198,6 +210,21 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
             ))}
           </ul>
         </section>
+        <Field label="Drinks">
+          <textarea rows={2} value={template.drinks} onChange={(event) => setTemplate({ ...template, drinks: event.target.value })} />
+        </Field>
+        <Field label="Dressings and condiments">
+          <textarea rows={2} value={template.dressings} onChange={(event) => setTemplate({ ...template, dressings: event.target.value })} />
+        </Field>
+        <Field label="Pans and utensils">
+          <textarea rows={2} value={template.pansAndUtensils} onChange={(event) => setTemplate({ ...template, pansAndUtensils: event.target.value })} />
+        </Field>
+        <Field label="Chafers">
+          <input type="number" min={0} step={1} value={template.chaferCount || ''} onChange={(event) => setTemplate({ ...template, chaferCount: Number(event.target.value) || 0 })} />
+        </Field>
+        <Field label="Prep timeline">
+          <textarea rows={3} value={template.prepTimeline} onChange={(event) => setTemplate({ ...template, prepTimeline: event.target.value })} />
+        </Field>
         <Field label="Notes">
           <textarea rows={3} value={template.notes} onChange={(event) => setTemplate({ ...template, notes: event.target.value })} />
         </Field>
