@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#1b1814" />
+    <meta name="theme-color" content="#121714" />
     <meta name="description" content="Grand View Camp kitchen menu planner." />
     <title>Grand View Camp Kitchen</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -14,6 +14,8 @@
         var theme = localStorage.getItem('gvc.theme');
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.setAttribute('data-theme', theme);
+          var color = document.querySelector('meta[name="theme-color"]');
+          if (color) color.setAttribute('content', theme === 'light' ? '#f6f7f4' : '#121714');
         }
       } catch (error) {
         /* The default dark theme still applies if storage is blocked. */

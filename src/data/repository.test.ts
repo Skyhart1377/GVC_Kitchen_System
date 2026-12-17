@@ -44,6 +44,7 @@ describe('kitchen repository', () => {
       casePrice: '',
       vendor: '',
       storageLocation: '',
+      foodRole: '',
     });
 
     const grid = await store.readTable('Ingredients');
@@ -134,6 +135,8 @@ describe('kitchen repository', () => {
         guestOverride: '',
         staffOverride: '',
         notes: '',
+        serveTime: '',
+        drinks: '',
         sortOrder: 10,
       },
       [

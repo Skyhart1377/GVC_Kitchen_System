@@ -14,9 +14,12 @@ import { recipeUsage, usageBlocksDelete } from '../domain/links';
 import type { Recipe, RecipeIngredient, RecipeSwap } from '../domain/models';
 import { formatQuantity } from '../domain/units';
 import { validateRecipe } from '../domain/validate';
+import { recipeAmountsReady } from '../domain/ordering';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
-import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField, TagChecks } from './widgets';
+import { usePageQuery } from './search';
+import { dietTone, QuickDrawer, SmallTile, TileGrid } from './tiles';
+import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, TagChecks } from './widgets';
 
 export function RecipesScreen() {
   const route = useRoute();
@@ -26,13 +29,15 @@ export function RecipesScreen() {
 
 function RecipeList() {
   const { data, canEdit } = useKitchen();
-  const [query, setQuery] = useState('');
+  const query = usePageQuery();
   const [category, setCategory] = useState('All');
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
   const items = byName(data.recipes).filter((recipe) => {
     if (category !== 'All' && recipe.category !== category) return false;
     return !needle || recipe.name.toLowerCase().includes(needle);
   });
+  const details = data.recipes.find((recipe) => recipe.id === detailsId) ?? null;
 
   return (
     <Page>
@@ -44,7 +49,6 @@ function RecipeList() {
         ) : null}
       </PageHead>
       <div className="toolbar">
-        <SearchField value={query} onChange={setQuery} placeholder="Search recipes" />
         <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
           <option>All</option>
           {RECIPE_CATEGORIES.map((item) => (
@@ -57,25 +61,61 @@ function RecipeList() {
           <p>{data.recipes.length === 0 ? 'No recipes yet.' : 'Nothing matches that search.'}</p>
         </Empty>
       ) : (
-        <ul className="card-list">
-          {items.map((recipe) => (
-            <li key={recipe.id}>
-              <a className="card" href={href(`/recipes/${recipe.id}`)}>
-                <strong>
-                  {recipe.name}
-                  {isEstimated(recipe.notes) ? <span className="badge">Estimated</span> : null}
-                </strong>
-                <span>
-                  {recipe.category || 'Recipe'} · serves {recipe.servings || '—'}
-                  {recipe.dietaryTags ? ` · ${splitTags(recipe.dietaryTags).join(', ')}` : ''}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <TileGrid>
+          {items.map((recipe) => {
+            const ready = recipeAmountsReady(recipe.id, data.recipeIngredients);
+            const diet = dietTag(recipe.dietaryTags);
+            return (
+              <SmallTile
+                key={recipe.id}
+                href={href(`/recipes/${recipe.id}`)}
+                name={recipe.name}
+                attention={!ready || isEstimated(recipe.notes)}
+                tags={[
+                  { text: recipe.category || 'Recipe' },
+                  diet ?? (ready ? { text: 'Ready', tone: 'tag-ready' } : { text: 'Needs amounts', tone: 'tag-attention' }),
+                ]}
+                onDetails={() => setDetailsId(recipe.id)}
+              />
+            );
+          })}
+        </TileGrid>
       )}
+      {details ? (
+        <QuickDrawer title={details.name} onClose={() => setDetailsId(null)}>
+          <p>
+            {details.category || 'Recipe'} · serves {details.servings || '—'}
+          </p>
+          <p className="chips">
+            {splitTags(details.dietaryTags).map((tag) => (
+              <span key={tag} className={`tag ${dietTone(tagLabel(tag))}`}>
+                {tagLabel(tag)}
+              </span>
+            ))}
+            {recipeAmountsReady(details.id, data.recipeIngredients) ? <span className="tag tag-ready">Ready</span> : <span className="tag tag-attention">Needs amounts</span>}
+          </p>
+          {details.notes ? <p>{details.notes}</p> : <p className="hint">No notes.</p>}
+          <a className="btn primary" href={href(`/recipes/${details.id}`)}>
+            Open recipe
+          </a>
+        </QuickDrawer>
+      ) : null}
     </Page>
   );
+}
+
+function dietTag(value: string): { text: string; tone: string } | null {
+  const tags = splitTags(value);
+  if (tags.includes('gf') && tags.includes('df')) return { text: 'Gluten + Dairy Free', tone: 'tag-both' };
+  if (tags.includes('gf')) return { text: 'Gluten Free', tone: 'tag-gf' };
+  if (tags.includes('df')) return { text: 'Dairy Free', tone: 'tag-df' };
+  return null;
+}
+
+function tagLabel(tag: string): string {
+  if (tag === 'gf') return 'Gluten Free';
+  if (tag === 'df') return 'Dairy Free';
+  return tag;
 }
 
 function RecipeEditor({ id }: { id: string }) {

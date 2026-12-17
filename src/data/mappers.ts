@@ -5,6 +5,7 @@
  */
 
 import type {
+  GroupProfile,
   Ingredient,
   MealTemplate,
   MealTemplateItem,
@@ -37,6 +38,7 @@ export function toIngredient(row: Row): Ingredient {
     casePrice: text(row, 'casePrice'),
     vendor: text(row, 'vendor'),
     storageLocation: text(row, 'storageLocation'),
+    foodRole: text(row, 'foodRole'),
   };
 }
 
@@ -57,6 +59,7 @@ export function fromIngredient(item: Ingredient): Row {
     casePrice: (item.casePrice ?? '').trim(),
     vendor: (item.vendor ?? '').trim(),
     storageLocation: (item.storageLocation ?? '').trim(),
+    foodRole: (item.foodRole ?? '').trim(),
   };
 }
 
@@ -204,6 +207,20 @@ export function toRetreat(row: Row): Retreat {
     updatedAt: text(row, 'updatedAt'),
     archivedAt: text(row, 'archivedAt'),
     gfDfCount: count(row, 'gfDfCount'),
+    eventType: text(row, 'eventType'),
+    allDayDrinks: text(row, 'allDayDrinks'),
+    volunteerCount: count(row, 'volunteerCount'),
+    bridgeStudentCount: count(row, 'bridgeStudentCount'),
+    summerStaffCount: count(row, 'summerStaffCount'),
+    fullTimeStaffCount: count(row, 'fullTimeStaffCount'),
+    fullTimerKidsCount: count(row, 'fullTimerKidsCount'),
+    adultCount: count(row, 'adultCount'),
+    youthCount: count(row, 'youthCount'),
+    groupProfileId: text(row, 'groupProfileId'),
+    breakfastTime: text(row, 'breakfastTime'),
+    lunchTime: text(row, 'lunchTime'),
+    dinnerTime: text(row, 'dinnerTime'),
+    snackTime: text(row, 'snackTime'),
   };
 }
 
@@ -229,6 +246,20 @@ export function fromRetreat(item: Retreat): Row {
     updatedAt: item.updatedAt,
     archivedAt: item.archivedAt.trim(),
     gfDfCount: fromCount(item.gfDfCount ?? 0),
+    eventType: (item.eventType ?? '').trim(),
+    allDayDrinks: (item.allDayDrinks ?? '').trim(),
+    volunteerCount: fromCount(item.volunteerCount ?? 0),
+    bridgeStudentCount: fromCount(item.bridgeStudentCount ?? 0),
+    summerStaffCount: fromCount(item.summerStaffCount ?? 0),
+    fullTimeStaffCount: fromCount(item.fullTimeStaffCount ?? 0),
+    fullTimerKidsCount: fromCount(item.fullTimerKidsCount ?? 0),
+    adultCount: fromCount(item.adultCount ?? 0),
+    youthCount: fromCount(item.youthCount ?? 0),
+    groupProfileId: (item.groupProfileId ?? '').trim(),
+    breakfastTime: (item.breakfastTime ?? '').trim(),
+    lunchTime: (item.lunchTime ?? '').trim(),
+    dinnerTime: (item.dinnerTime ?? '').trim(),
+    snackTime: (item.snackTime ?? '').trim(),
   };
 }
 
@@ -244,6 +275,8 @@ export function toRetreatMeal(row: Row): RetreatMeal {
     staffOverride: (row.staffOverride ?? '').trim(),
     notes: row.notes ?? '',
     sortOrder: count(row, 'sortOrder'),
+    serveTime: text(row, 'serveTime'),
+    drinks: text(row, 'drinks'),
   };
 }
 
@@ -259,6 +292,8 @@ export function fromRetreatMeal(item: RetreatMeal): Row {
     staffOverride: item.staffOverride.trim(),
     notes: item.notes.trim(),
     sortOrder: fromOrder(item.sortOrder),
+    serveTime: (item.serveTime ?? '').trim(),
+    drinks: (item.drinks ?? '').trim(),
   };
 }
 
@@ -395,5 +430,71 @@ export function fromSnapshotSwap(item: SnapshotSwap): Row {
     sourceRecipeId: item.sourceRecipeId,
     dietaryTag: item.dietaryTag.trim(),
     swapSourceRecipeId: item.swapSourceRecipeId.trim(),
+  };
+}
+
+/** Blank and 1 both stay blank in the sheet. 1.0 is the default when the cell is empty. */
+export function fromFactor(value: number): string {
+  if (!Number.isFinite(value) || value <= 0 || value === 1) return '';
+  return fromAmount(value);
+}
+
+export function toGroupProfile(row: Row): GroupProfile {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    proteinFactor: amount(row, 'proteinFactor'),
+    notes: row.notes ?? '',
+    ageMix: text(row, 'ageMix'),
+    genderMix: text(row, 'genderMix'),
+    eventType: text(row, 'eventType'),
+    starchFactor: amount(row, 'starchFactor'),
+    vegFactor: amount(row, 'vegFactor'),
+    breadFactor: amount(row, 'breadFactor'),
+    dessertFactor: amount(row, 'dessertFactor'),
+    drinksFactor: amount(row, 'drinksFactor'),
+    drinkHabits: text(row, 'drinkHabits'),
+    allDayDrinks: text(row, 'allDayDrinks'),
+    spiceTolerance: text(row, 'spiceTolerance'),
+    kidFriendly: text(row, 'kidFriendly'),
+    favoriteMeals: row.favoriteMeals ?? '',
+    thingsToAvoid: row.thingsToAvoid ?? '',
+    serviceStyle: text(row, 'serviceStyle'),
+    breakfastTime: text(row, 'breakfastTime'),
+    lunchTime: text(row, 'lunchTime'),
+    dinnerTime: text(row, 'dinnerTime'),
+    snackTime: text(row, 'snackTime'),
+    leftoverNotes: row.leftoverNotes ?? '',
+    portionAdjustments: row.portionAdjustments ?? '',
+  };
+}
+
+export function fromGroupProfile(item: GroupProfile): Row {
+  return {
+    id: item.id,
+    name: item.name.trim(),
+    proteinFactor: fromFactor(item.proteinFactor),
+    notes: item.notes.trim(),
+    ageMix: item.ageMix.trim(),
+    genderMix: item.genderMix.trim(),
+    eventType: item.eventType.trim(),
+    starchFactor: fromFactor(item.starchFactor),
+    vegFactor: fromFactor(item.vegFactor),
+    breadFactor: fromFactor(item.breadFactor),
+    dessertFactor: fromFactor(item.dessertFactor),
+    drinksFactor: fromFactor(item.drinksFactor),
+    drinkHabits: item.drinkHabits.trim(),
+    allDayDrinks: item.allDayDrinks.trim(),
+    spiceTolerance: item.spiceTolerance.trim(),
+    kidFriendly: item.kidFriendly.trim(),
+    favoriteMeals: item.favoriteMeals.trim(),
+    thingsToAvoid: item.thingsToAvoid.trim(),
+    serviceStyle: item.serviceStyle.trim(),
+    breakfastTime: item.breakfastTime.trim(),
+    lunchTime: item.lunchTime.trim(),
+    dinnerTime: item.dinnerTime.trim(),
+    snackTime: item.snackTime.trim(),
+    leftoverNotes: item.leftoverNotes.trim(),
+    portionAdjustments: item.portionAdjustments.trim(),
   };
 }

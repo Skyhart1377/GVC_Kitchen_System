@@ -13,7 +13,9 @@ import { createPracticeStore } from '../data/memoryStore';
 import { KitchenRepository, type SchemaReport } from '../data/repository';
 import { createSheetsStore, SheetsError } from '../data/sheetsStore';
 import { planArchive } from '../domain/archive';
+import { normalizeKitchen } from '../domain/drafts';
 import type {
+  GroupProfile,
   Ingredient,
   KitchenData,
   MealTemplate,
@@ -51,6 +53,8 @@ export interface KitchenApi {
   deleteTemplate: (id: string) => Promise<void>;
   saveRetreat: (retreat: Retreat) => Promise<void>;
   deleteRetreat: (id: string) => Promise<void>;
+  saveGroupProfile: (profile: GroupProfile) => Promise<void>;
+  deleteGroupProfile: (id: string) => Promise<void>;
   saveMeal: (meal: RetreatMeal, items: RetreatMealItem[]) => Promise<void>;
   deleteMeal: (id: string) => Promise<void>;
 }
@@ -107,7 +111,7 @@ export function KitchenProvider({
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const next = await repo.load();
+      const next = normalizeKitchen(await repo.load());
       setData(next);
       setError(null);
       setOffline(false);
@@ -120,7 +124,7 @@ export function KitchenProvider({
       if (connection.mode === 'sheet' && caught instanceof SheetsError && caught.status === 0) {
         const cached = readCache(connection.spreadsheetId);
         if (cached) {
-          setData(cached.data);
+          setData(normalizeKitchen(cached.data));
           setOffline(true);
           setCachedAt(cached.savedAt);
           setError(null);
@@ -202,6 +206,8 @@ export function KitchenProvider({
     deleteTemplate: (id) => mutate(() => repo.deleteTemplate(id)),
     saveRetreat: (retreat) => mutate(() => repo.saveRetreat(retreat)),
     deleteRetreat: (id) => mutate(() => repo.deleteRetreat(id)),
+    saveGroupProfile: (profile) => mutate(() => repo.saveGroupProfile(profile)),
+    deleteGroupProfile: (id) => mutate(() => repo.deleteGroupProfile(id)),
     saveMeal: (meal, items) => mutate(() => repo.saveMeal(meal, items)),
     deleteMeal: (id) => mutate(() => repo.deleteMeal(id)),
   };

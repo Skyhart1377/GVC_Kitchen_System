@@ -37,6 +37,8 @@ export function mealFromTemplate(input: {
       staffOverride: '',
       notes: '',
       sortOrder: slotIndex(input.mealSlot) * 10,
+      serveTime: '',
+      drinks: '',
     },
     items: ordered.map((item, index) => ({
       id: input.newId('rmi'),
@@ -74,6 +76,8 @@ export function mealFromRecipe(input: {
       staffOverride: '',
       notes: '',
       sortOrder: slotIndex(input.mealSlot) * 10,
+      serveTime: '',
+      drinks: '',
     },
     items: [
       {

@@ -114,6 +114,7 @@ describe('archive and dietary swaps', () => {
       casePrice: '',
       vendor: '',
       storageLocation: '',
+      foodRole: '',
     });
     data.recipes.push(
       { ...blankRecipe(), id: 'rec_cake', name: 'Cake', servings: 1, bakedGood: true, panType: 'full-sheet', pansPerBatch: 1, ovenTemp: 350, ovenFan: 'high' },
@@ -132,6 +133,8 @@ describe('archive and dietary swaps', () => {
       guestOverride: '',
       staffOverride: '',
       notes: '',
+      serveTime: '',
+      drinks: '',
       sortOrder: 10,
     });
     data.retreatMealItems.push({
@@ -200,6 +203,7 @@ describe('archive and dietary swaps', () => {
     expect(copy.retreat.id).not.toBe(source.id);
     expect(copy.retreat.archivedAt).toBe('');
     expect(copy.meals).toHaveLength(1);
+    expect(copy.meals[0]?.date).toBe('2027-06-02');
     expect(copy.items[0]?.recipeId).toBe('rec_cake');
     expect(copy.items[0]?.retreatMealId).toBe(copy.meals[0]?.id);
   });
@@ -222,7 +226,8 @@ describe('additive schema', () => {
     expect(TABLE_HEADERS.Recipes.at(-1)).toBe('ovenType');
     expect(TABLE_HEADERS.Ingredients[8]).toBe('altitudeRole');
     expect(TABLE_HEADERS.Retreats.includes('archivedAt')).toBe(true);
-    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('gfDfCount');
+    expect(TABLE_HEADERS.Retreats.includes('gfDfCount')).toBe(true);
+    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('snackTime');
   });
 
   it('adds new columns at the end of an existing sheet without moving data', async () => {
@@ -240,7 +245,8 @@ describe('additive schema', () => {
     expect(grid[0]?.slice(0, 8)).toEqual(['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt']);
     expect(grid[0]?.[8]).toBe('Bin');
     expect(grid[0]?.[9]).toBe('altitudeRole');
-    expect(grid[0]?.at(-1)).toBe('storageLocation');
+    expect(grid[0]?.includes('storageLocation')).toBe(true);
+    expect(grid[0]?.at(-1)).toBe('foodRole');
     expect(grid[1]?.[1]).toBe('Salt');
     expect(grid[1]?.[8]).toBe('A3');
     const book = await repo.load();

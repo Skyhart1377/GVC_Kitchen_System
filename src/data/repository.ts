@@ -8,6 +8,7 @@
 
 import type { ArchivePlan } from '../domain/archive';
 import type {
+  GroupProfile,
   Ingredient,
   KitchenData,
   MealTemplate,
@@ -30,6 +31,7 @@ import {
   fromRetreatMeal,
   fromRetreatMealItem,
   fromRecipeSwap,
+  fromGroupProfile,
   fromSnapshotRecipe,
   fromSnapshotRecipeIngredient,
   fromSnapshotSwap,
@@ -42,6 +44,7 @@ import {
   toRetreatMeal,
   toRecipeSwap,
   toRetreatMealItem,
+  toGroupProfile,
   toSnapshotRecipe,
   toSnapshotRecipeIngredient,
   toSnapshotSwap,
@@ -86,6 +89,7 @@ export class KitchenRepository {
       snapshotRecipes,
       snapshotRecipeIngredients,
       snapshotSwaps,
+      groupProfiles,
     ] = await Promise.all([
       readIf('Ingredients', toIngredient),
       readIf('Recipes', toRecipe),
@@ -99,6 +103,7 @@ export class KitchenRepository {
       readIf('SnapshotRecipes', toSnapshotRecipe),
       readIf('SnapshotRecipeIngredients', toSnapshotRecipeIngredient),
       readIf('SnapshotSwaps', toSnapshotSwap),
+      readIf('GroupProfiles', toGroupProfile),
     ]);
 
     return {
@@ -114,6 +119,7 @@ export class KitchenRepository {
       snapshotRecipes,
       snapshotRecipeIngredients,
       snapshotSwaps,
+      groupProfiles,
       missingTables: [...missingTables],
     };
   }
@@ -196,6 +202,14 @@ export class KitchenRepository {
 
   async saveRetreat(retreat: Retreat, now = new Date().toISOString()): Promise<void> {
     await this.upsert('Retreats', retreat.id, fromRetreat(retreat), now);
+  }
+
+  async saveGroupProfile(profile: GroupProfile, now = new Date().toISOString()): Promise<void> {
+    await this.upsert('GroupProfiles', profile.id, fromGroupProfile(profile), now);
+  }
+
+  async deleteGroupProfile(id: string): Promise<void> {
+    await this.removeById('GroupProfiles', id);
   }
 
   /** Removes the retreat, its meals, and any frozen snapshot. Recipes and templates stay. */

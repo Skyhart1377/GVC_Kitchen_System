@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { DISH_ROLES, dishRoleLabel } from '../domain/catalog';
-import { DIETARY_ONLY_TAGS, isEstimated } from '../domain/diet';
+import { DIETARY_ONLY_TAGS } from '../domain/diet';
 import { blankTemplate } from '../domain/drafts';
 import { createId } from '../data/ids';
 import { templateUsage } from '../domain/links';
@@ -14,7 +14,9 @@ import type { MealTemplate, MealTemplateItem } from '../domain/models';
 import { validateTemplate } from '../domain/validate';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
-import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField } from './widgets';
+import { usePageQuery } from './search';
+import { SmallTile, TileGrid } from './tiles';
+import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
 export function TemplatesScreen() {
   const route = useRoute();
@@ -24,7 +26,7 @@ export function TemplatesScreen() {
 
 function TemplateList() {
   const { data, canEdit } = useKitchen();
-  const [query, setQuery] = useState('');
+  const query = usePageQuery();
   const needle = query.trim().toLowerCase();
   const items = byName(data.mealTemplates).filter((item) => !needle || item.name.toLowerCase().includes(needle));
 
@@ -37,31 +39,28 @@ function TemplateList() {
           </a>
         ) : null}
       </PageHead>
-      <SearchField value={query} onChange={setQuery} placeholder="Search templates" />
       {items.length === 0 ? (
         <Empty>
           <p>{data.mealTemplates.length === 0 ? 'No meal templates yet.' : 'Nothing matches that search.'}</p>
         </Empty>
       ) : (
-        <ul className="card-list">
+        <TileGrid>
           {items.map((template) => {
             const count = data.mealTemplateItems.filter((item) => item.templateId === template.id).length;
+            const blurb = template.description.trim();
             return (
-              <li key={template.id}>
-                <a className="card" href={href(`/templates/${template.id}`)}>
-                  <strong>
-                    {template.name}
-                    {isEstimated(template.notes) ? <span className="badge">Estimated</span> : null}
-                  </strong>
-                  <span>
-                    {count === 1 ? '1 recipe' : `${count} recipes`}
-                    {template.description ? ` · ${template.description}` : ''}
-                  </span>
-                </a>
-              </li>
+              <SmallTile
+                key={template.id}
+                href={href(`/templates/${template.id}`)}
+                name={template.name}
+                tags={[
+                  { text: count === 1 ? '1 recipe' : `${count} recipes` },
+                  { text: blurb ? blurb.slice(0, 28) : 'Meal template' },
+                ]}
+              />
             );
           })}
-        </ul>
+        </TileGrid>
       )}
     </Page>
   );

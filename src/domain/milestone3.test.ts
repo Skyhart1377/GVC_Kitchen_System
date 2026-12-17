@@ -36,6 +36,8 @@ describe('dietary-only dishes', () => {
       guestOverride: '',
       staffOverride: '',
       notes: '',
+      serveTime: '',
+      drinks: '',
       sortOrder: 10,
     });
     data.retreatMealItems.push(
@@ -129,7 +131,8 @@ describe('schema stays append-only', () => {
       'updatedAt',
       'altitudeRole',
     ]);
-    expect(TABLE_HEADERS.Ingredients.slice(9)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation']);
+    expect(TABLE_HEADERS.Ingredients.slice(9, 15)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation']);
+    expect(TABLE_HEADERS.Ingredients.at(-1)).toBe('foodRole');
     expect(TABLE_HEADERS.MealTemplateItems.at(-1)).toBe('dietaryTag');
     expect(TABLE_HEADERS.RetreatMealItems.at(-1)).toBe('dietaryTag');
     expect(TABLE_HEADERS.MealTemplates.slice(-5)).toEqual(['drinks', 'dressings', 'pansAndUtensils', 'chaferCount', 'prepTimeline']);

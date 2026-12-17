@@ -8,6 +8,8 @@ import { formatDate, formatDateRange } from '../domain/dates';
 import { presentMeal, viewRecipe } from '../domain/archive';
 import { itemsForMeal, mealsOnDate, scheduledDates } from '../domain/menu';
 import { href } from './router';
+import { useEffect } from 'react';
+import { serveTime } from '../domain/calendar';
 import { useKitchen } from './kitchen';
 import { MealSheet } from './meal-sheet';
 import { Page } from './widgets';
@@ -15,6 +17,12 @@ import { Page } from './widgets';
 export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | 'prep' }) {
   const { data } = useKitchen();
   const retreat = data.retreats.find((item) => item.id === id);
+  useEffect(() => {
+    document.body.dataset.print = kind;
+    return () => {
+      delete document.body.dataset.print;
+    };
+  }, [kind]);
   if (!retreat) {
     return (
       <Page narrow>
@@ -36,7 +44,7 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
           Print or save as PDF
         </button>
       </div>
-      <article className="print-sheet">
+      <article className={`print-sheet print-kind-${kind}`}>
         <p className="brand-kicker">Grand View Camp</p>
         <h1>{retreat.name}</h1>
         <p>
@@ -45,7 +53,7 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
         <p className="hint">{title}</p>
         {kind === 'guest'
           ? dates.map((date) => (
-              <section key={date}>
+              <section key={date} className="print-day">
                 <h2>{formatDate(date)}</h2>
                 {mealsOnDate(meals, date).map((meal) => {
                   const names = itemsForMeal(data.retreatMealItems, meal.id)
@@ -55,7 +63,9 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
                   const title = meal.name && meal.name !== dishes ? `${meal.name}. ` : '';
                   return (
                     <p key={meal.id}>
-                      <strong>{mealSlotLabel(meal.mealSlot)}. </strong>
+                      <strong>
+                        {mealSlotLabel(meal.mealSlot)} · {serveTime(retreat, meal.mealSlot, meal)}.{' '}
+                      </strong>
                       {title}
                       {dishes}
                     </p>
@@ -66,7 +76,7 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
           : null}
         {kind === 'wall'
           ? dates.map((date) => (
-              <section key={date}>
+              <section key={date} className="print-day">
                 <h2>{formatDate(date)}</h2>
                 {mealsOnDate(meals, date).map((meal) => {
                   const presented = presentMeal(data, retreat, meal);
@@ -90,7 +100,7 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
           : null}
         {kind === 'prep'
           ? dates.map((date) => (
-              <section key={date}>
+              <section key={date} className="print-day">
                 <h2>{formatDate(date)}</h2>
                 {mealsOnDate(meals, date).map((meal) => (
                   <section key={meal.id}>

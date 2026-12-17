@@ -24,9 +24,14 @@ export interface Ingredient {
   packUnit: string;
   /** Price for one case, as typed. Kept as text so cents are not rounded away. */
   casePrice: string;
-  /** US Foods, Local Vendor, or blank. */
+  /** US Foods, Local Vendor, Sam's Club, or blank. A hand-typed vendor is kept. */
   vendor: string;
   storageLocation: string;
+  /**
+   * protein, starch, veg, bread, dessert, drinks, or blank.
+   * Group portion factors multiply this role. Blank uses 1.0.
+   */
+  foodRole: string;
 }
 
 export interface Recipe {
@@ -118,6 +123,57 @@ export interface Retreat {
    * They are already inside the guest count. Prep adds them to both the GF and DF lines.
    */
   gfDfCount: number;
+  /** Retreat, camp, conference, or whatever the group calls the visit. */
+  eventType: string;
+  /** yes, no, or blank. Blank is treated as no on the calendar header. */
+  allDayDrinks: string;
+  volunteerCount: number;
+  bridgeStudentCount: number;
+  summerStaffCount: number;
+  fullTimeStaffCount: number;
+  fullTimerKidsCount: number;
+  /** Blank (0) means the calendar counts every guest as an adult. */
+  adultCount: number;
+  youthCount: number;
+  /** GroupProfiles.id, or blank when this retreat is not tied to a group. */
+  groupProfileId: string;
+  breakfastTime: string;
+  lunchTime: string;
+  dinnerTime: string;
+  snackTime: string;
+}
+
+/**
+ * A returning group. Portion factors default to 1.0 when the cell is blank.
+ * Columns are append-only after id, name, proteinFactor, and notes.
+ */
+export interface GroupProfile {
+  id: string;
+  name: string;
+  /** 0 means blank, which scaling treats as 1.0. */
+  proteinFactor: number;
+  notes: string;
+  ageMix: string;
+  genderMix: string;
+  eventType: string;
+  starchFactor: number;
+  vegFactor: number;
+  breadFactor: number;
+  dessertFactor: number;
+  drinksFactor: number;
+  drinkHabits: string;
+  allDayDrinks: string;
+  spiceTolerance: string;
+  kidFriendly: string;
+  favoriteMeals: string;
+  thingsToAvoid: string;
+  serviceStyle: string;
+  breakfastTime: string;
+  lunchTime: string;
+  dinnerTime: string;
+  snackTime: string;
+  leftoverNotes: string;
+  portionAdjustments: string;
 }
 
 /** A substitute cooked on top of the main recipe for one dietary tag. */
@@ -186,6 +242,10 @@ export interface RetreatMeal {
   staffOverride: string;
   notes: string;
   sortOrder: number;
+  /** Blank uses the retreat's usual time for this meal slot. */
+  serveTime: string;
+  /** Blank uses the template drinks, then the all-day drinks line. */
+  drinks: string;
 }
 
 /**
@@ -220,6 +280,7 @@ export interface KitchenData {
   snapshotRecipes: SnapshotRecipe[];
   snapshotRecipeIngredients: SnapshotRecipeIngredient[];
   snapshotSwaps: SnapshotSwap[];
+  groupProfiles: GroupProfile[];
   /** Tabs that still need "Create the spreadsheet tabs" in Settings. */
   missingTables: string[];
 }
@@ -238,6 +299,7 @@ export function emptyKitchen(): KitchenData {
     snapshotRecipes: [],
     snapshotRecipeIngredients: [],
     snapshotSwaps: [],
+    groupProfiles: [],
     missingTables: [],
   };
 }

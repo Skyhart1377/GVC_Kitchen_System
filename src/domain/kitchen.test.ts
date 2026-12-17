@@ -118,6 +118,8 @@ describe('retreat menu links', () => {
         guestOverride: '',
         staffOverride: '',
         notes: '',
+        serveTime: '',
+        drinks: '',
         sortOrder: 30,
       },
     ];
@@ -190,6 +192,7 @@ describe('delete guards', () => {
       snapshotRecipes: [],
       snapshotRecipeIngredients: [],
       snapshotSwaps: [],
+      groupProfiles: [],
       missingTables: [],
     });
     expect(names).toEqual(['Rolls']);
@@ -216,6 +219,8 @@ describe('delete guards', () => {
           guestOverride: '',
           staffOverride: '',
           notes: '',
+          serveTime: '',
+          drinks: '',
           sortOrder: 10,
         },
       ],
@@ -237,6 +242,7 @@ describe('delete guards', () => {
       snapshotRecipes: [],
       snapshotRecipeIngredients: [],
       snapshotSwaps: [],
+      groupProfiles: [],
       missingTables: [],
     });
     expect(usage.templates).toEqual(['Burger Bar']);

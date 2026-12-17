@@ -22,6 +22,7 @@ export const TABLE_NAMES = [
   'SnapshotRecipes',
   'SnapshotRecipeIngredients',
   'SnapshotSwaps',
+  'GroupProfiles',
 ] as const;
 
 export type TableName = (typeof TABLE_NAMES)[number];
@@ -43,6 +44,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'casePrice',
     'vendor',
     'storageLocation',
+    'foodRole',
   ],
   Recipes: [
     'id',
@@ -98,6 +100,20 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'updatedAt',
     'archivedAt',
     'gfDfCount',
+    'eventType',
+    'allDayDrinks',
+    'volunteerCount',
+    'bridgeStudentCount',
+    'summerStaffCount',
+    'fullTimeStaffCount',
+    'fullTimerKidsCount',
+    'adultCount',
+    'youthCount',
+    'groupProfileId',
+    'breakfastTime',
+    'lunchTime',
+    'dinnerTime',
+    'snackTime',
   ],
   RetreatMeals: [
     'id',
@@ -110,6 +126,8 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'staffOverride',
     'notes',
     'sortOrder',
+    'serveTime',
+    'drinks',
   ],
   RetreatMealItems: [
     'id',
@@ -153,6 +171,33 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'altitudeRole',
   ],
   SnapshotSwaps: ['id', 'retreatId', 'sourceRecipeId', 'dietaryTag', 'swapSourceRecipeId'],
+  GroupProfiles: [
+    'id',
+    'name',
+    'proteinFactor',
+    'notes',
+    'ageMix',
+    'genderMix',
+    'eventType',
+    'starchFactor',
+    'vegFactor',
+    'breadFactor',
+    'dessertFactor',
+    'drinksFactor',
+    'drinkHabits',
+    'allDayDrinks',
+    'spiceTolerance',
+    'kidFriendly',
+    'favoriteMeals',
+    'thingsToAvoid',
+    'serviceStyle',
+    'breakfastTime',
+    'lunchTime',
+    'dinnerTime',
+    'snackTime',
+    'leftoverNotes',
+    'portionAdjustments',
+  ],
 };
 
 /** Planned tabs that are not created yet. Named here so a later milestone has a home. */
@@ -160,6 +205,5 @@ export const FUTURE_TABLES = [
   'InventoryLots',
   'Orders',
   'OrderLines',
-  'GroupProfiles',
   'RecipeNotes',
 ] as const;

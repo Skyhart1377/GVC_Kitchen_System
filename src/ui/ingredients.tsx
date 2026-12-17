@@ -1,15 +1,17 @@
 /** Ingredient list and editor. Recipes point here by id, so a rename updates every recipe. */
 
 import { useState } from 'react';
-import { ALLERGENS, INGREDIENT_CATEGORIES } from '../domain/catalog';
-import { isEstimated } from '../domain/diet';
+import { ALLERGENS, FOOD_ROLES, INGREDIENT_CATEGORIES, VENDORS } from '../domain/catalog';
+import { joinStorage, splitStorage, storageLabel } from '../domain/storage';
 import { blankIngredient } from '../domain/drafts';
 import { ingredientUsage } from '../domain/links';
 import type { Ingredient } from '../domain/models';
 import { validateIngredient } from '../domain/validate';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
-import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, SearchField, TagChecks } from './widgets';
+import { usePageQuery } from './search';
+import { QuickDrawer, SmallTile, StorageIcon, TileGrid } from './tiles';
+import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead, TagChecks } from './widgets';
 
 export function IngredientsScreen() {
   const route = useRoute();
@@ -19,9 +21,11 @@ export function IngredientsScreen() {
 
 function IngredientList() {
   const { data, canEdit } = useKitchen();
-  const [query, setQuery] = useState('');
+  const query = usePageQuery();
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
-  const items = byName(data.ingredients).filter((item) => !needle || item.name.toLowerCase().includes(needle));
+  const items = byName(data.ingredients).filter((item) => !needle || `${item.name} ${item.category} ${item.vendor}`.toLowerCase().includes(needle));
+  const details = items.find((item) => item.id === detailsId) ?? data.ingredients.find((item) => item.id === detailsId);
 
   return (
     <Page>
@@ -32,29 +36,46 @@ function IngredientList() {
           </a>
         ) : null}
       </PageHead>
-      <SearchField value={query} onChange={setQuery} placeholder="Search ingredients" />
       {items.length === 0 ? (
         <Empty>
           <p>{data.ingredients.length === 0 ? 'No ingredients yet.' : 'Nothing matches that search.'}</p>
         </Empty>
       ) : (
-        <ul className="card-list">
-          {items.map((item) => (
-            <li key={item.id}>
-              <a className="card" href={href(`/ingredients/${item.id}`)}>
-                <strong>
-                  {item.name}
-                  {isEstimated(item.notes) ? <span className="badge">Estimated</span> : null}
-                </strong>
-                <span>
-                  {item.category || 'Uncategorized'}
-                  {item.defaultUnit ? ` · ${item.defaultUnit}` : ''}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <TileGrid>
+          {items.map((item) => {
+            const allergy = item.allergens.split(',')[0]?.trim();
+            return (
+              <SmallTile
+                key={item.id}
+                href={href(`/ingredients/${item.id}`)}
+                name={item.name}
+                icon={<StorageIcon location={item.storageLocation} title={storageLabel(item.storageLocation)} />}
+                attention={Boolean(allergy)}
+                tags={[
+                  { text: item.category || 'Uncategorized' },
+                  allergy ? { text: allergy, tone: 'tag-allergy' } : { text: storageLabel(item.storageLocation) },
+                ]}
+                onDetails={() => setDetailsId(item.id)}
+              />
+            );
+          })}
+        </TileGrid>
       )}
+      {details ? (
+        <QuickDrawer title={details.name} onClose={() => setDetailsId(null)}>
+          <p className="storage-heading">
+            <StorageIcon location={details.storageLocation} />
+            {storageLabel(details.storageLocation)}
+            {details.vendor ? ` · ${details.vendor}` : ''}
+          </p>
+          <p>{details.category || 'Uncategorized'}{details.defaultUnit ? ` · ${details.defaultUnit}` : ''}</p>
+          {details.allergens ? <p className="tag tag-allergy">{details.allergens}</p> : <p className="hint">No allergens listed.</p>}
+          {details.notes ? <p>{details.notes}</p> : null}
+          <a className="btn primary" href={href(`/ingredients/${details.id}`)}>
+            Open ingredient
+          </a>
+        </QuickDrawer>
+      ) : null}
     </Page>
   );
 }
@@ -157,8 +178,10 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
           <Field label="Vendor">
             <select value={draft.vendor} onChange={(event) => setDraft({ ...draft, vendor: event.target.value })}>
               <option value="">Not set</option>
-              <option>US Foods</option>
-              <option>Local Vendor</option>
+              {draft.vendor && !(VENDORS as readonly string[]).includes(draft.vendor) ? <option>{draft.vendor}</option> : null}
+              {VENDORS.map((vendor) => (
+                <option key={vendor}>{vendor}</option>
+              ))}
             </select>
           </Field>
           <Field label="Pack size">
@@ -170,8 +193,16 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
           <Field label="Case price">
             <input value={draft.casePrice} onChange={(event) => setDraft({ ...draft, casePrice: event.target.value })} />
           </Field>
-          <Field label="Storage location" hint="Walk-in, freezer, dry storage, and so on.">
-            <input value={draft.storageLocation} onChange={(event) => setDraft({ ...draft, storageLocation: event.target.value })} />
+          <StorageControl value={draft.storageLocation} onChange={(storageLocation) => setDraft({ ...draft, storageLocation })} />
+          <Field label="Food role" hint="Group portion factors multiply this. Blank stays at 1.0.">
+            <select value={draft.foodRole} onChange={(event) => setDraft({ ...draft, foodRole: event.target.value })}>
+              <option value="">Not set</option>
+              {FOOD_ROLES.map(([role, label]) => (
+                <option key={role} value={role}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </Field>
         </div>
         <Field label="Notes">
@@ -191,5 +222,47 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
         {usedBy.length > 0 ? <p className="hint">Used in {usedBy.join(', ')}.</p> : null}
       </form>
     </Page>
+  );
+}
+
+function StorageControl({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const parsed = splitStorage(value);
+  const [pickedOther, setPickedOther] = useState(parsed.preset === 'Other');
+  const showingOther = parsed.preset === 'Other' || (pickedOther && parsed.preset === '');
+  const preset = showingOther ? 'Other' : parsed.preset;
+
+  return (
+    <Field label="Storage">
+      <select
+        aria-label="Storage"
+        value={preset}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (next === 'Other') {
+            setPickedOther(true);
+            if (parsed.preset !== 'Other') onChange(parsed.custom);
+            return;
+          }
+          setPickedOther(false);
+          onChange(joinStorage(next, ''));
+        }}
+      >
+        <option value="">Not set</option>
+        <option>Dry-Storage</option>
+        <option>Fridge</option>
+        <option>Freezer</option>
+        <option>Waitress Cove</option>
+        <option>Cleaning Closet</option>
+        <option>Other</option>
+      </select>
+      {showingOther ? (
+        <input
+          aria-label="Other storage"
+          value={parsed.custom}
+          placeholder="Where it lives"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      ) : null}
+    </Field>
   );
 }

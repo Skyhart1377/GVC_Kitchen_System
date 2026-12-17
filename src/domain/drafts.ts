@@ -1,7 +1,8 @@
 /** Blank records for the "new" screens. The id is minted once and then kept. */
 
 import { createId } from '../data/ids';
-import type { Ingredient, MealTemplate, Recipe, Retreat } from './models';
+import type { GroupProfile, Ingredient, KitchenData, MealTemplate, Recipe, Retreat, RetreatMeal } from './models';
+import { emptyKitchen } from './models';
 
 export function blankIngredient(): Ingredient {
   return {
@@ -20,6 +21,7 @@ export function blankIngredient(): Ingredient {
     casePrice: '',
     vendor: '',
     storageLocation: '',
+    foodRole: '',
   };
 }
 
@@ -82,5 +84,84 @@ export function blankRetreat(): Retreat {
     updatedAt: '',
     archivedAt: '',
     gfDfCount: 0,
+    eventType: '',
+    allDayDrinks: '',
+    volunteerCount: 0,
+    bridgeStudentCount: 0,
+    summerStaffCount: 0,
+    fullTimeStaffCount: 0,
+    fullTimerKidsCount: 0,
+    adultCount: 0,
+    youthCount: 0,
+    groupProfileId: '',
+    breakfastTime: '',
+    lunchTime: '',
+    dinnerTime: '',
+    snackTime: '',
+  };
+}
+
+export function blankGroup(): GroupProfile {
+  return {
+    id: createId('grp'),
+    name: '',
+    proteinFactor: 0,
+    notes: '',
+    ageMix: '',
+    genderMix: '',
+    eventType: '',
+    starchFactor: 0,
+    vegFactor: 0,
+    breadFactor: 0,
+    dessertFactor: 0,
+    drinksFactor: 0,
+    drinkHabits: '',
+    allDayDrinks: '',
+    spiceTolerance: '',
+    kidFriendly: '',
+    favoriteMeals: '',
+    thingsToAvoid: '',
+    serviceStyle: '',
+    breakfastTime: '',
+    lunchTime: '',
+    dinnerTime: '',
+    snackTime: '',
+    leftoverNotes: '',
+    portionAdjustments: '',
+  };
+}
+
+export function blankMeal(partial: Partial<RetreatMeal> = {}): RetreatMeal {
+  return {
+    id: '',
+    retreatId: '',
+    date: '',
+    mealSlot: '',
+    templateId: '',
+    name: '',
+    guestOverride: '',
+    staffOverride: '',
+    notes: '',
+    sortOrder: 0,
+    serveTime: '',
+    drinks: '',
+    ...partial,
+  };
+}
+
+/**
+ * Older copies of the book (an offline cache from before these columns)
+ * still open. Missing fields stay blank instead of crashing a screen.
+ */
+export function normalizeKitchen(data: Partial<KitchenData> | null | undefined): KitchenData {
+  const source = data ?? {};
+  return {
+    ...emptyKitchen(),
+    ...source,
+    ingredients: (source.ingredients ?? []).map((item) => ({ ...blankIngredient(), ...item })),
+    retreats: (source.retreats ?? []).map((item) => ({ ...blankRetreat(), ...item })),
+    retreatMeals: (source.retreatMeals ?? []).map((item) => ({ ...blankMeal(), ...item })),
+    groupProfiles: (source.groupProfiles ?? []).map((item) => ({ ...blankGroup(), ...item })),
+    missingTables: source.missingTables ?? [],
   };
 }
