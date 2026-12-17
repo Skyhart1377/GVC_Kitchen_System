@@ -186,6 +186,10 @@ describe('delete guards', () => {
       retreats: [],
       retreatMeals: [],
       retreatMealItems: [],
+      recipeSwaps: [],
+      snapshotRecipes: [],
+      snapshotRecipeIngredients: [],
+      snapshotSwaps: [],
       missingTables: [],
     });
     expect(names).toEqual(['Rolls']);
@@ -228,6 +232,10 @@ describe('delete guards', () => {
           notes: '',
         },
       ],
+      recipeSwaps: [],
+      snapshotRecipes: [],
+      snapshotRecipeIngredients: [],
+      snapshotSwaps: [],
       missingTables: [],
     });
     expect(usage.templates).toEqual(['Burger Bar']);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { planArchive } from '../domain/archive';
 import { blankRecipe, blankRetreat, blankTemplate } from '../domain/drafts';
 import { mealFromTemplate, swapMealItem } from '../domain/menu';
 import { TABLE_HEADERS } from './schema';
@@ -16,7 +17,7 @@ describe('kitchen repository', () => {
 
     await store.writeTable('Ingredients', [
       [...TABLE_HEADERS.Ingredients, 'Bin'],
-      ['ing_salt', 'Salt', 'Spice', 'lb', '', 'kosher', 't0', 't0', 'A3'],
+      ['ing_salt', 'Salt', 'Spice', 'lb', '', 'kosher', 't0', 't0', '', 'A3'],
     ]);
 
     await repo.saveIngredient({
@@ -28,12 +29,13 @@ describe('kitchen repository', () => {
       notes: 'kosher',
       createdAt: 't0',
       updatedAt: '',
+      altitudeRole: '',
     });
 
     const grid = await store.readTable('Ingredients');
     expect(grid[0]).toEqual([...TABLE_HEADERS.Ingredients, 'Bin']);
     expect(grid[1]?.[1]).toBe('Kosher salt');
-    expect(grid[1]?.[8]).toBe('A3');
+    expect(grid[1]?.[9]).toBe('A3');
     expect(grid[1]?.[6]).toBe('t0');
   });
 
@@ -100,7 +102,50 @@ describe('kitchen repository', () => {
     expect(after.recipes.map((recipe) => recipe.name).sort()).toEqual(['Burgers', 'Fries', 'Slaw']);
   });
 
-  it('reports missing tabs instead of pretending the book is empty', async () => {
+  it('keeps an archived snapshot after the live recipe changes', async () => {
+    const repo = new KitchenRepository(new MemoryTableStore());
+    await repo.ensureSchema();
+    const recipe = { ...blankRecipe(), id: 'rec_cake', name: 'Cake', servings: 1 };
+    await repo.saveRecipe(recipe, []);
+    const retreat = { ...blankRetreat(), id: 'ret_1', name: 'Spring group', startDate: '2027-03-14', endDate: '2027-03-14', season: 'Spring', year: '2027' };
+    await repo.saveRetreat(retreat);
+    await repo.saveMeal(
+      {
+        id: 'rml_1',
+        retreatId: retreat.id,
+        date: '2027-03-14',
+        mealSlot: 'dinner',
+        templateId: '',
+        name: 'Cake',
+        guestOverride: '',
+        staffOverride: '',
+        notes: '',
+        sortOrder: 10,
+      },
+      [
+        {
+          id: 'rmi_1',
+          retreatMealId: 'rml_1',
+          recipeId: recipe.id,
+          role: 'dessert',
+          sortOrder: 10,
+          sourceTemplateId: '',
+          sourceTemplateItemId: '',
+          swappedFromRecipeId: '',
+          notes: '',
+        },
+      ],
+    );
+    const book = await repo.load();
+    await repo.commitArchive({ ...retreat, archivedAt: '2027-03-20T00:00:00.000Z' }, planArchive(book, retreat.id, (prefix) => `${prefix}_snap`));
+    await repo.saveRecipe({ ...recipe, name: 'New cake' }, []);
+    const after = await repo.load();
+    expect(after.recipes[0]?.name).toBe('New cake');
+    expect(after.snapshotRecipes[0]?.name).toBe('Cake');
+    expect(after.retreats[0]?.archivedAt).toBe('2027-03-20T00:00:00.000Z');
+  });
+
+  it('reports missing tabs and still reads the tabs that exist', async () => {
     const repo = new KitchenRepository(new MemoryTableStore());
     const book = await repo.load();
     expect(book.missingTables).toContain('Retreats');

@@ -5,10 +5,11 @@
 
 import { useState } from 'react';
 import { COMMON_UNITS, DIETARY_TAGS, RECIPE_CATEGORIES, splitTags } from '../domain/catalog';
+import { PAN_LABELS, PAN_TYPES } from '../domain/ovens';
 import { blankRecipe } from '../domain/drafts';
 import { createId } from '../data/ids';
 import { recipeUsage, usageBlocksDelete } from '../domain/links';
-import type { Recipe, RecipeIngredient } from '../domain/models';
+import type { Recipe, RecipeIngredient, RecipeSwap } from '../domain/models';
 import { formatQuantity } from '../domain/units';
 import { validateRecipe } from '../domain/validate';
 import { href, useRoute } from './router';
@@ -86,13 +87,29 @@ function RecipeEditor({ id }: { id: string }) {
   const lines = existing
     ? kitchen.data.recipeIngredients.filter((line) => line.recipeId === existing.id).sort((a, b) => a.sortOrder - b.sortOrder)
     : [];
-  return <RecipeForm key={id} initial={existing ?? blankRecipe()} initialLines={lines} isNew={id === 'new'} />;
+  const swaps = existing ? kitchen.data.recipeSwaps.filter((swap) => swap.recipeId === existing.id) : [];
+  return <RecipeForm key={id} initial={existing ?? blankRecipe()} initialLines={lines} initialSwaps={swaps} isNew={id === 'new'} />;
 }
 
-function RecipeForm({ initial, initialLines, isNew }: { initial: Recipe; initialLines: RecipeIngredient[]; isNew: boolean }) {
+function RecipeForm({
+  initial,
+  initialLines,
+  initialSwaps,
+  isNew,
+}: {
+  initial: Recipe;
+  initialLines: RecipeIngredient[];
+  initialSwaps: RecipeSwap[];
+  isNew: boolean;
+}) {
   const kitchen = useKitchen();
   const [recipe, setRecipe] = useState(initial);
   const [lines, setLines] = useState<RecipeIngredient[]>(initialLines);
+  const [swaps, setSwaps] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const swap of initialSwaps) map[swap.dietaryTag] = swap.swapRecipeId;
+    return map;
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const usage = isNew ? { templates: [], retreats: [], recipes: [] } : recipeUsage(recipe.id, kitchen.data);
@@ -111,7 +128,13 @@ function RecipeForm({ initial, initialLines, isNew }: { initial: Recipe; initial
     setBusy(true);
     setError(null);
     try {
-      await kitchen.saveRecipe(recipe, lines);
+      const swapRows = DIETARY_TAGS.flatMap(([tag]) => {
+        const swapRecipeId = swaps[tag] ?? '';
+        if (!swapRecipeId) return [];
+        const existing = initialSwaps.find((swap) => swap.dietaryTag === tag);
+        return [{ id: existing?.id ?? createId('swp'), recipeId: recipe.id, dietaryTag: tag, swapRecipeId }];
+      });
+      await kitchen.saveRecipe(recipe, lines, swapRows);
       window.location.hash = '/recipes';
     } catch (caught) {
       setError(errorText(caught));
@@ -164,6 +187,57 @@ function RecipeForm({ initial, initialLines, isNew }: { initial: Recipe; initial
           </Field>
         </div>
         <TagChecks legend="Works as" options={DIETARY_TAGS} value={recipe.dietaryTags} onChange={(dietaryTags) => setRecipe({ ...recipe, dietaryTags })} />
+        <label className="check">
+          <input type="checkbox" checked={recipe.bakedGood} onChange={(event) => setRecipe({ ...recipe, bakedGood: event.target.checked })} />
+          <span>Baked good. Show 8,300 ft suggestions. Amounts stay at the full scale.</span>
+        </label>
+        <div className="form-grid">
+          <Field label="Pan" hint="Leave blank if this dish does not go in the oven.">
+            <select value={recipe.panType} onChange={(event) => setRecipe({ ...recipe, panType: event.target.value })}>
+              <option value="">None</option>
+              {PAN_TYPES.map((pan) => (
+                <option key={pan} value={pan}>
+                  {PAN_LABELS[pan]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Pans for the tested batch" hint="How many of those pans the written yield uses.">
+            <input type="number" min={0} step={1} value={recipe.pansPerBatch || ''} onChange={(event) => setRecipe({ ...recipe, pansPerBatch: Number(event.target.value) || 0 })} />
+          </Field>
+          <Field label="Oven temperature" hint="Degrees F.">
+            <input type="number" min={0} step={5} value={recipe.ovenTemp || ''} onChange={(event) => setRecipe({ ...recipe, ovenTemp: Number(event.target.value) || 0 })} />
+          </Field>
+          <Field label="Fan">
+            <select value={recipe.ovenFan} onChange={(event) => setRecipe({ ...recipe, ovenFan: event.target.value })}>
+              <option value="">Not set</option>
+              <option value="high">High fan</option>
+              <option value="low">Low fan, warm hold</option>
+              <option value="proof">Proof</option>
+            </select>
+          </Field>
+          <Field label="Cook minutes">
+            <input type="number" min={0} step={1} value={recipe.cookMinutes || ''} onChange={(event) => setRecipe({ ...recipe, cookMinutes: Number(event.target.value) || 0 })} />
+          </Field>
+        </div>
+        <fieldset className="stack">
+          <legend>Dietary substitutes</legend>
+          <p className="hint">The main recipe still feeds everyone. A substitute is cooked extra, for the retreat’s count of that diet.</p>
+          {DIETARY_TAGS.map(([tag, label]) => (
+            <Field key={tag} label={`${label} substitute`}>
+              <select value={swaps[tag] ?? ''} onChange={(event) => setSwaps({ ...swaps, [tag]: event.target.value })}>
+                <option value="">None</option>
+                {byName(kitchen.data.recipes)
+                  .filter((item) => item.id !== recipe.id)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          ))}
+        </fieldset>
 
         <section className="stack">
           <div className="section-head">

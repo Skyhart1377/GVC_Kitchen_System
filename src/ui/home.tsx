@@ -3,6 +3,7 @@
 import { href } from './router';
 import { useKitchen } from './kitchen';
 import { formatDateRange } from '../domain/dates';
+import { isArchived } from '../domain/archive';
 import { homeBoard, menuLabel, retreatTiming } from '../domain/home';
 import { dietaryChips, retreatHeadcount } from '../domain/scaling';
 import { todayISO } from '../domain/dates';
@@ -47,7 +48,10 @@ export function HomeScreen() {
           return (
             <a key={retreat.id} className="card feature-card" href={href(`/retreats/${retreat.id}`)}>
               <p className="eyebrow">{timing === 'current' ? 'In progress' : `${retreat.season} ${retreat.year}`}</p>
-              <h2>{retreat.name}</h2>
+              <h2>
+                {retreat.name}
+                {isArchived(retreat) ? ' · Archived' : ''}
+              </h2>
               <p>{formatDateRange(retreat.startDate, retreat.endDate)}</p>
               <p className="stat">
                 {retreatHeadcount(retreat)} to feed

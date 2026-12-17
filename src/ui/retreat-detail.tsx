@@ -7,17 +7,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DISH_ROLES, dishRoleLabel, MEAL_SLOTS, mealSlotLabel } from '../domain/catalog';
-import { dateOrderProblem, formatDate } from '../domain/dates';
+import { dateOrderProblem, formatDate, suggestSeasonYear } from '../domain/dates';
 import { editDates, editRangeTooLong, extraDish, itemsForMeal, mealFromRecipe, mealFromTemplate, mealsOnDate, scheduledDates, swapMealItem } from '../domain/menu';
 import type { Recipe, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
-import { dietaryChips, mealHeadcount, retreatHeadcount, scaleLines } from '../domain/scaling';
-import { formatQuantity } from '../domain/units';
+import { isArchived, planClone, presentMeal } from '../domain/archive';
+import { dietaryChips, mealHeadcount, retreatHeadcount } from '../domain/scaling';
 import { validateRetreat } from '../domain/validate';
 import { createId } from '../data/ids';
 import { href } from './router';
 import { useKitchen } from './kitchen';
 import { RetreatFields } from './retreats';
-import { byName, ConfirmButton, Empty, errorText, Notice, onSubmit, Page, PageHead } from './widgets';
+import { MealSheet } from './meal-sheet';
+import { usePhoneOrTablet } from './kitchen-mode';
+import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
 export function RetreatDetail({ id, editing }: { id: string; editing: boolean }) {
   const kitchen = useKitchen();
@@ -30,7 +32,7 @@ export function RetreatDetail({ id, editing }: { id: string; editing: boolean })
       </Page>
     );
   }
-  if (!editing || !kitchen.canEdit) return <RetreatView retreat={retreat} />;
+  if (!editing || !kitchen.canEdit || isArchived(retreat)) return <RetreatView retreat={retreat} />;
   return <RetreatEdit key={retreat.id} retreat={retreat} />;
 }
 
@@ -50,65 +52,92 @@ function HeadcountLine({ retreat, meal }: { retreat: Retreat; meal?: RetreatMeal
   );
 }
 
-function ScaledDishes({ mealId, headcount }: { mealId: string; headcount: number }) {
+function ScaledDishes({ retreat, meal }: { retreat: Retreat; meal: RetreatMeal }) {
   const { data } = useKitchen();
-  const items = itemsForMeal(data.retreatMealItems, mealId);
-  if (items.length === 0) return <p className="hint">No dishes on this meal yet.</p>;
-  return (
-    <div className="scaled">
-      {items.map((item) => {
-        const recipe = data.recipes.find((entry) => entry.id === item.recipeId);
-        const lines = data.recipeIngredients.filter((line) => line.recipeId === item.recipeId).sort((a, b) => a.sortOrder - b.sortOrder);
-        const scaled = scaleLines(lines, headcount);
-        return (
-          <section key={item.id}>
-            <h3>
-              {recipe?.name ?? 'Missing recipe'} <span className="hint">{dishRoleLabel(item.role)}</span>
-            </h3>
-            {scaled.length === 0 ? <p className="hint">This recipe has no ingredient lines yet.</p> : null}
-            <ul>
-              {scaled.map((line, index) => {
-                const ingredient = data.ingredients.find((entry) => entry.id === line.ingredientId);
-                return (
-                  <li key={`${item.id}:${index}`}>
-                    <span>{ingredient?.name ?? 'Missing ingredient'}</span>
-                    <strong>{line.totalLabel}</strong>
-                    <small>
-                      {formatQuantity(line.amountPerServing, line.unit)} per person
-                      {line.prepNote ? ` · ${line.prepNote}` : ''}
-                    </small>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
+  const presented = presentMeal(data, retreat, meal);
+  if (presented.dishes.length === 0) return <p className="hint">No dishes on this meal yet.</p>;
+  return <MealSheet presented={presented} />;
 }
 
 function RetreatView({ retreat }: { retreat: Retreat }) {
-  const { data, canEdit } = useKitchen();
+  const kitchen = useKitchen();
+  const { data, canEdit } = kitchen;
   const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
   const dates = scheduledDates(meals);
   const chips = dietaryChips(retreat);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const narrow = usePhoneOrTablet();
+  const archived = isArchived(retreat);
+
+  async function archive() {
+    setBusy(true);
+    setError(null);
+    try {
+      await kitchen.archiveRetreat(retreat);
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <Page>
       <PageHead title={retreat.name} lede={`${retreat.season} ${retreat.year} · ${formatDate(retreat.startDate, false)} – ${formatDate(retreat.endDate, false)}`}>
-        {canEdit ? (
+        {canEdit && !archived ? (
           <a className="btn primary" href={href(`/retreats/${retreat.id}/edit`)}>
             Edit menu
           </a>
         ) : null}
+        {narrow ? (
+          <a className="btn" href={href(`/retreats/${retreat.id}/kitchen`)}>
+            Kitchen mode
+          </a>
+        ) : null}
+        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/guest`)}>
+          Guest menu
+        </a>
+        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/wall`)}>
+          Wall menu
+        </a>
+        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/prep`)}>
+          Prep sheet
+        </a>
         <a className="btn quiet" href={href('/retreats')}>
           All retreats
         </a>
       </PageHead>
+      {error ? <Notice tone="bad">{error}</Notice> : null}
+      {archived ? (
+        <Notice>Archived {formatDate(retreat.archivedAt.slice(0, 10), false)}. This copy is frozen. Later recipe edits will not change it.</Notice>
+      ) : (
+        <p className="hint">Dietary counts stay inside the guest total. The kitchen plans the full meal, not a smaller one.</p>
+      )}
+      {canEdit ? (
+        <div className="row-actions">
+          {!archived && !confirmArchive ? (
+            <button type="button" className="btn" onClick={() => setConfirmArchive(true)}>
+              Archive retreat
+            </button>
+          ) : null}
+          {!archived && confirmArchive ? (
+            <span className="confirm">
+              <span>Freeze this retreat? Later recipe edits will not change it.</span>
+              <button type="button" className="btn small" disabled={busy} onClick={() => void archive()}>
+                {busy ? 'Archiving…' : 'Yes, archive'}
+              </button>
+              <button type="button" className="btn quiet small" onClick={() => setConfirmArchive(false)}>
+                Cancel
+              </button>
+            </span>
+          ) : null}
+          <CloneRetreat source={retreat} />
+        </div>
+      ) : null}
       <HeadcountLine retreat={retreat} />
-      <p className="hint">Dietary counts stay inside the guest total. The kitchen plans the full meal, not a smaller one.</p>
       {chips.length > 0 ? (
         <p className="chips">
           {chips.map((chip) => (
@@ -122,7 +151,7 @@ function RetreatView({ retreat }: { retreat: Retreat }) {
       {dates.length === 0 ? (
         <Empty>
           <p>No meals scheduled yet.</p>
-          {canEdit ? (
+          {canEdit && !archived ? (
             <a className="btn primary" href={href(`/retreats/${retreat.id}/edit`)}>
               Add meals
             </a>
@@ -147,7 +176,7 @@ function RetreatView({ retreat }: { retreat: Retreat }) {
                   <p className="dish-names">
                     {dishes.map((item) => data.recipes.find((recipe) => recipe.id === item.recipeId)?.name ?? 'Missing recipe').join(' · ') || 'No dishes'}
                   </p>
-                  {open ? <ScaledDishes mealId={meal.id} headcount={count.total} /> : null}
+                  {open ? <ScaledDishes retreat={retreat} meal={meal} /> : null}
                 </article>
               );
             })}
@@ -451,7 +480,7 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
       <button type="button" className="btn quiet small" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         {open ? 'Hide scaled amounts' : 'Show scaled amounts'}
       </button>
-      {open ? <ScaledDishes mealId={meal.id} headcount={count.total} /> : null}
+      {open ? <ScaledDishes retreat={retreatForCounts} meal={{ ...meal, guestOverride, staffOverride }} /> : null}
       {kitchen.canEdit ? (
         <button type="button" className="btn danger small" onClick={() => void kitchen.deleteMeal(meal.id).catch((caught: unknown) => onError(errorText(caught)))}>
           Remove this meal
@@ -522,4 +551,100 @@ async function placeRecipe(
   if (!recipe) return;
   const placed = mealFromRecipe({ retreatId, date, mealSlot: slot, recipe, newId: createId });
   await kitchen.saveMeal(placed.meal, placed.items);
+}
+
+function CloneRetreat({ source }: { source: Retreat }) {
+  const kitchen = useKitchen();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(`${source.name} copy`);
+  const [startDate, setStartDate] = useState(source.startDate);
+  const [endDate, setEndDate] = useState(source.endDate);
+  const [season, setSeason] = useState(source.season);
+  const [year, setYear] = useState(source.year);
+  const [guestCount, setGuestCount] = useState(source.guestCount);
+  const [staffCount, setStaffCount] = useState(source.staffCount);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn quiet" onClick={() => setOpen(true)}>
+        Copy to new dates
+      </button>
+    );
+  }
+
+  async function save() {
+    const problem = validateRetreat({ ...source, name, startDate, endDate, season, year, guestCount, staffCount, archivedAt: '' });
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const plan = planClone({
+        source,
+        meals: kitchen.data.retreatMeals,
+        items: kitchen.data.retreatMealItems,
+        name,
+        startDate,
+        endDate,
+        season,
+        year,
+        guestCount,
+        staffCount,
+      });
+      await kitchen.cloneRetreat(plan);
+      window.location.hash = `/retreats/${plan.retreat.id}/edit`;
+    } catch (caught) {
+      setError(errorText(caught));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="stack card pad" onSubmit={onSubmit(save)}>
+      <h2>Copy to new dates</h2>
+      <p className="hint">The copy follows recipes as they are today. An archived retreat stays frozen.</p>
+      {error ? <Notice tone="bad">{error}</Notice> : null}
+      <Field label="Name">
+        <input value={name} onChange={(event) => setName(event.target.value)} />
+      </Field>
+      <div className="form-grid">
+        <Field label="Starts">
+          <input
+            type="date"
+            value={startDate}
+            onChange={(event) => {
+              const next = event.target.value;
+              setStartDate(next);
+              const suggestion = suggestSeasonYear(next);
+              if (suggestion) {
+                setSeason(suggestion.season);
+                setYear(suggestion.year);
+              }
+            }}
+          />
+        </Field>
+        <Field label="Ends">
+          <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+        </Field>
+        <Field label="Guests">
+          <input type="number" min={0} value={guestCount} onChange={(event) => setGuestCount(Number(event.target.value) || 0)} />
+        </Field>
+        <Field label="Staff">
+          <input type="number" min={0} value={staffCount} onChange={(event) => setStaffCount(Number(event.target.value) || 0)} />
+        </Field>
+      </div>
+      <div className="row-actions">
+        <button className="btn primary" type="submit" disabled={busy}>
+          {busy ? 'Copying…' : 'Create the copy'}
+        </button>
+        <button className="btn quiet" type="button" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
 }

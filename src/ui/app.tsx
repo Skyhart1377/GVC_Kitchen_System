@@ -10,6 +10,8 @@ import { HomeScreen } from './home';
 import { IngredientsScreen } from './ingredients';
 import { KitchenProvider } from './kitchen';
 import { RecipesScreen } from './recipes';
+import { KitchenMode } from './kitchen-mode';
+import { PrintView } from './print';
 import { RetreatDetail } from './retreat-detail';
 import { NewRetreat, RetreatList } from './retreats';
 import { useRoute } from './router';
@@ -180,6 +182,8 @@ function Framed({
   else if (route.name === 'templates' || route.name === 'template') screen = <TemplatesScreen />;
   else if (route.name === 'retreats') screen = <RetreatList />;
   else if (route.name === 'retreat-new') screen = <NewRetreat />;
+  else if (route.name === 'print') screen = <PrintView id={route.id} kind={route.kind} />;
+  else if (route.name === 'retreat' && route.kitchen) screen = <KitchenMode id={route.id} />;
   else if (route.name === 'retreat') screen = <RetreatDetail id={route.id} editing={route.editing} />;
   else if (route.name !== 'home') {
     screen = (
