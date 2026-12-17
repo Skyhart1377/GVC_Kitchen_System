@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { blankRecipe, blankRetreat, blankTemplate } from '../domain/drafts';
+import { mealFromTemplate, swapMealItem } from '../domain/menu';
+import { TABLE_HEADERS } from './schema';
+import { MemoryTableStore } from './memoryStore';
+import { KitchenRepository } from './repository';
+
+describe('kitchen repository', () => {
+  it('creates header rows once and keeps a hand-typed column across edits', async () => {
+    const store = new MemoryTableStore();
+    const repo = new KitchenRepository(store);
+    const first = await repo.ensureSchema();
+    expect(first.created).toContain('Ingredients');
+    const second = await repo.ensureSchema();
+    expect(second.created).toEqual([]);
+
+    await store.writeTable('Ingredients', [
+      [...TABLE_HEADERS.Ingredients, 'Bin'],
+      ['ing_salt', 'Salt', 'Spice', 'lb', '', 'kosher', 't0', 't0', 'A3'],
+    ]);
+
+    await repo.saveIngredient({
+      id: 'ing_salt',
+      name: 'Kosher salt',
+      category: 'Spice',
+      defaultUnit: 'lb',
+      allergens: '',
+      notes: 'kosher',
+      createdAt: 't0',
+      updatedAt: '',
+    });
+
+    const grid = await store.readTable('Ingredients');
+    expect(grid[0]).toEqual([...TABLE_HEADERS.Ingredients, 'Bin']);
+    expect(grid[1]?.[1]).toBe('Kosher salt');
+    expect(grid[1]?.[8]).toBe('A3');
+    expect(grid[1]?.[6]).toBe('t0');
+  });
+
+  it('stores a side swap on the retreat without changing the template', async () => {
+    const repo = new KitchenRepository(new MemoryTableStore());
+    await repo.ensureSchema();
+
+    const burger = { ...blankRecipe(), id: 'rec_burger', name: 'Burgers', servings: 1 };
+    const slaw = { ...blankRecipe(), id: 'rec_slaw', name: 'Slaw', servings: 1 };
+    const fries = { ...blankRecipe(), id: 'rec_fries', name: 'Fries', servings: 1 };
+    await repo.saveRecipe(burger, []);
+    await repo.saveRecipe(slaw, []);
+    await repo.saveRecipe(fries, []);
+
+    const template = { ...blankTemplate(), id: 'tpl_burger', name: 'Burger Bar' };
+    await repo.saveTemplate(template, [
+      { id: 'tli_1', templateId: template.id, recipeId: burger.id, role: 'main', sortOrder: 10, notes: '' },
+      { id: 'tli_2', templateId: template.id, recipeId: slaw.id, role: 'side', sortOrder: 20, notes: '' },
+    ]);
+
+    const retreat = {
+      ...blankRetreat(),
+      id: 'ret_1',
+      name: 'Spring group',
+      startDate: '2027-03-14',
+      endDate: '2027-03-14',
+      season: 'Spring',
+      year: '2027',
+      guestCount: 40,
+      staffCount: 4,
+    };
+    await repo.saveRetreat(retreat);
+
+    const placed = mealFromTemplate({
+      retreatId: retreat.id,
+      date: '2027-03-14',
+      mealSlot: 'lunch',
+      template,
+      templateItems: [
+        { id: 'tli_1', templateId: template.id, recipeId: burger.id, role: 'main', sortOrder: 10, notes: '' },
+        { id: 'tli_2', templateId: template.id, recipeId: slaw.id, role: 'side', sortOrder: 20, notes: '' },
+      ],
+      newId: (() => {
+        let n = 0;
+        return (prefix: string) => `${prefix}_placed${++n}`;
+      })(),
+    });
+    const side = placed.items[1];
+    if (!side) throw new Error('expected a side');
+    const swappedItems = placed.items.map((item) => (item.id === side.id ? swapMealItem(item, fries.id) : item));
+    await repo.saveMeal(placed.meal, swappedItems);
+
+    const book = await repo.load();
+    expect(book.mealTemplateItems.find((item) => item.id === 'tli_2')?.recipeId).toBe(slaw.id);
+    const retreatSide = book.retreatMealItems.find((item) => item.role === 'side');
+    expect(retreatSide?.recipeId).toBe(fries.id);
+    expect(retreatSide?.swappedFromRecipeId).toBe(slaw.id);
+
+    await repo.deleteRetreat(retreat.id);
+    const after = await repo.load();
+    expect(after.retreats).toHaveLength(0);
+    expect(after.retreatMeals).toHaveLength(0);
+    expect(after.retreatMealItems).toHaveLength(0);
+    expect(after.recipes.map((recipe) => recipe.name).sort()).toEqual(['Burgers', 'Fries', 'Slaw']);
+  });
+
+  it('reports missing tabs instead of pretending the book is empty', async () => {
+    const repo = new KitchenRepository(new MemoryTableStore());
+    const book = await repo.load();
+    expect(book.missingTables).toContain('Retreats');
+    expect(book.recipes).toEqual([]);
+  });
+});

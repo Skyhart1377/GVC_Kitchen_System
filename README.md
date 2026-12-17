@@ -1,1 +1,200 @@
-# GVC_Kitchen_System
+# Grand View Camp Kitchen
+
+The menu planner for the Grand View Camp kitchen (8,300 ft). Scott plans retreats in the browser. The live recipes, templates, and menus stay in a Google Sheet in his Drive. Updating a recipe never requires a GitHub commit. Commits are only for changes to this app.
+
+The published site, after the setup steps below, is:
+
+**https://skyhart1377.github.io/GVC_Kitchen_System/**
+
+The site is a static page. It does not have a server of its own. Google sign-in and the spreadsheet are what keep headcounts and prices off the public web page. Anyone can load the app shell. Only a Google account that can open the spreadsheet can see the data.
+
+## Why this stack
+
+- **Vite + React + TypeScript.** Vite builds a plain website GitHub Pages can host. React keeps each screen in its own file, so later pieces (Kitchen Mode, PDFs, the oven planner) can be added without a rewrite. TypeScript checks that a recipe id is not passed where an ingredient id belongs.
+- **No UI kit and no state library.** The kitchen book is small enough for one stylesheet and one in-memory copy of the sheet. Fewer dependencies means less to update.
+- **Vitest** tests the headcount math and the spreadsheet logic without calling Google.
+- Runtime dependencies are only React and ReactDOM.
+
+## Architecture
+
+```
+Browser
+  Setup screen  →  client ID, spreadsheet ID, and editor email (this browser only)
+  Google sign-in  →  short-lived access token
+  Screens  →  KitchenRepository  →  TableStore
+                                      ├─ Google Sheets API  →  Scott's spreadsheet
+                                      └─ Practice notebook  →  this browser only
+```
+
+One chain, linked by stable ids (not by row position):
+
+```
+Ingredients
+    ↑
+RecipeIngredients  →  Recipes
+                         ↑
+              MealTemplateItems  →  MealTemplates
+                         ↑
+              RetreatMealItems  →  RetreatMeals  →  Retreats
+```
+
+A meal template stores recipe ids, not a copy of the ingredient lines. A side swap on one retreat changes that retreat's meal item only. Editing the recipe itself updates every place that still points at it.
+
+Tabs the app creates:
+
+| Tab | What a row is |
+| --- | --- |
+| Ingredients | One food, stored once |
+| Recipes | Name, tested servings, instructions, dietary tags |
+| RecipeIngredients | How much of one ingredient **one person** gets |
+| MealTemplates | A reusable meal, such as Burger Bar |
+| MealTemplateItems | A recipe link inside a template |
+| Retreats | Name, dates, season + year, guest count, staff count, dietary counts |
+| RetreatMeals | One day and meal slot on one retreat |
+| RetreatMealItems | The dishes on that meal, including any side swap |
+
+Ids look like `rec_m5k2p8ab`. Renaming a row or sorting the sheet does not break links. Columns are matched by the header name, so a column typed by hand is kept. Empty tabs named for later (`InventoryLots`, `Orders`, and so on) are listed in `src/data/schema.ts` and are not created yet.
+
+Who can edit: the editor email saved on the setup screen is the only account that sees Save and Delete. Every other signed-in account is view-only. There is no role-admin screen. The real lock is still the spreadsheet's sharing settings in Google Drive. See `src/auth/access.ts`.
+
+Headcount: guests + staff. A blank per-meal override uses the retreat number. Dietary counts are never subtracted. That rule lives in `src/domain/scaling.ts`. High-altitude baking changes are not applied yet; when they are, they belong in that same file. `src/domain/units.ts` only tidies the display (48 tbsp becomes 3 cups).
+
+## What you can do in this version
+
+- Sign in with Google, or use a practice notebook that never touches Google.
+- Add, edit, and delete ingredients, recipes, meal templates, and retreats.
+- Build a recipe from ingredient links, with a tested yield and a per-person amount.
+- Build a meal template from live recipe links.
+- Place a template or a single recipe on a retreat day and meal slot.
+- Swap or remove a dish on one retreat without changing the template.
+- View mode (the default) shows only days and meals that have food. Edit menu mode shows the full grid plus the guest, staff, and dietary counts.
+- Scaled amounts follow the headcount. People with dietary restrictions stay inside the total.
+- Home shows the retreat that is underway and the next ones.
+- Dark mode is the default. Light mode is in the header and in Settings.
+- The published site can be installed as an app (a home-screen icon) on the kitchen computer, a phone, or a tablet.
+
+## Setup Scott does once
+
+You need a Google account, about twenty minutes, and the kitchen computer's browser. Nothing here is typed into the GitHub code.
+
+### 1. Turn on GitHub Pages
+
+This only works after the app code is on the `main` branch.
+
+1. Open the repository on GitHub: [Skyhart1377/GVC_Kitchen_System](https://github.com/Skyhart1377/GVC_Kitchen_System).
+2. Click **Settings**, then **Pages**.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. Wait for the **Deploy to GitHub Pages** workflow to finish (the Actions tab). The site address is `https://skyhart1377.github.io/GVC_Kitchen_System/`.
+
+If the repository is private, GitHub Pages needs a paid GitHub plan. A public repository can use Pages for free. The spreadsheet stays private either way.
+
+### 2. Create the spreadsheet
+
+1. In Google Drive, click **New → Google Sheets**.
+2. Name it `GVC Kitchen Database`.
+3. Leave the grid empty. The app will add the tabs.
+4. Copy the address from the browser. It looks like `https://docs.google.com/spreadsheets/d/long-id-here/edit`.
+
+### 3. Create the Google sign-in client
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/).
+2. Create a project named `Grand View Camp Kitchen`.
+3. Open **APIs & Services → Library**, search for **Google Sheets API**, and click **Enable**.
+4. Open **APIs & Services → OAuth consent screen**.
+   - If this Google account is a work (Workspace) account and the screen offers **Internal**, choose Internal. Then only people in that Workspace can sign in.
+   - Otherwise choose **External**, leave the app in **Testing**, and under **Test users** add the editor Gmail address. While the app is in Testing, only those test users can sign in.
+   - Fill in an app name (`Grand View Camp Kitchen`) and a support email. You can skip the logo.
+5. Open **APIs & Services → Credentials → Create credentials → OAuth client ID**.
+6. Application type: **Web application**.
+7. Under **Authorized JavaScript origins**, add this origin and nothing after it:
+
+   `https://skyhart1377.github.io`
+
+   Do not add `/GVC_Kitchen_System`. Google rejects a path in an origin.
+
+   Also add `http://localhost:5173` if someone will try the app on a computer before it is published.
+
+8. Leave **Authorized redirect URIs** empty. This app does not use a redirect.
+9. Copy the **Client ID**. It ends with `.apps.googleusercontent.com`.
+
+### 4. Connect them in the app
+
+1. Open `https://skyhart1377.github.io/GVC_Kitchen_System/`.
+2. Paste the client ID, paste the spreadsheet link, and type the editor email. These stay in that browser. They are not saved in GitHub.
+3. Choose **Save and sign in**, and pick that same Google account. If no Google window appears, allow pop-ups for the site.
+4. Open **Settings** and click **Create the spreadsheet tabs** once. That writes the header row on each tab. Running it again does not erase recipes.
+5. Repeat step 2 on the phone or tablet. Each browser keeps its own copy of the connection.
+
+The editor email is the only account that sees Save and Delete. To give the camp director a look-only login later, share the spreadsheet with them in Drive as a **Viewer** and let them sign in. Do not build a second password.
+
+## Day to day
+
+1. Add ingredients.
+2. Add a recipe and enter the amount of each ingredient for **one person**.
+3. Bundle recipes into a meal template.
+4. Add a retreat with dates, season, year, guests, and staff.
+5. Choose **Edit menu**, then put a template or a single recipe on a day and a meal slot.
+6. A swap on that retreat stays on that retreat. The template is unchanged.
+7. **View menu** hides empty days. Open a meal to see the scaled amounts.
+
+Sign-in lasts about an hour, then Google asks again. That is normal.
+
+**Practice notebook.** On the first screen, **Use a practice notebook** stores a fake book in that browser. Use it to learn the screens. It is not the camp spreadsheet. Erase it from Settings.
+
+## Check that it works
+
+Automated checks (from a terminal, in this folder):
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+By hand, in the practice notebook or the real sheet:
+
+1. Add an ingredient named Salt.
+2. Add a recipe that serves 1, with 2 tbsp of salt per person.
+3. Add a template that contains that recipe, and a second recipe as a side.
+4. Add a retreat for a three-day span with 80 guests, 6 staff, and 5 gluten-free. The header should say **86 to feed**, not 81.
+5. In **Edit menu**, place the template on the middle day's lunch. Swap the side. Open the template again and confirm the original side is still there.
+6. Open the meal and confirm the salt line reads **3 cups** for 24 people, or the matching tidy amount for 86.
+7. Switch to **View menu**. Only the day you filled in should appear.
+8. Toggle light and dark. Both should remain readable.
+
+## For the next person who edits the code
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test
+npm run build
+```
+
+| Folder | What it is |
+| --- | --- |
+| `src/ui` | Screens. Hash routes (`#/retreats/...`) so Pages does not need a server. |
+| `src/domain` | Headcount, dates, placing a template, side swaps, unit tidy. No Google calls. |
+| `src/data` | Tab names, the repository, the Sheets client, the practice notebook, the offline copy. |
+| `src/auth` | Google sign-in and the owner/viewer check. |
+| `public` | The installable-app manifest and the offline page cache. |
+
+`public/config.json` is gitignored. `public/config.example.json` shows the shape. Prefer the setup screen so the ids never land in git.
+
+The Sheets client rewrites one tab per save. That is fine at kitchen scale. It sends back columns it does not understand, so a hand-added column survives.
+
+## Next milestones
+
+Not in this version, on purpose. The files above are where they should land.
+
+- High-altitude baking guardrails at 8,300 ft (leavening, liquid, salt, oven temperature).
+- Oven and pan capacity (Blodgett first, then Montague) from the pan sizes in the blueprint.
+- Kitchen Mode: large type, checkable ingredients and steps, meant for a phone.
+- Guest-facing menu PDF and kitchen print views.
+- Clone a past retreat onto new dates, and archive a finished one so its recipes stop moving.
+- Dietary auto-swaps (gluten-free buns and so on) on top of the full headcount.
+- Thaw and advance-prep reminders on Home, shelf-life nudges, and a fuller offline pack for the current week.
+- Yield loss (peel and trim), recipe tweak notes, variety warnings, backwards cook times, helper checklists, and cost per head.
+- Live pantry, par levels, truck check-in, US Foods and local-vendor orders (Hyperion and Demeter), calendar sync, and the Settings guide.
+
+Hyperion and Demeter should use the same tabs and id columns, not a second copy of the recipes.
