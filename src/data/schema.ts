@@ -22,7 +22,10 @@ export const TABLE_NAMES = [
   'SnapshotRecipes',
   'SnapshotRecipeIngredients',
   'SnapshotSwaps',
+  'RecipeNotes',
   'GroupProfiles',
+  'MealTasks',
+  'Pantry',
 ] as const;
 
 export type TableName = (typeof TABLE_NAMES)[number];
@@ -63,8 +66,11 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'ovenFan',
     'cookMinutes',
     'ovenType',
+    'leadHours',
+    'leadNote',
+    'isPlanB',
   ],
-  RecipeIngredients: ['id', 'recipeId', 'ingredientId', 'amountPerServing', 'unit', 'prepNote', 'sortOrder'],
+  RecipeIngredients: ['id', 'recipeId', 'ingredientId', 'amountPerServing', 'unit', 'prepNote', 'sortOrder', 'yieldPercent'],
   MealTemplates: [
     'id',
     'name',
@@ -100,6 +106,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'updatedAt',
     'archivedAt',
     'gfDfCount',
+    'groupProfileId',
     'eventType',
     'allDayDrinks',
     'volunteerCount',
@@ -109,7 +116,6 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'fullTimerKidsCount',
     'adultCount',
     'youthCount',
-    'groupProfileId',
     'breakfastTime',
     'lunchTime',
     'dinnerTime',
@@ -140,6 +146,8 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'swappedFromRecipeId',
     'notes',
     'dietaryTag',
+    'isCustom',
+    'customLabel',
   ],
   RecipeSwaps: ['id', 'recipeId', 'dietaryTag', 'swapRecipeId'],
   SnapshotRecipes: [
@@ -159,6 +167,9 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'ovenFan',
     'cookMinutes',
     'ovenType',
+    'leadHours',
+    'leadNote',
+    'isPlanB',
   ],
   SnapshotRecipeIngredients: [
     'id',
@@ -169,8 +180,11 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'prepNote',
     'sortOrder',
     'altitudeRole',
+    'foodRole',
+    'yieldPercent',
   ],
   SnapshotSwaps: ['id', 'retreatId', 'sourceRecipeId', 'dietaryTag', 'swapSourceRecipeId'],
+  RecipeNotes: ['id', 'recipeId', 'note', 'createdAt'],
   GroupProfiles: [
     'id',
     'name',
@@ -198,12 +212,9 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'leftoverNotes',
     'portionAdjustments',
   ],
+  MealTasks: ['id', 'retreatMealId', 'task', 'sortOrder'],
+  Pantry: ['id', 'ingredientId', 'storageLocation', 'quantity', 'unit', 'notes', 'updatedAt'],
 };
 
-/** Planned tabs that are not created yet. Named here so a later milestone has a home. */
-export const FUTURE_TABLES = [
-  'InventoryLots',
-  'Orders',
-  'OrderLines',
-  'RecipeNotes',
-] as const;
+/** Later ordering work. Not created yet. */
+export const FUTURE_TABLES = ['Orders', 'OrderLines', 'OrderReports'] as const;

@@ -27,7 +27,7 @@ One food, stored once.
 | casePrice | Price for one case, as typed | Text, such as `24.50` |
 | vendor | Who it is bought from | blank, `US Foods`, `Local Vendor`, `Sam's Club`. A hand-typed name is kept. |
 | storageLocation | Where it lives in the kitchen | `Dry-Storage`, `Fridge`, `Freezer`, `Waitress Cove`, `Cleaning Closet`, or any older text such as `Pantry`. The app does not rewrite a value it does not recognize. |
-| foodRole | Which portion factor applies | blank, `protein`, `starch`, `veg`, `bread`, `dessert`, `drinks`. Blank uses 1.0. |
+| foodRole | Portion factors and the back-to-back variety check. Blank uses 1.0. | blank, `protein`, `starch`, `veg`, `bread`, `dessert`, `drinks` |
 
 ## Recipes
 
@@ -51,6 +51,9 @@ One written recipe.
 | ovenFan | Fan setting for the oven check | blank, `high`, `low`, `proof` |
 | cookMinutes | Written cook time | Whole number. `0` or blank means not set |
 | ovenType | Where it is cooked. Griddle, combi, Alto-Shaam, and none are left out of the four-cavity check. | blank, `Blodgett`, `Montague`, `combi`, `Alto-Shaam`, `griddle/stovetop`, `none` |
+| leadHours | How many hours before the meal to start this recipe. Home shows a reminder. | Whole number. `0` or blank means no reminder |
+| leadNote | What that lead time is for | Text, such as `Thaw` |
+| isPlanB | A backup recipe | `yes` or blank |
 
 Pan sizes: a full sheet uses 4 rack slots, a half sheet 2, a long hotel pan 2, a short hotel pan 1. Sheet racks are the shortest, then 2", 4", and 6".
 
@@ -67,6 +70,7 @@ One ingredient line on one recipe. The amount is for **one person**.
 | unit | Unit of that amount | Text, such as `tsp`, `tbsp`, `cup`, `oz`, `lb`, `each` |
 | prepNote | Short prep note | Text |
 | sortOrder | Order on the recipe | Whole number |
+| yieldPercent | Percent of the scaled amount that is usable after peel or trim. The screen also shows the amount to buy. | Whole number from 1 to 100. Blank means 100, no loss |
 
 ## MealTemplates
 
@@ -126,6 +130,7 @@ One group visit.
 | updatedAt | Last save | ISO time |
 | archivedAt | When the retreat was frozen. Blank means it still follows live recipes. | ISO time or blank |
 | gfDfCount | Guests who are both gluten-free and dairy-free. Already inside the guest count. Added to both the GF and DF prep counts. | Whole number |
+| groupProfileId | Group this retreat belongs to | `GroupProfiles.id` or blank |
 | eventType | What kind of visit this is | Text, such as `Youth camp` |
 | allDayDrinks | Drinks available all day | `yes`, `no`, or blank (shown as No) |
 | volunteerCount | Volunteers on site | Whole number |
@@ -159,7 +164,7 @@ One meal slot on one day of a retreat.
 | staffOverride | Staff for this meal only | Blank uses the retreat staff count. `0` means zero staff. |
 | notes | Free notes | Text |
 | sortOrder | Order inside the day | Whole number |
-| serveTime | Serve time for this meal only. Blank uses the retreat time for that slot. | Text |
+| serveTime | Serve time. Blank uses the retreat time for that slot. `HH:MM` also drives the cook clock. | Text |
 | drinks | Drinks under this meal. Blank uses the template drinks. | Text |
 
 ## RetreatMealItems
@@ -178,6 +183,8 @@ One dish on one retreat meal. A side swap changes this row only.
 | swappedFromRecipeId | Recipe this slot had before a swap | `Recipes.id` or blank |
 | notes | Free notes. If this text contains Estimated, the dish shows an Estimated badge. | Text |
 | dietaryTag | Who this dish is cooked for. Blank means the full headcount. A recipe that is only a substitute is treated as dietary-only even when this is blank. | blank, `gf`, `df`, `gf-df`, `nut-free`, `vegetarian`, `vegan` |
+| isCustom | A one-off note that is not a recipe and is not scaled | `yes` or blank |
+| customLabel | Words for that one-off item | Text, such as `Birthday cake` |
 
 ## RecipeSwaps
 
@@ -214,6 +221,9 @@ Frozen recipe text, written when a retreat is archived.
 | ovenFan | Fan at archive time | blank, `high`, `low`, `proof` |
 | cookMinutes | Time at archive time | Whole number |
 | ovenType | Oven at archive time | Same as Recipes |
+| leadHours | Lead time at archive time | Whole number |
+| leadNote | Lead note at archive time | Text |
+| isPlanB | Plan B flag at archive time | `yes` or blank |
 
 ## SnapshotRecipeIngredients
 
@@ -229,6 +239,8 @@ Frozen ingredient lines for a snapshot recipe. Names are stored as text so a lat
 | prepNote | Prep note at archive time | Text |
 | sortOrder | Order | Whole number |
 | altitudeRole | Altitude role at archive time | blank, `leavening`, `sugar`, `liquid`, `yeast`, `flour` |
+| foodRole | Food role at archive time | blank, `protein`, `starch` |
+| yieldPercent | Usable percent at archive time | Whole number. Blank means 100 |
 
 ## SnapshotSwaps
 
@@ -244,11 +256,22 @@ Frozen dietary substitutes for an archived retreat.
 
 The substitute's text is in `SnapshotRecipes` under the same `retreatId` and `sourceRecipeId`.
 
+## RecipeNotes
+
+A tweak log for one recipe. New notes are added. Old notes stay.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `note_`. | Text, required |
+| recipeId | Recipe | `Recipes.id` |
+| note | What changed | Text |
+| createdAt | When it was written | ISO time |
+
 ## GroupProfiles
 
 One returning group. The first four columns are the original shape. Everything after `notes` was added at the end.
 
-A blank portion factor means 1.0. The factor applies when an ingredient's `foodRole` matches.
+A blank portion factor means 1.0. The factor applies when an ingredient's `foodRole` matches. Protein is one of those roles, so a protein factor still cooks more protein.
 
 | Column | Meaning | Allowed values |
 | --- | --- | --- |
@@ -279,3 +302,30 @@ A blank portion factor means 1.0. The factor applies when an ingredient's `foodR
 | portionAdjustments | What to cook more or less of next time | Text |
 
 A retreat points at a profile with `Retreats.groupProfileId`. That link is how last year's menu, headcount, and notes show up on the profile.
+
+## MealTasks
+
+Helper jobs for one retreat meal. Kitchen mode can check them off on that phone. The checks themselves stay in the browser.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `tsk_`. | Text, required |
+| retreatMealId | Meal | `RetreatMeals.id` |
+| task | What the helper does | Text |
+| sortOrder | Order | Whole number |
+
+## Pantry
+
+What is on hand, and where it sits. Demeter can read and write this tab directly. One row is one pile.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `pan_`. | Text, required |
+| ingredientId | The food | `Ingredients.id` |
+| storageLocation | Where this pile sits | Text, such as `Walk-in` or `Freezer` |
+| quantity | How much is there | Number |
+| unit | Unit of that quantity | Text, such as `lb` or `can` |
+| notes | Free notes | Text |
+| updatedAt | When the row was last saved | ISO time |
+
+Orders, OrderLines, and OrderReports are named for later. They are not created yet.

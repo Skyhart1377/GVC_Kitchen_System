@@ -51,6 +51,8 @@ export function mealFromTemplate(input: {
       swappedFromRecipeId: '',
       notes: '',
       dietaryTag: item.dietaryTag,
+      isCustom: '',
+      customLabel: '',
     })),
   };
 }
@@ -91,6 +93,8 @@ export function mealFromRecipe(input: {
         swappedFromRecipeId: '',
         notes: '',
         dietaryTag: '',
+        isCustom: '',
+        customLabel: '',
       },
     ],
   };
@@ -128,6 +132,8 @@ export function extraDish(input: {
     swappedFromRecipeId: '',
     notes: '',
     dietaryTag: '',
+    isCustom: '',
+    customLabel: '',
   };
 }
 

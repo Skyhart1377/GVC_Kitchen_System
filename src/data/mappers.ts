@@ -7,10 +7,13 @@
 import type {
   GroupProfile,
   Ingredient,
+  MealTask,
   MealTemplate,
   MealTemplateItem,
+  PantryItem,
   Recipe,
   RecipeIngredient,
+  RecipeNote,
   RecipeSwap,
   Retreat,
   RetreatMeal,
@@ -81,6 +84,9 @@ export function toRecipe(row: Row): Recipe {
     ovenFan: text(row, 'ovenFan'),
     cookMinutes: count(row, 'cookMinutes'),
     ovenType: text(row, 'ovenType'),
+    leadHours: count(row, 'leadHours'),
+    leadNote: text(row, 'leadNote'),
+    isPlanB: text(row, 'isPlanB') === 'yes',
   };
 }
 
@@ -102,6 +108,9 @@ export function fromRecipe(item: Recipe): Row {
     ovenFan: item.ovenFan.trim(),
     cookMinutes: fromCount(item.cookMinutes),
     ovenType: (item.ovenType ?? '').trim(),
+    leadHours: fromCount(item.leadHours ?? 0),
+    leadNote: (item.leadNote ?? '').trim(),
+    isPlanB: item.isPlanB ? 'yes' : '',
   };
 }
 
@@ -114,6 +123,7 @@ export function toRecipeIngredient(row: Row): RecipeIngredient {
     unit: text(row, 'unit'),
     prepNote: text(row, 'prepNote'),
     sortOrder: count(row, 'sortOrder'),
+    yieldPercent: count(row, 'yieldPercent') || 100,
   };
 }
 
@@ -126,6 +136,7 @@ export function fromRecipeIngredient(item: RecipeIngredient): Row {
     unit: (item.unit ?? '').trim(),
     prepNote: item.prepNote.trim(),
     sortOrder: fromOrder(item.sortOrder),
+    yieldPercent: fromCount(item.yieldPercent || 100),
   };
 }
 
@@ -207,6 +218,7 @@ export function toRetreat(row: Row): Retreat {
     updatedAt: text(row, 'updatedAt'),
     archivedAt: text(row, 'archivedAt'),
     gfDfCount: count(row, 'gfDfCount'),
+    groupProfileId: text(row, 'groupProfileId'),
     eventType: text(row, 'eventType'),
     allDayDrinks: text(row, 'allDayDrinks'),
     volunteerCount: count(row, 'volunteerCount'),
@@ -216,7 +228,6 @@ export function toRetreat(row: Row): Retreat {
     fullTimerKidsCount: count(row, 'fullTimerKidsCount'),
     adultCount: count(row, 'adultCount'),
     youthCount: count(row, 'youthCount'),
-    groupProfileId: text(row, 'groupProfileId'),
     breakfastTime: text(row, 'breakfastTime'),
     lunchTime: text(row, 'lunchTime'),
     dinnerTime: text(row, 'dinnerTime'),
@@ -246,6 +257,7 @@ export function fromRetreat(item: Retreat): Row {
     updatedAt: item.updatedAt,
     archivedAt: item.archivedAt.trim(),
     gfDfCount: fromCount(item.gfDfCount ?? 0),
+    groupProfileId: (item.groupProfileId ?? '').trim(),
     eventType: (item.eventType ?? '').trim(),
     allDayDrinks: (item.allDayDrinks ?? '').trim(),
     volunteerCount: fromCount(item.volunteerCount ?? 0),
@@ -255,7 +267,6 @@ export function fromRetreat(item: Retreat): Row {
     fullTimerKidsCount: fromCount(item.fullTimerKidsCount ?? 0),
     adultCount: fromCount(item.adultCount ?? 0),
     youthCount: fromCount(item.youthCount ?? 0),
-    groupProfileId: (item.groupProfileId ?? '').trim(),
     breakfastTime: (item.breakfastTime ?? '').trim(),
     lunchTime: (item.lunchTime ?? '').trim(),
     dinnerTime: (item.dinnerTime ?? '').trim(),
@@ -309,6 +320,8 @@ export function toRetreatMealItem(row: Row): RetreatMealItem {
     swappedFromRecipeId: text(row, 'swappedFromRecipeId'),
     notes: text(row, 'notes'),
     dietaryTag: text(row, 'dietaryTag'),
+    isCustom: text(row, 'isCustom'),
+    customLabel: text(row, 'customLabel'),
   };
 }
 
@@ -324,6 +337,8 @@ export function fromRetreatMealItem(item: RetreatMealItem): Row {
     swappedFromRecipeId: item.swappedFromRecipeId.trim(),
     notes: item.notes.trim(),
     dietaryTag: (item.dietaryTag ?? '').trim(),
+    isCustom: (item.isCustom ?? '').trim(),
+    customLabel: (item.customLabel ?? '').trim(),
   };
 }
 
@@ -363,6 +378,9 @@ export function toSnapshotRecipe(row: Row): SnapshotRecipe {
     ovenFan: text(row, 'ovenFan'),
     cookMinutes: count(row, 'cookMinutes'),
     ovenType: text(row, 'ovenType'),
+    leadHours: count(row, 'leadHours'),
+    leadNote: text(row, 'leadNote'),
+    isPlanB: text(row, 'isPlanB') === 'yes',
   };
 }
 
@@ -384,6 +402,9 @@ export function fromSnapshotRecipe(item: SnapshotRecipe): Row {
     ovenFan: item.ovenFan.trim(),
     cookMinutes: fromCount(item.cookMinutes),
     ovenType: (item.ovenType ?? '').trim(),
+    leadHours: fromCount(item.leadHours ?? 0),
+    leadNote: (item.leadNote ?? '').trim(),
+    isPlanB: item.isPlanB ? 'yes' : '',
   };
 }
 
@@ -397,6 +418,8 @@ export function toSnapshotRecipeIngredient(row: Row): SnapshotRecipeIngredient {
     prepNote: text(row, 'prepNote'),
     sortOrder: count(row, 'sortOrder'),
     altitudeRole: text(row, 'altitudeRole'),
+    foodRole: text(row, 'foodRole'),
+    yieldPercent: count(row, 'yieldPercent') || 100,
   };
 }
 
@@ -410,6 +433,8 @@ export function fromSnapshotRecipeIngredient(item: SnapshotRecipeIngredient): Ro
     prepNote: item.prepNote.trim(),
     sortOrder: fromOrder(item.sortOrder),
     altitudeRole: item.altitudeRole.trim(),
+    foodRole: (item.foodRole ?? '').trim(),
+    yieldPercent: fromCount(item.yieldPercent || 100),
   };
 }
 
@@ -437,6 +462,14 @@ export function fromSnapshotSwap(item: SnapshotSwap): Row {
 export function fromFactor(value: number): string {
   if (!Number.isFinite(value) || value <= 0 || value === 1) return '';
   return fromAmount(value);
+}
+
+export function toRecipeNote(row: Row): RecipeNote {
+  return { id: text(row, 'id'), recipeId: text(row, 'recipeId'), note: row.note ?? '', createdAt: text(row, 'createdAt') };
+}
+
+export function fromRecipeNote(item: RecipeNote): Row {
+  return { id: item.id, recipeId: item.recipeId, note: item.note.trim(), createdAt: item.createdAt };
 }
 
 export function toGroupProfile(row: Row): GroupProfile {
@@ -496,5 +529,37 @@ export function fromGroupProfile(item: GroupProfile): Row {
     snackTime: item.snackTime.trim(),
     leftoverNotes: item.leftoverNotes.trim(),
     portionAdjustments: item.portionAdjustments.trim(),
+  };
+}
+
+export function toMealTask(row: Row): MealTask {
+  return { id: text(row, 'id'), retreatMealId: text(row, 'retreatMealId'), task: text(row, 'task'), sortOrder: count(row, 'sortOrder') };
+}
+
+export function fromMealTask(item: MealTask): Row {
+  return { id: item.id, retreatMealId: item.retreatMealId, task: item.task.trim(), sortOrder: fromOrder(item.sortOrder) };
+}
+
+export function toPantryItem(row: Row): PantryItem {
+  return {
+    id: text(row, 'id'),
+    ingredientId: text(row, 'ingredientId'),
+    storageLocation: text(row, 'storageLocation'),
+    quantity: amount(row, 'quantity'),
+    unit: text(row, 'unit'),
+    notes: row.notes ?? '',
+    updatedAt: text(row, 'updatedAt'),
+  };
+}
+
+export function fromPantryItem(item: PantryItem): Row {
+  return {
+    id: item.id,
+    ingredientId: item.ingredientId,
+    storageLocation: item.storageLocation.trim(),
+    quantity: fromAmount(item.quantity),
+    unit: item.unit.trim(),
+    notes: item.notes.trim(),
+    updatedAt: item.updatedAt,
   };
 }

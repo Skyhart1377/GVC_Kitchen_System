@@ -23,9 +23,21 @@ function IngredientList() {
   const { data, canEdit } = useKitchen();
   const query = usePageQuery();
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [category, setCategory] = useState('All');
+  const [leftover, setLeftover] = useState('');
   const needle = query.trim().toLowerCase();
-  const items = byName(data.ingredients).filter((item) => !needle || `${item.name} ${item.category} ${item.vendor}`.toLowerCase().includes(needle));
+  const items = byName(data.ingredients).filter((item) => {
+    if (category !== 'All' && item.category !== category) return false;
+    return !needle || `${item.name} ${item.category} ${item.vendor}`.toLowerCase().includes(needle);
+  });
   const details = items.find((item) => item.id === detailsId) ?? data.ingredients.find((item) => item.id === detailsId);
+  const leftoverNeedle = leftover.trim().toLowerCase();
+  const leftoverHits = leftoverNeedle
+    ? data.ingredients.filter((item) => item.name.toLowerCase().includes(leftoverNeedle)).map((item) => ({
+        item,
+        recipes: ingredientUsage(item.id, data),
+      }))
+    : [];
 
   return (
     <Page>
@@ -36,6 +48,27 @@ function IngredientList() {
           </a>
         ) : null}
       </PageHead>
+      <div className="toolbar">
+        <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option>All</option>
+          {INGREDIENT_CATEGORIES.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+        <input className="search" style={{ maxWidth: '16rem' }} value={leftover} onChange={(event) => setLeftover(event.target.value)} placeholder="What uses this leftover?" aria-label="What uses this leftover?" />
+      </div>
+      {leftoverHits.length > 0 ? (
+        <ul className="plain-list">
+          {leftoverHits.map(({ item, recipes }) => (
+            <li key={item.id}>
+              <a href={href(`/ingredients/${item.id}`)}>
+                <strong>{item.name}</strong>
+                <span>{recipes.length > 0 ? recipes.join(', ') : 'Not used in a recipe yet.'}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {items.length === 0 ? (
         <Empty>
           <p>{data.ingredients.length === 0 ? 'No ingredients yet.' : 'Nothing matches that search.'}</p>
@@ -155,6 +188,13 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
             <input value={draft.defaultUnit} onChange={(event) => setDraft({ ...draft, defaultUnit: event.target.value })} list="unit-suggestions" />
           </Field>
         </div>
+        <Field label="Food role" hint="Protein and starch are checked when the same one lands in back-to-back meals.">
+          <select value={draft.foodRole} onChange={(event) => setDraft({ ...draft, foodRole: event.target.value })}>
+            <option value="">Not protein or starch</option>
+            <option value="protein">Protein</option>
+            <option value="starch">Starch</option>
+          </select>
+        </Field>
         <Field label="Altitude role" hint="Only for baked recipes. The scaled amount does not change. The screen flags a suggestion beside it.">
           <select value={draft.altitudeRole} onChange={(event) => setDraft({ ...draft, altitudeRole: event.target.value })}>
             <option value="">Not used for altitude</option>
@@ -219,7 +259,7 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
           </a>
           {kitchen.canEdit && !isNew ? <ConfirmButton label="Delete" question="Delete this ingredient?" onConfirm={remove} disabled={busy} /> : null}
         </div>
-        {usedBy.length > 0 ? <p className="hint">Used in {usedBy.join(', ')}.</p> : null}
+        <p className="hint">{usedBy.length > 0 ? `Recipes that use this: ${usedBy.join(', ')}.` : 'No recipe uses this yet.'}</p>
       </form>
     </Page>
   );

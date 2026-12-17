@@ -29,7 +29,7 @@ export interface Ingredient {
   storageLocation: string;
   /**
    * protein, starch, veg, bread, dessert, drinks, or blank.
-   * Group portion factors multiply this role. Blank uses 1.0.
+   * Group portion factors and the variety check both use this. Blank uses 1.0.
    */
   foodRole: string;
 }
@@ -58,6 +58,11 @@ export interface Recipe {
   cookMinutes: number;
   /** Blodgett, Montague, combi, Alto-Shaam, griddle/stovetop, none, or blank. */
   ovenType: string;
+  /** Hours before the meal to pull or prep this recipe. Zero means no reminder. */
+  leadHours: number;
+  leadNote: string;
+  /** A quick fallback meal for a shorted delivery or a sudden headcount jump. */
+  isPlanB: boolean;
 }
 
 export interface RecipeIngredient {
@@ -69,6 +74,8 @@ export interface RecipeIngredient {
   unit: string;
   prepNote: string;
   sortOrder: number;
+  /** Edible percent of the purchased amount. 100 means no trim or cook loss. */
+  yieldPercent: number;
 }
 
 export interface MealTemplate {
@@ -123,6 +130,8 @@ export interface Retreat {
    * They are already inside the guest count. Prep adds them to both the GF and DF lines.
    */
   gfDfCount: number;
+  /** GroupProfiles.id. This column already sits right after gfDfCount on the live sheet. */
+  groupProfileId: string;
   /** Retreat, camp, conference, or whatever the group calls the visit. */
   eventType: string;
   /** yes, no, or blank. Blank is treated as no on the calendar header. */
@@ -135,12 +144,72 @@ export interface Retreat {
   /** Blank (0) means the calendar counts every guest as an adult. */
   adultCount: number;
   youthCount: number;
-  /** GroupProfiles.id, or blank when this retreat is not tied to a group. */
-  groupProfileId: string;
   breakfastTime: string;
   lunchTime: string;
   dinnerTime: string;
   snackTime: string;
+}
+
+/** A substitute cooked on top of the main recipe for one dietary tag. */
+export interface RecipeSwap {
+  id: string;
+  recipeId: string;
+  dietaryTag: string;
+  swapRecipeId: string;
+}
+
+/**
+ * Frozen copy of a recipe, written once when a retreat is archived.
+ * Later edits to the live recipe do not change these rows.
+ */
+export interface SnapshotRecipe {
+  id: string;
+  retreatId: string;
+  sourceRecipeId: string;
+  name: string;
+  category: string;
+  servings: number;
+  instructions: string;
+  dietaryTags: string;
+  notes: string;
+  bakedGood: boolean;
+  panType: string;
+  pansPerBatch: number;
+  ovenTemp: number;
+  ovenFan: string;
+  cookMinutes: number;
+  ovenType: string;
+  leadHours: number;
+  leadNote: string;
+  isPlanB: boolean;
+}
+
+export interface SnapshotRecipeIngredient {
+  id: string;
+  snapshotRecipeId: string;
+  ingredientName: string;
+  amountPerServing: number;
+  unit: string;
+  prepNote: string;
+  sortOrder: number;
+  altitudeRole: string;
+  foodRole: string;
+  yieldPercent: number;
+}
+
+export interface SnapshotSwap {
+  id: string;
+  retreatId: string;
+  sourceRecipeId: string;
+  dietaryTag: string;
+  swapSourceRecipeId: string;
+}
+
+export interface RecipeNote {
+  id: string;
+  recipeId: string;
+  note: string;
+  createdAt: string;
 }
 
 /**
@@ -176,54 +245,22 @@ export interface GroupProfile {
   portionAdjustments: string;
 }
 
-/** A substitute cooked on top of the main recipe for one dietary tag. */
-export interface RecipeSwap {
+export interface MealTask {
   id: string;
-  recipeId: string;
-  dietaryTag: string;
-  swapRecipeId: string;
-}
-
-/**
- * Frozen copy of a recipe, written once when a retreat is archived.
- * Later edits to the live recipe do not change these rows.
- */
-export interface SnapshotRecipe {
-  id: string;
-  retreatId: string;
-  sourceRecipeId: string;
-  name: string;
-  category: string;
-  servings: number;
-  instructions: string;
-  dietaryTags: string;
-  notes: string;
-  bakedGood: boolean;
-  panType: string;
-  pansPerBatch: number;
-  ovenTemp: number;
-  ovenFan: string;
-  cookMinutes: number;
-  ovenType: string;
-}
-
-export interface SnapshotRecipeIngredient {
-  id: string;
-  snapshotRecipeId: string;
-  ingredientName: string;
-  amountPerServing: number;
-  unit: string;
-  prepNote: string;
+  retreatMealId: string;
+  task: string;
   sortOrder: number;
-  altitudeRole: string;
 }
 
-export interface SnapshotSwap {
+/** One on-hand pile. Demeter reads and writes this tab directly. */
+export interface PantryItem {
   id: string;
-  retreatId: string;
-  sourceRecipeId: string;
-  dietaryTag: string;
-  swapSourceRecipeId: string;
+  ingredientId: string;
+  storageLocation: string;
+  quantity: number;
+  unit: string;
+  notes: string;
+  updatedAt: string;
 }
 
 export interface RetreatMeal {
@@ -242,7 +279,7 @@ export interface RetreatMeal {
   staffOverride: string;
   notes: string;
   sortOrder: number;
-  /** Blank uses the retreat's usual time for this meal slot. */
+  /** Blank uses the retreat's usual time for this meal slot. HH:MM also works for the cook clock. */
   serveTime: string;
   /** Blank uses the template drinks, then the all-day drinks line. */
   drinks: string;
@@ -265,6 +302,9 @@ export interface RetreatMealItem {
   notes: string;
   /** Blank means the full headcount. A tag means this dish is only for that diet. */
   dietaryTag: string;
+  /** yes when this line is a note, such as donuts from town, not a recipe. */
+  isCustom: string;
+  customLabel: string;
 }
 
 export interface KitchenData {
@@ -280,7 +320,10 @@ export interface KitchenData {
   snapshotRecipes: SnapshotRecipe[];
   snapshotRecipeIngredients: SnapshotRecipeIngredient[];
   snapshotSwaps: SnapshotSwap[];
+  recipeNotes: RecipeNote[];
   groupProfiles: GroupProfile[];
+  mealTasks: MealTask[];
+  pantry: PantryItem[];
   /** Tabs that still need "Create the spreadsheet tabs" in Settings. */
   missingTables: string[];
 }
@@ -299,7 +342,10 @@ export function emptyKitchen(): KitchenData {
     snapshotRecipes: [],
     snapshotRecipeIngredients: [],
     snapshotSwaps: [],
+    recipeNotes: [],
     groupProfiles: [],
+    mealTasks: [],
+    pantry: [],
     missingTables: [],
   };
 }

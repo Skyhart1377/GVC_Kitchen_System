@@ -719,3 +719,19 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* Phase 1 screens that sit beside the retreat calendar: week grid, pantry, and the meal monitor. */
+.browse { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+.filters { display: grid; gap: 0.6rem; }
+.brand-logo { width: 46px; height: 32px; object-fit: cover; border-radius: 6px; background: white; }
+.ref-backdrop { position: fixed; inset: 0; background: rgba(8, 12, 10, 0.5); z-index: 40; display: flex; justify-content: flex-end; }
+.ref-drawer { width: min(26rem, 100%); height: 100%; background: var(--panel); overflow: auto; padding: 1rem; border-left: 1px solid var(--line); display: grid; align-content: start; gap: 0.7rem; }
+.week-cal { display: grid; gap: 0.35rem; }
+.week-cal-row, .week-cal-head { display: grid; grid-template-columns: 6.2rem repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.week-cal-cell { min-height: 4rem; border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; background: var(--tile); text-align: left; }
+.week-cal-cell button { all: unset; cursor: pointer; display: grid; gap: 0.1rem; }
+.popout { padding: 1.25rem; display: grid; gap: 0.9rem; font-size: 1.3rem; background: var(--bg); color: var(--text); min-height: 100vh; }
+.popout h1 { font-size: 2.2rem; }
+@media (max-width: 800px) {
+  .browse { grid-template-columns: 1fr; }
+}

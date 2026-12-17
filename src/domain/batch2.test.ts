@@ -43,6 +43,7 @@ describe('portion factors', () => {
       unit: 'lb',
       prepNote: '',
       sortOrder: 10,
+      yieldPercent: 100,
     });
     data.retreats.push({
       ...blankRetreat(),
@@ -81,6 +82,8 @@ describe('portion factors', () => {
       swappedFromRecipeId: '',
       notes: '',
       dietaryTag: '',
+      isCustom: '',
+      customLabel: '',
     });
     const retreat = data.retreats[0];
     const meal = data.retreatMeals[0];
@@ -115,7 +118,8 @@ describe('additive group and retreat columns', () => {
     expect(TABLE_HEADERS.GroupProfiles.slice(0, 4)).toEqual(['id', 'name', 'proteinFactor', 'notes']);
     expect(TABLE_HEADERS.GroupProfiles.at(-1)).toBe('portionAdjustments');
     const gf = TABLE_HEADERS.Retreats.indexOf('gfDfCount');
-    expect(TABLE_HEADERS.Retreats[gf + 1]).toBe('eventType');
+    expect(TABLE_HEADERS.Retreats[gf + 1]).toBe('groupProfileId');
+    expect(TABLE_HEADERS.Retreats[gf + 2]).toBe('eventType');
     expect(TABLE_HEADERS.Retreats.at(-1)).toBe('snackTime');
     expect(TABLE_HEADERS.RetreatMeals.at(-2)).toBe('serveTime');
     expect(TABLE_HEADERS.RetreatMeals.at(-1)).toBe('drinks');

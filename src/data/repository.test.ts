@@ -151,6 +151,8 @@ describe('kitchen repository', () => {
           swappedFromRecipeId: '',
           notes: '',
           dietaryTag: '',
+          isCustom: '',
+          customLabel: '',
         },
       ],
     );

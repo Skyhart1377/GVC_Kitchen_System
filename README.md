@@ -207,10 +207,14 @@ The Sheets client rewrites one tab per save. That is fine at kitchen scale. It s
 - Recipe categories include main, side, salad, bread, dessert, drink, breakfast, and other. Older values such as Beverage still open.
 - A recipe or ingredient with a blank amount or unit still opens. If the notes say Estimated, the row shows an Estimated badge.
 
-## Next milestones
+## What Phase 1 added
 
-- Thaw and advance-prep reminders on Home, shelf-life nudges, and a fuller offline pack for the current week.
-- Yield loss (peel and trim), recipe tweak notes, variety warnings, backwards cook times, helper checklists, and cost per head.
-- Live pantry, par levels, truck check-in, US Foods and local-vendor orders (Hyperion and Demeter), calendar sync, and the Settings guide.
+- Sign-in stays quiet after the first consent. The session is kept in this browser. A new Google window opens only when you click Sign in, or when Google says the permission is missing.
+- The left menu stays. Settings and the sun/moon switch live there. Lists that can be filtered put those filters beside the cards. Recipe, template, and retreat details open in a drawer on the right. Ingredients and the pantry stay tables. On a phone the left menu is the top-left button.
+- The menu calendar shows days across and meals down, by week or by the whole retreat. The guest PDF is that same calendar, landscape, one week per page, dish names only.
+- Pop out meal plan opens one named window for the kitchen monitors. It shows the scaled recipes, pans, utensils, chafers, prep notes, swaps, and a cook timeline. It does not edit.
+- Home reminds you when a recipe’s lead time has started. A group profile can cook extra protein. A meal can hold a one-off item, a serve time, and helper tasks. Back-to-back protein or starch is flagged. The same food later the same day is called out. Usable percent shows the amount to buy. A tweak log sits on the recipe. Plan B recipes can be filtered. Cost per guest uses priced lines whose unit matches the pack.
+- The last sheet read is still cached. A Sunday–Saturday slice of that read is stored with it.
+- Pantry is a live tab with a storage location. Demeter can edit that tab in the sheet. Ordering, par levels, truck check-in, calendar sync, Drive backup, and a settings wiki are not in this build.
 
 Hyperion and Demeter should use the same tabs and id columns, not a second copy of the recipes. `SCHEMA.md` is the list to match.

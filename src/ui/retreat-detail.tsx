@@ -11,7 +11,8 @@ import { dateOrderProblem, formatDate, formatDateRange, suggestSeasonYear } from
 import { editDates, editRangeTooLong, extraDish, itemsForMeal, mealFromRecipe, mealFromTemplate, mealsOnDate, swapMealItem } from '../domain/menu';
 import type { Recipe, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
 import { isArchived, planClone, presentMeal } from '../domain/archive';
-import { DIETARY_ONLY_TAGS } from '../domain/diet';
+import { DIETARY_ONLY_TAGS, portionForDish } from '../domain/diet';
+import { backwardsTimeline, laterToday, lineCost, varietyWarnings } from '../domain/phase1';
 import { dietaryChips, mealHeadcount, retreatHeadcount } from '../domain/scaling';
 import { validateRetreat } from '../domain/validate';
 import { createId } from '../data/ids';
@@ -25,6 +26,7 @@ import { useKitchen } from './kitchen';
 import { RetreatFields } from './retreats';
 import { MealSheet } from './meal-sheet';
 import { usePhoneOrTablet } from './kitchen-mode';
+import { openMealBoard } from './popout';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
 export function RetreatDetail({ id, editing, view }: { id: string; editing: boolean; view: RetreatView }) {
@@ -105,6 +107,9 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
             Kitchen mode
           </a>
         ) : null}
+        <a className="btn" href={href(`/retreats/${retreat.id}/calendar`)}>
+          Calendar
+        </a>
         <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/guest`)}>
           Guest menu
         </a>
@@ -148,14 +153,15 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
           <CloneRetreat source={retreat} />
         </div>
       ) : null}
+      <HeadcountLine retreat={retreat} />
+      <RetreatInsights retreat={retreat} />
       <RetreatViews id={retreat.id} view={view} />
       {view === 'calendar' ? <RetreatCalendar retreat={retreat} query={query} /> : null}
       {view === 'prep' ? <PrepPlan retreat={retreat} /> : null}
       {view === 'oven' ? <OvenPlan retreat={retreat} /> : null}
       {view === 'ordering' ? <OrderingPlan retreat={retreat} /> : null}
       {view === 'guest' ? <GuestPreview retreat={retreat} /> : null}
-      {view === 'prep' ? <HeadcountLine retreat={retreat} /> : null}
-      {view === 'prep' && chips.length > 0 ? (
+      {view !== 'calendar' && chips.length > 0 ? (
         <p className="chips">
           {chips.map((chip) => (
             <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
@@ -192,6 +198,9 @@ function RetreatViews({ id, view }: { id: string; view: RetreatView }) {
           </a>
         ),
       )}
+      <a className="btn small" href={href(`/retreats/${id}/weeks`)}>
+        Weeks
+      </a>
     </nav>
   );
 }
@@ -381,14 +390,17 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
   const [open, setOpen] = useState(false);
   const [guestOverride, setGuestOverride] = useState(meal.guestOverride);
   const [staffOverride, setStaffOverride] = useState(meal.staffOverride);
-  const [serve, setServe] = useState(meal.serveTime);
   const [drinks, setDrinks] = useState(meal.drinks);
   const template = kitchen.data.mealTemplates.find((item) => item.id === meal.templateId);
+  const [serveTime, setServeTime] = useState(meal.serveTime);
+  const [customLabel, setCustomLabel] = useState('');
+  const [task, setTask] = useState('');
+  const tasks = kitchen.data.mealTasks.filter((item) => item.retreatMealId === meal.id).sort((a, b) => a.sortOrder - b.sortOrder);
 
   useEffect(() => {
     setGuestOverride(meal.guestOverride);
     setStaffOverride(meal.staffOverride);
-    setServe(meal.serveTime);
+    setServeTime(meal.serveTime);
     setDrinks(meal.drinks);
   }, [meal.guestOverride, meal.staffOverride, meal.serveTime, meal.drinks]);
 
@@ -417,6 +429,8 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
         {items.map((item) => (
           <li key={item.id}>
             <span className="hint">{dishRoleLabel(item.role)}</span>
+            {item.isCustom === 'yes' ? <strong>{item.customLabel || 'Note'}</strong> : null}
+            {item.isCustom === 'yes' ? null : (
             <select
               aria-label={`Swap ${dishRoleLabel(item.role)}`}
               value={item.recipeId}
@@ -436,6 +450,7 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
               ))}
               {!recipes.some((recipe) => recipe.id === item.recipeId) ? <option value={item.recipeId}>Missing recipe</option> : null}
             </select>
+            )}
             <select
               aria-label="Who this dish feeds"
               value={item.dietaryTag}
@@ -478,6 +493,71 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
           }}
         />
       ) : null}
+      {kitchen.canEdit ? (
+        <form
+          className="inline-add"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const label = customLabel.trim();
+            if (!label) return;
+            void saveItems(meal, [
+              ...items,
+              {
+                id: createId('rmi'),
+                retreatMealId: meal.id,
+                recipeId: '',
+                role: 'other',
+                sortOrder: (items.length + 1) * 10,
+                sourceTemplateId: '',
+                sourceTemplateItemId: '',
+                swappedFromRecipeId: '',
+                notes: '',
+                dietaryTag: '',
+                isCustom: 'yes',
+                customLabel: label,
+              },
+            ]);
+            setCustomLabel('');
+          }}
+        >
+          <input aria-label="One-off item" value={customLabel} placeholder="One-off item, such as a birthday cake" onChange={(event) => setCustomLabel(event.target.value)} />
+          <button className="btn small" type="submit">
+            Add one-off
+          </button>
+        </form>
+      ) : null}
+      <MealClock meal={meal} retreat={retreatForCounts} serveTime={serveTime} onServeTime={setServeTime} onSave={() => void saveItems({ ...meal, serveTime, guestOverride, staffOverride }, items)} />
+      <div className="row-actions">
+        <button type="button" className="btn small" onClick={() => openMealBoard(meal.retreatId, meal.id)}>
+          Pop out meal plan
+        </button>
+      </div>
+      <ul className="plain-list">
+        {tasks.map((item) => (
+          <li key={item.id}>
+            <span>{item.task}</span>
+          </li>
+        ))}
+      </ul>
+      {kitchen.canEdit ? (
+        <form
+          className="inline-add"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = task.trim();
+            if (!text) return;
+            void kitchen
+              .saveMealTasks(meal.id, [...tasks, { id: createId('tsk'), retreatMealId: meal.id, task: text, sortOrder: (tasks.length + 1) * 10 }])
+              .then(() => setTask(''))
+              .catch((caught: unknown) => onError(errorText(caught)));
+          }}
+        >
+          <input aria-label="Helper task" value={task} placeholder="Helper task" onChange={(event) => setTask(event.target.value)} />
+          <button className="btn small" type="submit">
+            Add task
+          </button>
+        </form>
+      ) : null}
       <div className="form-grid">
         <label className="field">
           <span>Guests this meal</span>
@@ -506,15 +586,9 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
           <small className="hint">Blank uses the retreat staff count.</small>
         </label>
         <label className="field">
-          <span>Serve time</span>
-          <input value={serve} placeholder="6:00 PM" onChange={(event) => setServe(event.target.value)} onBlur={() => {
-            if (serve !== meal.serveTime) void saveItems({ ...meal, guestOverride, staffOverride, serveTime: serve, drinks }, items);
-          }} />
-        </label>
-        <label className="field">
           <span>Drinks</span>
           <input value={drinks} placeholder={template?.drinks || 'Coffee, lemonade'} onChange={(event) => setDrinks(event.target.value)} onBlur={() => {
-            if (drinks !== meal.drinks) void saveItems({ ...meal, guestOverride, staffOverride, serveTime: serve, drinks }, items);
+            if (drinks !== meal.drinks) void saveItems({ ...meal, guestOverride, staffOverride, serveTime, drinks }, items);
           }} />
         </label>
       </div>
@@ -526,6 +600,119 @@ function MealEditor({ meal, retreatForCounts, onError }: { meal: RetreatMeal; re
         <button type="button" className="btn danger small" onClick={() => void kitchen.deleteMeal(meal.id).catch((caught: unknown) => onError(errorText(caught)))}>
           Remove this meal
         </button>
+      ) : null}
+    </div>
+  );
+}
+
+function MealClock({
+  meal,
+  retreat,
+  serveTime,
+  onServeTime,
+  onSave,
+}: {
+  meal: RetreatMeal;
+  retreat: Retreat;
+  serveTime: string;
+  onServeTime: (value: string) => void;
+  onSave: () => void;
+}) {
+  const { data } = useKitchen();
+  const presented = presentMeal(data, retreat, { ...meal, serveTime });
+  const timeline = backwardsTimeline(
+    serveTime,
+    presented.dishes.map((dish) => ({ name: dish.view.name, cookMinutes: dish.view.cookMinutes, warmHold: dish.view.ovenFan === 'low' })),
+  );
+  const dayMeals = data.retreatMeals.filter((item) => item.retreatId === meal.retreatId);
+  const later = laterToday({
+    meal,
+    dayMeals,
+    items: data.retreatMealItems,
+    lines: data.recipeIngredients,
+    ingredients: data.ingredients,
+    peopleFor: (dayMeal, recipeId) => {
+      const item = data.retreatMealItems.find((row) => row.retreatMealId === dayMeal.id && row.recipeId === recipeId);
+      const head = mealHeadcount(retreat, dayMeal);
+      return portionForDish({ headcount: head.total, dietaryTag: item?.dietaryTag ?? '', recipeId, retreat, swaps: data.recipeSwaps }).people;
+    },
+  });
+  return (
+    <div className="stack">
+      <label className="field">
+        <span>Serve time</span>
+        <input type="time" value={serveTime} onChange={(event) => onServeTime(event.target.value)} onBlur={onSave} />
+        <small className="hint">The cook timeline counts backward from this time. Warm hold is the low fan.</small>
+      </label>
+      {timeline.map((step) => (
+        <p key={`${step.at}:${step.text}`} className="hint">
+          {step.at} · {step.text}
+        </p>
+      ))}
+      {later.map((item) => (
+        <p key={item.name} className="hint">
+          If there is time, prep {item.laterLabel} more {item.name} for later today.
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function RetreatInsights({ retreat }: { retreat: Retreat }) {
+  const { data } = useKitchen();
+  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
+  const warnings = varietyWarnings({
+    meals,
+    items: data.retreatMealItems,
+    lines: data.recipeIngredients,
+    ingredients: data.ingredients,
+  });
+  let total = 0;
+  let priced = 0;
+  const profile = data.groupProfiles.find((item) => item.id === retreat.groupProfileId);
+  const proteinFactor = profile && profile.proteinFactor > 0 ? profile.proteinFactor : 1;
+  for (const meal of meals) {
+    const head = mealHeadcount(retreat, meal);
+    for (const item of data.retreatMealItems.filter((row) => row.retreatMealId === meal.id && row.isCustom !== 'yes' && row.recipeId)) {
+      const people = portionForDish({
+        headcount: head.total,
+        dietaryTag: item.dietaryTag,
+        recipeId: item.recipeId,
+        retreat,
+        swaps: data.recipeSwaps,
+      }).people;
+      for (const line of data.recipeIngredients.filter((row) => row.recipeId === item.recipeId)) {
+        const ingredient = data.ingredients.find((food) => food.id === line.ingredientId);
+        if (!ingredient) continue;
+        const factor = ingredient.foodRole === 'protein' ? proteinFactor : 1;
+        const cost = lineCost({
+          amount: line.amountPerServing * people * factor,
+          unit: line.unit,
+          packUnit: ingredient.packUnit,
+          casePrice: ingredient.casePrice,
+          packSize: ingredient.packSize,
+          yieldPercent: line.yieldPercent,
+        });
+        if (cost !== null) {
+          total += cost;
+          priced += 1;
+        }
+      }
+    }
+  }
+  const perGuest = retreat.guestCount > 0 && priced > 0 ? total / retreat.guestCount : null;
+  if (warnings.length === 0 && perGuest === null) return null;
+  return (
+    <div className="stack">
+      {warnings.map((warning) => (
+        <Notice key={warning} tone="warn">
+          {warning}
+        </Notice>
+      ))}
+      {perGuest !== null ? (
+        <p className="hint">
+          About ${perGuest.toFixed(2)} per guest from {priced} priced {priced === 1 ? 'line' : 'lines'}. A line counts only when its unit matches the pack unit.
+        </p>
       ) : null}
     </div>
   );

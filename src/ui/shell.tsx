@@ -15,6 +15,7 @@ const LINKS = [
   { id: 'templates', path: '/templates', label: 'Templates' },
   { id: 'retreats', path: '/retreats', label: 'Retreats' },
   { id: 'groups', path: '/groups', label: 'Groups' },
+  { id: 'pantry', path: '/pantry', label: 'Pantry' },
   { id: 'settings', path: '/settings', label: 'Settings' },
 ];
 

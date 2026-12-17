@@ -11,6 +11,10 @@ describe('routes', () => {
     expect(parseRoute('#/retreats/ret_1/prep')).toEqual({ name: 'retreat', id: 'ret_1', editing: false, kitchen: false, view: 'prep' });
     expect(parseRoute('#/groups/grp_1')).toEqual({ name: 'group', id: 'grp_1' });
     expect(parseRoute('#/retreats/ret_1/print/guest')).toEqual({ name: 'print', id: 'ret_1', kind: 'guest' });
+    expect(parseRoute('#/retreats/ret_1/calendar')).toEqual({ name: 'retreat', id: 'ret_1', editing: false, kitchen: false, view: 'calendar' });
+    expect(parseRoute('#/retreats/ret_1/weeks')).toEqual({ name: 'weeks', id: 'ret_1' });
+    expect(parseRoute('#/retreats/ret_1/board/rml_1')).toEqual({ name: 'popout', retreatId: 'ret_1', mealId: 'rml_1' });
+    expect(parseRoute('#/pantry')).toEqual({ name: 'pantry' });
     expect(parseRoute('#/retreats/new')).toEqual({ name: 'retreat-new' });
   });
 });

@@ -24,6 +24,7 @@ describe('dietary-only dishes', () => {
       unit: 'each',
       prepNote: '',
       sortOrder: 10,
+      yieldPercent: 100,
     });
     data.retreats.push({ ...blankRetreat(), id: 'ret_1', guestCount: 80, staffCount: 6, gfCount: 4, dfCount: 3, gfDfCount: 2 });
     data.retreatMeals.push({
@@ -52,6 +53,8 @@ describe('dietary-only dishes', () => {
         swappedFromRecipeId: '',
         notes: '',
         dietaryTag: '',
+        isCustom: '',
+        customLabel: '',
       },
       {
         id: 'rmi_gf',
@@ -64,6 +67,8 @@ describe('dietary-only dishes', () => {
         swappedFromRecipeId: '',
         notes: '',
         dietaryTag: 'gf',
+        isCustom: '',
+        customLabel: '',
       },
     );
     const retreat = data.retreats[0];
@@ -98,7 +103,7 @@ describe('amount precision', () => {
   it('opens a recipe line that has no unit', () => {
     const recipe = { ...blankRecipe(), name: 'Spice rub', notes: 'Estimated from the old card' };
     const problem = validateRecipe(recipe, [
-      { id: 'rli', recipeId: recipe.id, ingredientId: '', amountPerServing: 0, unit: '', prepNote: '', sortOrder: 10 },
+      { id: 'rli', recipeId: recipe.id, ingredientId: '', amountPerServing: 0, unit: '', prepNote: '', sortOrder: 10, yieldPercent: 100 },
     ]);
     expect(problem).toBeNull();
     expect(isEstimated(recipe.notes)).toBe(true);
@@ -131,10 +136,9 @@ describe('schema stays append-only', () => {
       'updatedAt',
       'altitudeRole',
     ]);
-    expect(TABLE_HEADERS.Ingredients.slice(9, 15)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation']);
-    expect(TABLE_HEADERS.Ingredients.at(-1)).toBe('foodRole');
+    expect(TABLE_HEADERS.Ingredients.slice(9)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation', 'foodRole']);
     expect(TABLE_HEADERS.MealTemplateItems.at(-1)).toBe('dietaryTag');
-    expect(TABLE_HEADERS.RetreatMealItems.at(-1)).toBe('dietaryTag');
+    expect(TABLE_HEADERS.RetreatMealItems.slice(-3)).toEqual(['dietaryTag', 'isCustom', 'customLabel']);
     expect(TABLE_HEADERS.MealTemplates.slice(-5)).toEqual(['drinks', 'dressings', 'pansAndUtensils', 'chaferCount', 'prepTimeline']);
   });
 });

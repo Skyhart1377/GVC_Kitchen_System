@@ -53,6 +53,7 @@ describe('scaled amounts', () => {
     unit: 'tbsp',
     prepNote: '',
     sortOrder: 10,
+    yieldPercent: 100,
   };
 
   it('multiplies the per-serving amount by the people to feed', () => {
@@ -181,6 +182,7 @@ describe('delete guards', () => {
           unit: 'tsp',
           prepNote: '',
           sortOrder: 10,
+          yieldPercent: 100,
         },
       ],
       mealTemplates: [],
@@ -192,7 +194,10 @@ describe('delete guards', () => {
       snapshotRecipes: [],
       snapshotRecipeIngredients: [],
       snapshotSwaps: [],
+      recipeNotes: [],
       groupProfiles: [],
+      mealTasks: [],
+      pantry: [],
       missingTables: [],
     });
     expect(names).toEqual(['Rolls']);
@@ -236,13 +241,18 @@ describe('delete guards', () => {
           swappedFromRecipeId: '',
           notes: '',
           dietaryTag: '',
+          isCustom: '',
+          customLabel: '',
         },
       ],
       recipeSwaps: [],
       snapshotRecipes: [],
       snapshotRecipeIngredients: [],
       snapshotSwaps: [],
+      recipeNotes: [],
       groupProfiles: [],
+      mealTasks: [],
+      pantry: [],
       missingTables: [],
     });
     expect(usage.templates).toEqual(['Burger Bar']);

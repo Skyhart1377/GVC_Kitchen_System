@@ -19,6 +19,7 @@ function placeholderFor(route: Route): string {
   if (section === 'templates') return 'Search templates';
   if (section === 'retreats') return 'Search retreats';
   if (section === 'groups') return 'Search group profiles';
+  if (section === 'pantry') return 'Search pantry';
   if (section === 'settings') return 'Search settings';
   if (section === 'home') return 'Search retreats on this page';
   return 'Search this page';

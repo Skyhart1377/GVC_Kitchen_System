@@ -43,6 +43,9 @@ export function blankRecipe(): Recipe {
     ovenFan: '',
     cookMinutes: 0,
     ovenType: '',
+    leadHours: 0,
+    leadNote: '',
+    isPlanB: false,
   };
 }
 
@@ -84,6 +87,7 @@ export function blankRetreat(): Retreat {
     updatedAt: '',
     archivedAt: '',
     gfDfCount: 0,
+    groupProfileId: '',
     eventType: '',
     allDayDrinks: '',
     volunteerCount: 0,
@@ -93,7 +97,6 @@ export function blankRetreat(): Retreat {
     fullTimerKidsCount: 0,
     adultCount: 0,
     youthCount: 0,
-    groupProfileId: '',
     breakfastTime: '',
     lunchTime: '',
     dinnerTime: '',
@@ -159,9 +162,13 @@ export function normalizeKitchen(data: Partial<KitchenData> | null | undefined):
     ...emptyKitchen(),
     ...source,
     ingredients: (source.ingredients ?? []).map((item) => ({ ...blankIngredient(), ...item })),
+    recipes: (source.recipes ?? []).map((item) => ({ ...blankRecipe(), ...item })),
     retreats: (source.retreats ?? []).map((item) => ({ ...blankRetreat(), ...item })),
     retreatMeals: (source.retreatMeals ?? []).map((item) => ({ ...blankMeal(), ...item })),
     groupProfiles: (source.groupProfiles ?? []).map((item) => ({ ...blankGroup(), ...item })),
+    recipeNotes: source.recipeNotes ?? [],
+    mealTasks: source.mealTasks ?? [],
+    pantry: source.pantry ?? [],
     missingTables: source.missingTables ?? [],
   };
 }

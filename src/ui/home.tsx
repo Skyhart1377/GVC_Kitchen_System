@@ -6,9 +6,10 @@ import { formatDateRange } from '../domain/dates';
 import { homeBoard, menuLabel, retreatTiming } from '../domain/home';
 import { retreatHeadcount } from '../domain/scaling';
 import { todayISO } from '../domain/dates';
+import { prepReminders } from '../domain/phase1';
 import { usePageQuery } from './search';
 import { SmallTile, TileGrid } from './tiles';
-import { Empty, Page, PageHead } from './widgets';
+import { Empty, Notice, Page, PageHead } from './widgets';
 
 export function HomeScreen() {
   const { data, canEdit, loading } = useKitchen();
@@ -16,6 +17,13 @@ export function HomeScreen() {
   const query = usePageQuery().trim().toLowerCase();
   const visible = query ? data.retreats.filter((retreat) => retreat.name.toLowerCase().includes(query)) : data.retreats;
   const board = homeBoard(visible, today);
+  const reminders = prepReminders({
+    today,
+    retreats: data.retreats,
+    meals: data.retreatMeals,
+    items: data.retreatMealItems,
+    recipes: data.recipes,
+  });
 
   return (
     <Page>
@@ -36,6 +44,11 @@ export function HomeScreen() {
       </PageHead>
 
       {loading && data.retreats.length === 0 ? <p className="lede">Opening the kitchen book…</p> : null}
+      {reminders.map((reminder) => (
+        <Notice key={reminder.text} tone="warn">
+          {reminder.text}
+        </Notice>
+      ))}
 
       {!loading && board.featured.length === 0 && board.later.length === 0 ? (
         <Empty>
