@@ -54,8 +54,11 @@ export function Shell({
       {navOpen ? <button type="button" className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} /> : null}
       <aside className={navOpen ? 'sidebar open' : 'sidebar'}>
         <a className="brand" href={href('/')}>
-          <span className="brand-kicker">Grand View Camp</span>
-          <span className="brand-name">Kitchen</span>
+          <img className="brand-logo" src="./icon-192.png" alt="" />
+          <span className="brand-copy">
+            <span className="brand-camp">Grand View Camp</span>
+            <span className="brand-name">Kitchen</span>
+          </span>
         </a>
         <nav className="nav" aria-label="Sections">
           {LINKS.map((link) => (
@@ -81,7 +84,13 @@ export function Shell({
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <button type="button" className="nav-toggle" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-label={navOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((open) => !open)}
+          >
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M3 5h12M3 9h12M3 13h12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
@@ -102,7 +111,17 @@ export function Shell({
         <div className="banners">
           {kitchen.practice ? (
             <p className="notice">
-              Practice notebook on this browser. Nothing is written to Google. Connect a spreadsheet in Settings when you are ready.
+              Practice notebook on this browser. Nothing is written to Google. Connect a spreadsheet in Settings when you are ready.{' '}
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => {
+                  if (kitchen.data.retreats.length > 0 && !window.confirm('Replace the practice notebook with the sample retreat?')) return;
+                  void kitchen.loadSamplePractice();
+                }}
+              >
+                Load sample retreat
+              </button>
             </p>
           ) : null}
           {kitchen.offline ? (

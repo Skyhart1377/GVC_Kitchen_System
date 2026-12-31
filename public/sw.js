@@ -2,7 +2,7 @@
  * Caches the app pages on this computer so a Wi-Fi blip does not leave a blank screen.
  * Calls to Google are left alone. The spreadsheet has its own saved copy in the app.
  */
-const CACHE = 'gvc-shell-v1';
+const CACHE = 'gvc-shell-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

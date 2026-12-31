@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { daysWithMeals } from './calendar';
+import { blankRetreat } from './drafts';
+import { nextRetreatMeal, retreatDayProgress } from './home';
+import type { RetreatMeal } from './models';
+import { samplePinesDates } from '../data/samplePractice';
+
+function meal(partial: Partial<RetreatMeal> & Pick<RetreatMeal, 'id' | 'date' | 'mealSlot'>): RetreatMeal {
+  return {
+    retreatId: 'ret_sample_pines',
+    templateId: '',
+    name: '',
+    guestOverride: '',
+    staffOverride: '',
+    notes: '',
+    sortOrder: 0,
+    serveTime: '',
+    drinks: '',
+    ...partial,
+  };
+}
+
+describe('home day and next meal', () => {
+  const retreat = {
+    ...blankRetreat(),
+    id: 'ret_sample_pines',
+    name: 'Sample Pines Retreat',
+    startDate: '2026-12-25',
+    endDate: '2026-12-28',
+    breakfastTime: '',
+    lunchTime: '',
+    dinnerTime: '',
+    snackTime: '',
+  };
+
+  it('counts Day X of Y from the start date through the end date', () => {
+    expect(retreatDayProgress(retreat, '2026-12-25')).toEqual({ day: 1, of: 4 });
+    expect(retreatDayProgress(retreat, '2026-12-27')).toEqual({ day: 3, of: 4 });
+    expect(retreatDayProgress(retreat, '2026-12-28')).toEqual({ day: 4, of: 4 });
+    expect(retreatDayProgress(retreat, '2026-12-24')).toBeNull();
+    expect(retreatDayProgress(retreat, '2026-12-29')).toBeNull();
+  });
+
+  it('picks the next meal by date and serve time', () => {
+    const meals = [
+      meal({ id: 'fri', date: '2026-12-25', mealSlot: 'dinner', name: 'Chili supper' }),
+      meal({ id: 'sun-b', date: '2026-12-27', mealSlot: 'breakfast', name: 'Sunday breakfast' }),
+      meal({ id: 'sun-l', date: '2026-12-27', mealSlot: 'lunch', name: 'Sunday lunch' }),
+      meal({ id: 'mon', date: '2026-12-28', mealSlot: 'breakfast', name: 'Monday breakfast' }),
+    ];
+    expect(nextRetreatMeal(retreat, meals, '2026-12-25', 10 * 60)?.id).toBe('fri');
+    expect(nextRetreatMeal(retreat, meals, '2026-12-25', 19 * 60)?.id).toBe('sun-b');
+    expect(nextRetreatMeal(retreat, meals, '2026-12-26', 9 * 60)?.id).toBe('sun-b');
+    expect(nextRetreatMeal(retreat, meals, '2026-12-27', 9 * 60)?.id).toBe('sun-l');
+    expect(nextRetreatMeal(retreat, meals, '2026-12-28', 10 * 60)).toBeNull();
+  });
+});
+
+describe('hide empty calendar days', () => {
+  it('keeps only days that have a meal, so Saturday drops out', () => {
+    const dates = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'];
+    const meals = [
+      { date: '2026-12-25' },
+      { date: '2026-12-27' },
+      { date: '2026-12-28' },
+    ];
+    expect(daysWithMeals(dates, meals)).toEqual(['2026-12-25', '2026-12-27', '2026-12-28']);
+  });
+});
+
+describe('sample pines dates', () => {
+  it('lands on Friday through Monday and can include a midweek today', () => {
+    const thursday = samplePinesDates('2026-12-31');
+    expect(thursday.friday).toBe('2027-01-01');
+    expect(thursday.saturday).toBe('2027-01-02');
+    expect(thursday.sunday).toBe('2027-01-03');
+    expect(thursday.monday).toBe('2027-01-04');
+    expect(thursday.startDate).toBe('2026-12-31');
+    expect(thursday.endDate).toBe('2027-01-04');
+
+    const sunday = samplePinesDates('2027-01-03');
+    expect(sunday.startDate).toBe('2027-01-01');
+    expect(sunday.endDate).toBe('2027-01-04');
+  });
+});

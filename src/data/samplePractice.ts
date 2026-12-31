@@ -1,0 +1,295 @@
+/**
+ * Sample content for the practice notebook only.
+ * It never writes to Google. Dates follow today so Home can show
+ * Sample Pines Retreat as underway while Scott reviews the new look.
+ */
+
+import { blankIngredient, blankRecipe, blankRetreat } from '../domain/drafts';
+import { daysBetween, parseISODate, seasonForMonth, shiftISODate, todayISO } from '../domain/dates';
+import type { Ingredient, Recipe, RecipeIngredient, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
+import type { KitchenRepository } from './repository';
+
+export const SAMPLE_PINES_ID = 'ret_sample_pines';
+export const SAMPLE_LATER_ID = 'ret_sample_later';
+
+export interface SampleWeekend {
+  startDate: string;
+  endDate: string;
+  friday: string;
+  saturday: string;
+  sunday: string;
+  monday: string;
+}
+
+function weekday(iso: string): number {
+  const parsed = parseISODate(iso);
+  if (!parsed) return 0;
+  return new Date(parsed.year, parsed.month - 1, parsed.day).getDay();
+}
+
+/**
+ * Friday–Monday around today.
+ * When today is already Friday through Monday, that weekend is used.
+ * When today is Tuesday through Thursday, the retreat starts today and
+ * still ends on Monday, so Home shows it as underway. Saturday has no meals.
+ */
+export function samplePinesDates(today = todayISO()): SampleWeekend {
+  const day = weekday(today);
+  let friday: string;
+  if (day === 5) friday = today;
+  else if (day === 6) friday = shiftISODate(today, -1);
+  else if (day === 0) friday = shiftISODate(today, -2);
+  else if (day === 1) friday = shiftISODate(today, -3);
+  else friday = shiftISODate(today, 5 - day);
+  const saturday = shiftISODate(friday, 1);
+  const sunday = shiftISODate(friday, 2);
+  const monday = shiftISODate(friday, 3);
+  const startDate = today < friday ? today : friday;
+  const endDate = today > monday ? today : monday;
+  return { startDate, endDate, friday, saturday, sunday, monday };
+}
+
+function ingredient(id: string, name: string, unit: string, category: string): Ingredient {
+  return { ...blankIngredient(), id, name, defaultUnit: unit, category };
+}
+
+function recipe(partial: Partial<Recipe> & Pick<Recipe, 'id' | 'name'>): Recipe {
+  return { ...blankRecipe(), servings: 1, ...partial };
+}
+
+function line(id: string, recipeId: string, ingredientId: string, amount: number, unit: string, sortOrder: number): RecipeIngredient {
+  return { id, recipeId, ingredientId, amountPerServing: amount, unit, prepNote: '', sortOrder, yieldPercent: 100 };
+}
+
+function meal(id: string, retreatId: string, date: string, mealSlot: string, name: string, sortOrder: number): RetreatMeal {
+  return {
+    id,
+    retreatId,
+    date,
+    mealSlot,
+    templateId: '',
+    name,
+    guestOverride: '',
+    staffOverride: '',
+    notes: '',
+    sortOrder,
+    serveTime: '',
+    drinks: '',
+  };
+}
+
+function item(
+  id: string,
+  retreatMealId: string,
+  recipeId: string,
+  role: string,
+  sortOrder: number,
+  extra: Partial<RetreatMealItem> = {},
+): RetreatMealItem {
+  return {
+    id,
+    retreatMealId,
+    recipeId,
+    role,
+    sortOrder,
+    sourceTemplateId: '',
+    sourceTemplateItemId: '',
+    swappedFromRecipeId: '',
+    notes: '',
+    dietaryTag: '',
+    isCustom: '',
+    customLabel: '',
+    ...extra,
+  };
+}
+
+async function clearPracticeBook(repo: KitchenRepository): Promise<void> {
+  const data = await repo.load();
+  for (const retreat of data.retreats) await repo.deleteRetreat(retreat.id);
+  for (const template of data.mealTemplates) await repo.deleteTemplate(template.id);
+  for (const recipeRow of data.recipes) await repo.deleteRecipe(recipeRow.id);
+  for (const ingredientRow of data.ingredients) await repo.deleteIngredient(ingredientRow.id);
+  for (const profile of data.groupProfiles) await repo.deleteGroupProfile(profile.id);
+  for (const pantry of data.pantry) await repo.deletePantryItem(pantry.id);
+}
+
+/** Writes the sample book into the open practice repository. */
+export async function writeSamplePractice(repo: KitchenRepository, today = todayISO()): Promise<void> {
+  await repo.ensureSchema();
+  await clearPracticeBook(repo);
+
+  const dates = samplePinesDates(today);
+  const seasonYear = parseISODate(dates.friday);
+  const season = seasonYear ? seasonForMonth(seasonYear.month) : 'Winter';
+  const year = seasonYear ? String(seasonYear.year) : '';
+
+  const ingredients = [
+    ingredient('ing_sample_beef', 'Ground beef', 'lb', 'Meat'),
+    ingredient('ing_sample_beans', 'Kidney beans', 'lb', 'Dry goods'),
+    ingredient('ing_sample_onion', 'Onion', 'lb', 'Produce'),
+    ingredient('ing_sample_eggs', 'Eggs', 'each', 'Dairy'),
+    ingredient('ing_sample_oats', 'Rolled oats', 'lb', 'Dry goods'),
+    ingredient('ing_sample_potato', 'Potato', 'lb', 'Produce'),
+    ingredient('ing_sample_roast', 'Beef roast', 'lb', 'Meat'),
+    ingredient('ing_sample_bun', 'Burger bun', 'each', 'Bakery'),
+    ingredient('ing_sample_gfbun', 'Gluten-free bun', 'each', 'Bakery'),
+    ingredient('ing_sample_lettuce', 'Lettuce', 'lb', 'Produce'),
+    ingredient('ing_sample_flour', 'Flour', 'lb', 'Dry goods'),
+  ];
+  for (const row of ingredients) await repo.saveIngredient(row);
+
+  const chili = recipe({
+    id: 'rec_sample_chili',
+    name: 'Camp chili',
+    category: 'Main',
+    cookMinutes: 45,
+    ovenType: 'griddle/stovetop',
+    instructions: 'Brown the beef, add onion and beans, and simmer.',
+  });
+  const eggs = recipe({
+    id: 'rec_sample_eggs',
+    name: 'Scrambled eggs',
+    category: 'Breakfast',
+    cookMinutes: 15,
+    ovenType: 'griddle/stovetop',
+  });
+  const oats = recipe({
+    id: 'rec_sample_oats',
+    name: 'Oatmeal',
+    category: 'Breakfast',
+    cookMinutes: 20,
+    ovenType: 'griddle/stovetop',
+  });
+  const salad = recipe({
+    id: 'rec_sample_salad',
+    name: 'Green salad',
+    category: 'Salad',
+    cookMinutes: 0,
+    ovenType: 'none',
+  });
+  const potatoes = recipe({
+    id: 'rec_sample_potatoes',
+    name: 'Roasted potatoes',
+    category: 'Side',
+    cookMinutes: 40,
+    ovenTemp: 400,
+    ovenType: 'Blodgett',
+    panType: 'full-sheet',
+    pansPerBatch: 2,
+  });
+  const roast = recipe({
+    id: 'rec_sample_roast',
+    name: 'Beef roast',
+    category: 'Main',
+    cookMinutes: 90,
+    ovenTemp: 325,
+    ovenType: 'Blodgett',
+    leadHours: Math.max(48, (daysBetween(today, dates.monday) + 1) * 24),
+    leadNote: 'Thaw',
+    instructions: 'Thaw in the fridge, then roast.',
+  });
+  const buns = recipe({
+    id: 'rec_sample_buns',
+    name: 'Burger bun',
+    category: 'Bread',
+    ovenType: 'none',
+  });
+  const gfBuns = recipe({
+    id: 'rec_sample_gfbuns',
+    name: 'Gluten-free bun',
+    category: 'Bread',
+    dietaryTags: 'gf',
+    ovenType: 'none',
+  });
+  const pancakes = recipe({
+    id: 'rec_sample_pancakes',
+    name: 'Pancakes',
+    category: 'Breakfast',
+    cookMinutes: 25,
+    ovenType: 'griddle/stovetop',
+  });
+
+  await repo.saveRecipe(chili, [
+    line('rli_sample_chili_beef', chili.id, 'ing_sample_beef', 0.25, 'lb', 10),
+    line('rli_sample_chili_beans', chili.id, 'ing_sample_beans', 0.1, 'lb', 20),
+    line('rli_sample_chili_onion', chili.id, 'ing_sample_onion', 0.05, 'lb', 30),
+  ]);
+  await repo.saveRecipe(eggs, [line('rli_sample_eggs', eggs.id, 'ing_sample_eggs', 2, 'each', 10)]);
+  await repo.saveRecipe(oats, [line('rli_sample_oats', oats.id, 'ing_sample_oats', 0.1, 'lb', 10)]);
+  await repo.saveRecipe(salad, [line('rli_sample_salad', salad.id, 'ing_sample_lettuce', 0.15, 'lb', 10)]);
+  await repo.saveRecipe(potatoes, [line('rli_sample_potato', potatoes.id, 'ing_sample_potato', 0.4, 'lb', 10)]);
+  await repo.saveRecipe(roast, [line('rli_sample_roast', roast.id, 'ing_sample_roast', 0.35, 'lb', 10)]);
+  await repo.saveRecipe(buns, [line('rli_sample_bun', buns.id, 'ing_sample_bun', 1, 'each', 10)], [
+    { id: 'swp_sample_gf', recipeId: buns.id, dietaryTag: 'gf', swapRecipeId: gfBuns.id },
+  ]);
+  await repo.saveRecipe(gfBuns, [line('rli_sample_gfbun', gfBuns.id, 'ing_sample_gfbun', 1, 'each', 10)]);
+  await repo.saveRecipe(pancakes, [line('rli_sample_flour', pancakes.id, 'ing_sample_flour', 0.12, 'lb', 10)]);
+
+  const pines: Retreat = {
+    ...blankRetreat(),
+    id: SAMPLE_PINES_ID,
+    name: 'Sample Pines Retreat',
+    startDate: dates.startDate,
+    endDate: dates.endDate,
+    season,
+    year,
+    guestCount: 40,
+    staffCount: 6,
+    adultCount: 28,
+    youthCount: 12,
+    // Form fields keep "both" separate. Display math adds that guest to GF and DF,
+    // so these values show as 3 gluten-free, 2 dairy-free, 1 both, 1 nut-free.
+    gfCount: 2,
+    dfCount: 1,
+    gfDfCount: 1,
+    nutFreeCount: 1,
+    fullTimeStaffCount: 6,
+    eventType: 'Retreat',
+    notes: 'Sample content for reviewing the kitchen look. Not a live retreat.',
+  };
+  await repo.saveRetreat(pines);
+
+  const laterStart = shiftISODate(dates.monday, 18);
+  const later: Retreat = {
+    ...blankRetreat(),
+    id: SAMPLE_LATER_ID,
+    name: 'Sample Ridge Weekend',
+    startDate: laterStart,
+    endDate: shiftISODate(laterStart, 2),
+    season,
+    year,
+    guestCount: 24,
+    staffCount: 4,
+    adultCount: 24,
+    eventType: 'Retreat',
+  };
+  await repo.saveRetreat(later);
+
+  const fridayDinner = meal('rml_sample_fri_dinner', pines.id, dates.friday, 'dinner', 'Chili supper', 30);
+  const sundayBreakfast = meal('rml_sample_sun_breakfast', pines.id, dates.sunday, 'breakfast', 'Sunday breakfast', 10);
+  const sundayLunch = meal('rml_sample_sun_lunch', pines.id, dates.sunday, 'lunch', 'Sunday lunch', 20);
+  const sundayDinner = meal('rml_sample_sun_dinner', pines.id, dates.sunday, 'dinner', 'Sunday supper', 30);
+  const mondayBreakfast = meal('rml_sample_mon_breakfast', pines.id, dates.monday, 'breakfast', 'Monday breakfast', 10);
+
+  await repo.saveMeal(fridayDinner, [
+    item('rmi_sample_fri_chili', fridayDinner.id, chili.id, 'main', 10),
+    item('rmi_sample_fri_salad', fridayDinner.id, salad.id, 'salad', 20),
+  ]);
+  await repo.saveMeal(sundayBreakfast, [
+    item('rmi_sample_sun_eggs', sundayBreakfast.id, eggs.id, 'main', 10),
+    item('rmi_sample_sun_oats', sundayBreakfast.id, oats.id, 'side', 20),
+  ]);
+  await repo.saveMeal(sundayLunch, [
+    item('rmi_sample_sun_chili', sundayLunch.id, chili.id, 'main', 10),
+    item('rmi_sample_sun_salad', sundayLunch.id, salad.id, 'salad', 20),
+  ]);
+  await repo.saveMeal(sundayDinner, [
+    item('rmi_sample_sun_roast', sundayDinner.id, roast.id, 'main', 10),
+    item('rmi_sample_sun_potato', sundayDinner.id, potatoes.id, 'side', 20),
+    item('rmi_sample_sun_bun', sundayDinner.id, gfBuns.id, 'bread', 30, { swappedFromRecipeId: buns.id }),
+  ]);
+  await repo.saveMeal(mondayBreakfast, [
+    item('rmi_sample_mon_pancakes', mondayBreakfast.id, pancakes.id, 'main', 10),
+    item('rmi_sample_mon_eggs', mondayBreakfast.id, eggs.id, 'side', 20),
+  ]);
+}
