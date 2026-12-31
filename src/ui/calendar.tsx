@@ -5,11 +5,13 @@
 
 import { useMemo, useState } from 'react';
 import { MEAL_SLOTS, mealSlotLabel, type MealSlot } from '../domain/catalog';
+import { countStack, daysWithMeals } from '../domain/calendar';
 import { eachDate, formatDate } from '../domain/dates';
 import { viewRecipe } from '../domain/archive';
 import { itemsForMeal } from '../domain/menu';
-import type { KitchenData, Retreat } from '../domain/models';
+import type { KitchenData, Retreat, RetreatMeal } from '../domain/models';
 import { weekContaining } from '../domain/phase1';
+import { dietaryChips } from '../domain/scaling';
 import { href } from './router';
 import { useKitchen } from './kitchen';
 import { Drawer } from './drawer';
@@ -59,10 +61,11 @@ export function CalendarScreen({ id }: { id: string }) {
   const shown = mode === 'month' ? weeks : weeks.slice(Math.min(index, Math.max(weeks.length - 1, 0)), Math.min(index, Math.max(weeks.length - 1, 0)) + 1);
   const slots: MealSlot[] = meals.some((meal) => meal.mealSlot === 'snack') ? [...MEAL_SLOTS] : ['breakfast', 'lunch', 'dinner'];
   const selected = meals.find((meal) => meal.id === openMeal);
+  const chips = dietaryChips(retreat);
 
   return (
     <Page>
-      <PageHead title={`${retreat.name} calendar`} lede="Days run across. Breakfast, lunch, and dinner run down. Click a meal for the details.">
+      <PageHead title={`${retreat.name} calendar`} lede="Only days with meals are shown. Breakfast, lunch, and dinner run down. Click a meal for the details.">
         <a className="btn quiet" href={href(`/retreats/${retreat.id}`)}>
           Retreat
         </a>
@@ -93,17 +96,31 @@ export function CalendarScreen({ id }: { id: string }) {
           <p>Set the retreat dates to see the calendar.</p>
         </Empty>
       ) : (
-        shown.map((week) => (
-          <WeekGrid
-            key={week.start}
-            days={eachDate(week.start, week.end)}
-            slots={slots}
-            meals={meals}
-            labels={(mealId) => dishLabels(data, retreat, mealId)}
-            onOpen={setOpenMeal}
-          />
-        ))
+        shown.map((week) => {
+          const days = daysWithMeals(eachDate(week.start, week.end), meals);
+          if (days.length === 0) return null;
+          return (
+            <WeekGrid
+              key={week.start}
+              days={days}
+              slots={slots}
+              meals={meals}
+              retreat={retreat}
+              labels={(mealId) => dishLabels(data, retreat, mealId)}
+              onOpen={setOpenMeal}
+            />
+          );
+        })
       )}
+      {chips.length > 0 ? (
+        <p className="chips">
+          {chips.map((chip) => (
+            <span key={chip.label} className="chip">
+              {chip.count} {chip.label}
+            </span>
+          ))}
+        </p>
+      ) : null}
       {selected ? (
         <Drawer title={selected.name || mealSlotLabel(selected.mealSlot)} onClose={() => setOpenMeal(null)}>
           <p>
@@ -142,27 +159,31 @@ export function WeekGrid({
   meals,
   labels,
   onOpen,
+  retreat,
 }: {
   days: string[];
   slots: readonly string[];
-  meals: { id: string; date: string; mealSlot: string; name: string }[];
+  meals: { id: string; date: string; mealSlot: string; name: string; guestOverride?: string; staffOverride?: string }[];
   labels: (mealId: string) => string[];
   onOpen?: (mealId: string) => void;
+  retreat?: Retreat;
 }) {
+  const columns = { gridTemplateColumns: `6.2rem repeat(${Math.max(days.length, 1)}, minmax(0, 1fr))` };
   return (
     <div className="week-cal">
-      <div className="week-cal-head">
+      <div className="week-cal-head" style={columns}>
         <span />
         {days.map((day) => (
           <strong key={day}>{formatDate(day).replace(/,?\s*\d{4}$/, '')}</strong>
         ))}
       </div>
       {slots.map((slot) => (
-        <div key={slot} className="week-cal-row">
+        <div key={slot} className="week-cal-row" style={columns}>
           <strong>{mealSlotLabel(slot)}</strong>
           {days.map((day) => {
             const meal = meals.find((item) => item.date === day && item.mealSlot === slot);
             const names = meal ? labels(meal.id) : [];
+            const stack = retreat && meal ? countStack(retreat, meal as RetreatMeal) : null;
             return (
               <div key={day} className="week-cal-cell">
                 {meal && onOpen ? (
@@ -172,6 +193,14 @@ export function WeekGrid({
                 ) : (
                   <span>{names.join(', ')}</span>
                 )}
+                {stack ? (
+                  <dl className="count-stack">
+                    <div><dt>Adult</dt><dd>{stack.adult}</dd></div>
+                    <div><dt>Youth</dt><dd>{stack.youth}</dd></div>
+                    <div><dt>Staff</dt><dd>{stack.staff}</dd></div>
+                    <div className="total"><dt>Total</dt><dd>{stack.total}</dd></div>
+                  </dl>
+                ) : null}
               </div>
             );
           })}

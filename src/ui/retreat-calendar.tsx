@@ -1,10 +1,10 @@
 /**
- * One retreat, only the days it runs. Counts sit beside the dishes the way
- * the spring planning sheet does: Adult, Youth, Staff, Total, then drinks.
+ * One retreat, only the days that have meals. Counts sit beside the dishes
+ * the way the spring planning sheet does: Adult, Youth, Staff, Total, then drinks.
  */
 
 import { mealSlotLabel } from '../domain/catalog';
-import { allDayDrinksLabel, countStack, dailyMealTotals, drinksForMeal, retreatDays, serveTime } from '../domain/calendar';
+import { allDayDrinksLabel, countStack, dailyMealTotals, daysWithMeals, drinksForMeal, retreatDays, serveTime } from '../domain/calendar';
 import { monthDay, spanTooLong, todayISO, weekdayShort } from '../domain/dates';
 import { mealsOnDate } from '../domain/menu';
 import type { Retreat, RetreatMeal } from '../domain/models';
@@ -13,8 +13,8 @@ import { dietTone } from './tiles';
 
 export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: string }) {
   const { data } = useKitchen();
-  const dates = retreatDays(retreat);
   const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
+  const dates = daysWithMeals(retreatDays(retreat), meals);
   const today = todayISO();
   const needle = query.trim().toLowerCase();
   const totals = dailyMealTotals(retreat, meals, dates);
@@ -30,7 +30,8 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
   return (
     <div className="calendar-layout">
       <div className="cal-scroll">
-        {dates.length === 0 ? <p className="hint">Add a start and end date to see the days.</p> : null}
+        {retreatDays(retreat).length === 0 ? <p className="hint">Add a start and end date to see the days.</p> : null}
+        {retreatDays(retreat).length > 0 && dates.length === 0 ? <p className="hint">No meals are planned yet. Days with no meals stay hidden.</p> : null}
         {dates.length > 0 ? (
           <div className="cal-grid" style={{ gridTemplateColumns: `7.4rem repeat(${dates.length}, minmax(9.2rem, 1fr))` }}>
             <div className="cal-corner" />
