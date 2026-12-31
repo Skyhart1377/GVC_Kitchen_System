@@ -237,10 +237,13 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     staffCount: 6,
     adultCount: 28,
     youthCount: 12,
-    gfCount: 3,
-    dfCount: 2,
+    // Form fields keep "both" separate. Display math adds that guest to GF and DF,
+    // so these values show as 3 gluten-free, 2 dairy-free, 1 both, 1 nut-free.
+    gfCount: 2,
+    dfCount: 1,
     gfDfCount: 1,
     nutFreeCount: 1,
+    fullTimeStaffCount: 6,
     eventType: 'Retreat',
     notes: 'Sample content for reviewing the kitchen look. Not a live retreat.',
   };
