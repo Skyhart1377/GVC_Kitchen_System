@@ -109,7 +109,17 @@ export function Shell({
         <div className="banners">
           {kitchen.practice ? (
             <p className="notice">
-              Practice notebook on this browser. Nothing is written to Google. Connect a spreadsheet in Settings when you are ready.
+              Practice notebook on this browser. Nothing is written to Google. Connect a spreadsheet in Settings when you are ready.{' '}
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => {
+                  if (kitchen.data.retreats.length > 0 && !window.confirm('Replace the practice notebook with the sample retreat?')) return;
+                  void kitchen.loadSamplePractice();
+                }}
+              >
+                Load sample retreat
+              </button>
             </p>
           ) : null}
           {kitchen.offline ? (

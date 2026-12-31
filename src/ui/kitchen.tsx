@@ -11,6 +11,7 @@ import type { Connection } from '../config';
 import { readCache, writeCache } from '../data/cache';
 import { createPracticeStore } from '../data/memoryStore';
 import { KitchenRepository, type SchemaReport } from '../data/repository';
+import { writeSamplePractice } from '../data/samplePractice';
 import { createSheetsStore, SheetsError } from '../data/sheetsStore';
 import { planArchive } from '../domain/archive';
 import { normalizeKitchen } from '../domain/drafts';
@@ -61,6 +62,7 @@ export interface KitchenApi {
   deleteGroupProfile: (id: string) => Promise<void>;
   saveMeal: (meal: RetreatMeal, items: RetreatMealItem[]) => Promise<void>;
   deleteMeal: (id: string) => Promise<void>;
+  loadSamplePractice: () => Promise<void>;
 }
 
 const KitchenContext = createContext<KitchenApi | null>(null);
@@ -218,6 +220,13 @@ export function KitchenProvider({
     deleteGroupProfile: (id) => mutate(() => repo.deleteGroupProfile(id)),
     saveMeal: (meal, items) => mutate(() => repo.saveMeal(meal, items)),
     deleteMeal: (id) => mutate(() => repo.deleteMeal(id)),
+    loadSamplePractice: () =>
+      mutate(async () => {
+        if (connection.mode !== 'practice') {
+          throw new Error('Sample content can only be loaded in the practice notebook.');
+        }
+        await writeSamplePractice(repo);
+      }),
   };
 
   return <KitchenContext.Provider value={api}>{children}</KitchenContext.Provider>;

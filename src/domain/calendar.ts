@@ -27,6 +27,12 @@ export function retreatDays(retreat: Pick<Retreat, 'startDate' | 'endDate'>, max
   return eachDate(retreat.startDate, retreat.endDate, maxDays);
 }
 
+/** Days in this list that actually have a meal. Empty days stay hidden on the calendars. */
+export function daysWithMeals(dates: readonly string[], meals: readonly Pick<RetreatMeal, 'date'>[]): string[] {
+  const have = new Set(meals.map((meal) => meal.date).filter(Boolean));
+  return dates.filter((date) => have.has(date));
+}
+
 export function serveTime(retreat: Retreat, slot: string, meal?: Pick<RetreatMeal, 'serveTime'> | null): string {
   const override = meal?.serveTime?.trim() ?? '';
   if (override) return override;

@@ -273,6 +273,54 @@ a.card:hover { border-color: var(--accent); }
   gap: 0.8rem;
 }
 
+.today-banner {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.today-banner a { color: inherit; }
+.today-kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.today-banner h2 { font-size: 1.8rem; }
+.today-day, .today-feed { font-size: 1.15rem; font-weight: 650; }
+.today-diets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+.today-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: center;
+  margin-top: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--accent-ink) 25%, transparent);
+}
+.today-meal-name { font-size: 1.25rem; font-weight: 650; }
+.today-banner .btn {
+  background: var(--accent-ink);
+  color: var(--accent);
+  border-color: transparent;
+  font-weight: 650;
+}
+.earlier-retreats { display: grid; gap: 0.5rem; }
+.earlier-retreats summary {
+  cursor: pointer;
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
 .feature-card h2 { font-size: 1.7rem; }
 
 .stat { display: grid; gap: 0.1rem; font-size: 1.25rem; }
