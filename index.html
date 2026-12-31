@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#121714" />
+    <meta name="theme-color" content="#181512" />
     <meta name="description" content="Grand View Camp kitchen menu planner." />
     <title>Grand View Camp Kitchen</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <script>
       try {
@@ -15,7 +16,7 @@
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.setAttribute('data-theme', theme);
           var color = document.querySelector('meta[name="theme-color"]');
-          if (color) color.setAttribute('content', theme === 'light' ? '#f6f7f4' : '#121714');
+          if (color) color.setAttribute('content', theme === 'light' ? '#f8f4ee' : '#181512');
         }
       } catch (error) {
         /* The default dark theme still applies if storage is blocked. */

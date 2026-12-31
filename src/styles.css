@@ -1,9 +1,13 @@
 /*
  * Grand View Camp kitchen UI.
- * Dark forest is the default. Light is a warm off-white for a bright pass.
- * Terracotta is the only action color. Slate is links and selection.
+ * Dark warm earth is the default. Light is the same earth palette, brighter.
+ * Forest green is the only action color. Slate is links and selection.
  * Golden marks today and anything that needs a look. Sage marks ready.
  * True red is allergies only, so a safety note never looks like a button.
+ *
+ * Button text uses --accent-ink on --accent. Dark mode puts near-black
+ * #181512 on #7fae86 (about 7.2:1). Light mode puts #fffdf9 on #2f6b3f
+ * (about 6.3:1). Both meet WCAG AA for normal text.
  *
  * Decorative dividers use the calm border tokens. Input edges use --control,
  * which is darker in light mode and lighter in dark mode, so the box itself
@@ -11,57 +15,57 @@
  */
 
 :root[data-theme='dark'] {
-  --bg: #121714;
-  --panel: #19201c;
-  --tile: #202924;
-  --bg-raised: #202924;
-  --bg-sunken: #19201c;
-  --line: #2c3731;
-  --control: #6a7d72;
-  --text: #e8ede9;
-  --muted: #b7c2bb;
-  --faint: #b7c2bb;
-  --accent: #c6774e;
-  --accent-hover: #d28a64;
-  --accent-active: #c06f46;
-  --accent-ink: #121714;
+  --bg: #181512;
+  --panel: #201c18;
+  --tile: #29241f;
+  --bg-raised: #29241f;
+  --bg-sunken: #201c18;
+  --line: #3a332c;
+  --control: #8a7d70;
+  --text: #efeae3;
+  --muted: #c9c0b4;
+  --faint: #c9c0b4;
+  --accent: #7fae86;
+  --accent-hover: #93c099;
+  --accent-active: #6f9d76;
+  --accent-ink: #181512;
   --slate: #88a3b6;
   --golden: #e7ba69;
   --golden-edge: #e7ba69;
   --sage: #99a269;
   --allergy: #e5484d;
-  --ink: #121714;
+  --ink: #181512;
   --shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-  --notice: #19201c;
-  --notice-warn: #24281c;
-  --notice-bad: #241c1c;
+  --notice: #201c18;
+  --notice-warn: #2a2618;
+  --notice-bad: #2a1c1c;
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f6f7f4;
-  --panel: #ffffff;
-  --tile: #ffffff;
-  --bg-raised: #ffffff;
-  --bg-sunken: #f6f7f4;
-  --line: #dde2dc;
-  --control: #7d8c80;
-  --text: #161c18;
-  --muted: #3d4a43;
-  --faint: #3d4a43;
-  --accent: #a85c36;
-  --accent-hover: #9a532f;
-  --accent-active: #8e4b2a;
-  --accent-ink: #ffffff;
-  /* Darker than the chip slate so link text stays readable on white. */
+  --bg: #f8f4ee;
+  --panel: #fffdf9;
+  --tile: #fffdf9;
+  --bg-raised: #fffdf9;
+  --bg-sunken: #f8f4ee;
+  --line: #e4dccf;
+  --control: #8a7d6e;
+  --text: #1d1915;
+  --muted: #5c534a;
+  --faint: #5c534a;
+  --accent: #2f6b3f;
+  --accent-hover: #275a35;
+  --accent-active: #214c2d;
+  --accent-ink: #fffdf9;
+  /* Darker than the chip slate so link text stays readable on the warm surface. */
   --slate: #2f556c;
   --golden: #e7ba69;
   --golden-edge: #8a6a20;
   --sage: #99a269;
   --allergy: #e5484d;
-  --ink: #121714;
-  --shadow: 0 8px 20px rgba(22, 28, 24, 0.06);
-  --notice: #ffffff;
+  --ink: #181512;
+  --shadow: 0 8px 20px rgba(29, 25, 21, 0.06);
+  --notice: #fffdf9;
   --notice-warn: #fff8ea;
   --notice-bad: #f7f1ef;
   color-scheme: light;
@@ -138,7 +142,7 @@ button, a.btn { cursor: pointer; }
   background: var(--panel);
 }
 
-.brand { text-decoration: none; display: grid; gap: 0.15rem; padding: 0 0.4rem; }
+.brand { text-decoration: none; display: grid; gap: 0.35rem; padding: 0 0.4rem; justify-items: start; }
 .brand-kicker {
   font-size: 0.72rem;
   letter-spacing: 0.16em;
@@ -576,7 +580,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .view-nav a { text-decoration: none; }
 
 .drawer-root { position: fixed; inset: 0; z-index: 40; }
-.drawer-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(8, 12, 10, 0.5); }
+.drawer-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(24, 21, 18, 0.5); }
 .drawer {
   position: absolute;
   top: 0;
@@ -698,7 +702,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
     position: fixed;
     inset: 0;
     z-index: 25;
-    background: rgba(8, 12, 10, 0.45);
+    background: rgba(24, 21, 18, 0.45);
     border: 0;
     padding: 0;
   }
@@ -723,8 +727,8 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 /* Phase 1 screens that sit beside the retreat calendar: week grid, pantry, and the meal monitor. */
 .browse { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 0.8rem; align-items: start; }
 .filters { display: grid; gap: 0.6rem; }
-.brand-logo { width: 46px; height: 32px; object-fit: cover; border-radius: 6px; background: white; }
-.ref-backdrop { position: fixed; inset: 0; background: rgba(8, 12, 10, 0.5); z-index: 40; display: flex; justify-content: flex-end; }
+.brand-logo { width: min(100%, 11.5rem); height: auto; display: block; border-radius: 8px; background: #fff; }
+.ref-backdrop { position: fixed; inset: 0; background: rgba(24, 21, 18, 0.5); z-index: 40; display: flex; justify-content: flex-end; }
 .ref-drawer { width: min(26rem, 100%); height: 100%; background: var(--panel); overflow: auto; padding: 1rem; border-left: 1px solid var(--line); display: grid; align-content: start; gap: 0.7rem; }
 .week-cal { display: grid; gap: 0.35rem; }
 .week-cal-row, .week-cal-head { display: grid; grid-template-columns: 6.2rem repeat(7, minmax(0, 1fr)); gap: 0.3rem; }

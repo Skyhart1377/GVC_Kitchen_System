@@ -54,6 +54,7 @@ export function Shell({
       {navOpen ? <button type="button" className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} /> : null}
       <aside className={navOpen ? 'sidebar open' : 'sidebar'}>
         <a className="brand" href={href('/')}>
+          <img className="brand-logo" src="./logo.png" alt="" />
           <span className="brand-kicker">Grand View Camp</span>
           <span className="brand-name">Kitchen</span>
         </a>
@@ -81,7 +82,13 @@ export function Shell({
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <button type="button" className="nav-toggle" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-label={navOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((open) => !open)}
+          >
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M3 5h12M3 9h12M3 13h12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>

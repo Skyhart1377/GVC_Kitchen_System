@@ -36,7 +36,7 @@ function useTheme(): { theme: ThemeName; toggle: () => void } {
   const [theme, setTheme] = useState<ThemeName>(currentTheme);
   function apply(next: ThemeName) {
     document.documentElement.setAttribute('data-theme', next);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f6f7f4' : '#121714');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f8f4ee' : '#181512');
     localStorage.setItem('gvc.theme', next);
     setTheme(next);
   }
