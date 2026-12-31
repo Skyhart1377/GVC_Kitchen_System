@@ -67,30 +67,32 @@ export function MealBoard({ retreatId, mealId }: { retreatId: string; mealId: st
 
   return (
     <main className="popout">
-      <p className="brand-kicker">Grand View Camp</p>
-      <h1>{meal.name || mealSlotLabel(meal.mealSlot)}</h1>
-      <p>
-        {retreat.name} · {formatDate(meal.date)} · {mealSlotLabel(meal.mealSlot)}
-        {meal.serveTime ? ` · Serve ${meal.serveTime}` : ''}
-      </p>
-      <p className="stat">
-        {presented.people} to feed
-        <span>
-          {presented.guests} guests + {presented.staff} staff
-        </span>
-      </p>
+      <header className="popout-head">
+        <p className="brand-kicker">Grand View Camp</p>
+        <h1>{meal.name || mealSlotLabel(meal.mealSlot)}</h1>
+        <p>
+          {retreat.name} · {formatDate(meal.date)} · {mealSlotLabel(meal.mealSlot)}
+          {meal.serveTime ? ` · Serve ${meal.serveTime}` : ''}
+        </p>
+        <p className="stat">
+          {presented.people} to feed
+          <span>
+            {presented.guests} guests + {presented.staff} staff
+          </span>
+        </p>
+      </header>
       <div className="row-actions">
         {previous ? <a className="btn" href={href(`/retreats/${retreat.id}/board/${previous.id}`)}>Previous meal</a> : null}
         {next ? <a className="btn" href={href(`/retreats/${retreat.id}/board/${next.id}`)}>Next meal</a> : null}
       </div>
       {presented.dishes.map((dish) => (
-        <section key={`${dish.view.id}:${dish.role}`}>
+        <section key={`${dish.view.id}:${dish.role}`} className="popout-dish">
           <h2>
             {dish.customLabel || dish.view.name} <span className="hint">{dishRoleLabel(dish.role)}{dish.portionLabel ? ` · ${dish.portionLabel}` : ''}</span>
           </h2>
           {data.recipes.find((recipe) => recipe.id === dish.view.id)?.isPlanB ? <p>Plan B</p> : null}
           {dish.rows.map((row) => (
-            <p key={row.ingredientName}>
+            <p key={row.ingredientName} className="popout-line">
               {row.totalLabel} {row.ingredientName}
               {row.rawLabel ? ` · ${row.rawLabel}` : ''}
               {row.prepNote ? ` · ${row.prepNote}` : ''}
@@ -98,7 +100,7 @@ export function MealBoard({ retreatId, mealId }: { retreatId: string; mealId: st
             </p>
           ))}
           {dish.swaps.map((swap) => (
-            <p key={swap.view.id}>
+            <p key={swap.view.id} className="popout-line">
               Also cook {swap.label} for {swap.count}: {swap.view.name}
             </p>
           ))}

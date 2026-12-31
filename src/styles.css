@@ -782,8 +782,44 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .week-cal-row, .week-cal-head { display: grid; grid-template-columns: 6.2rem repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
 .week-cal-cell { min-height: 4rem; border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; background: var(--tile); text-align: left; }
 .week-cal-cell button { all: unset; cursor: pointer; display: grid; gap: 0.1rem; }
-.popout { padding: 1.25rem; display: grid; gap: 0.9rem; font-size: 1.3rem; background: var(--bg); color: var(--text); min-height: 100vh; }
-.popout h1 { font-size: 2.2rem; }
+.popout {
+  padding: 1.4rem 1.5rem 2.4rem;
+  display: grid;
+  gap: 1rem;
+  font-size: 1.35rem;
+  line-height: 1.4;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+.popout h1 { font-size: 2.4rem; }
+.popout h2 { font-size: 1.55rem; }
+.popout-head {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.popout-head .brand-kicker,
+.popout-head .stat span { color: inherit; }
+.popout-dish {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tile);
+}
+.popout-line { margin: 0; }
+@media (min-height: 1400px) {
+  .popout { font-size: 1.55rem; max-width: 52rem; padding-top: 1.8rem; }
+  .popout h1 { font-size: 2.8rem; }
+  .popout h2 { font-size: 1.8rem; }
+}
 @media (max-width: 800px) {
   .browse { grid-template-columns: 1fr; }
 }
