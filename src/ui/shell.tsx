@@ -54,9 +54,11 @@ export function Shell({
       {navOpen ? <button type="button" className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} /> : null}
       <aside className={navOpen ? 'sidebar open' : 'sidebar'}>
         <a className="brand" href={href('/')}>
-          <img className="brand-logo" src="./logo.png" alt="" />
-          <span className="brand-kicker">Grand View Camp</span>
-          <span className="brand-name">Kitchen</span>
+          <img className="brand-logo" src="./icon-192.png" alt="" />
+          <span className="brand-copy">
+            <span className="brand-camp">Grand View Camp</span>
+            <span className="brand-name">Kitchen</span>
+          </span>
         </a>
         <nav className="nav" aria-label="Sections">
           {LINKS.map((link) => (

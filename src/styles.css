@@ -1,13 +1,16 @@
 /*
  * Grand View Camp kitchen UI.
  * Dark warm earth is the default. Light is the same earth palette, brighter.
- * Forest green is the only action color. Slate is links and selection.
+ * Deep forest #3d5a3d is the fill for buttons, the active nav item, and the Today banner.
  * Golden marks today and anything that needs a look. Sage marks ready.
  * True red is allergies only, so a safety note never looks like a button.
  *
- * Button text uses --accent-ink on --accent. Dark mode puts near-black
- * #181512 on #7fae86 (about 7.2:1). Light mode puts #fffdf9 on #2f6b3f
- * (about 6.3:1). Both meet WCAG AA for normal text.
+ * Filled surfaces use light text: #efeae3 on #3d5a3d is about 6.4:1, and
+ * #fffdf9 on #3d5a3d is about 7.6:1. Light mode can also use #3d5a3d for
+ * links and focus rings (about 7.0:1 on #f8f4ee). Dark mode uses the lighter
+ * tint #8fb08f for links, focus rings, and small accent text (about 7.6:1 on
+ * #181512 and 7.1:1 on #201c18). Filled forest on dark earth gets a #8fb08f
+ * edge so the button still stands out from the panel.
  *
  * Decorative dividers use the calm border tokens. Input edges use --control,
  * which is darker in light mode and lighter in dark mode, so the box itself
@@ -25,10 +28,12 @@
   --text: #efeae3;
   --muted: #c9c0b4;
   --faint: #c9c0b4;
-  --accent: #7fae86;
-  --accent-hover: #93c099;
-  --accent-active: #6f9d76;
-  --accent-ink: #181512;
+  --accent: #3d5a3d;
+  --accent-hover: #4a6a4a;
+  --accent-active: #345034;
+  --accent-ink: #efeae3;
+  --accent-text: #8fb08f;
+  --accent-edge: #8fb08f;
   --slate: #88a3b6;
   --golden: #e7ba69;
   --golden-edge: #e7ba69;
@@ -53,11 +58,12 @@
   --text: #1d1915;
   --muted: #5c534a;
   --faint: #5c534a;
-  --accent: #2f6b3f;
-  --accent-hover: #275a35;
-  --accent-active: #214c2d;
+  --accent: #3d5a3d;
+  --accent-hover: #345034;
+  --accent-active: #2f4a2f;
   --accent-ink: #fffdf9;
-  /* Darker than the chip slate so link text stays readable on the warm surface. */
+  --accent-text: #3d5a3d;
+  --accent-edge: #3d5a3d;
   --slate: #2f556c;
   --golden: #e7ba69;
   --golden-edge: #8a6a20;
@@ -97,7 +103,7 @@ h3 { font-size: 1.05rem; margin: 0; }
 
 p { margin: 0; }
 
-a { color: var(--slate); }
+a { color: var(--accent-text); }
 .btn, .nav-link, .brand, .tile-name, .view-nav a { color: var(--text); }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -106,7 +112,7 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 button, a.btn { cursor: pointer; }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -142,14 +148,27 @@ button, a.btn { cursor: pointer; }
   background: var(--panel);
 }
 
-.brand { text-decoration: none; display: grid; gap: 0.35rem; padding: 0 0.4rem; justify-items: start; }
+.brand {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.35rem;
+  min-width: 0;
+}
+.brand-copy { display: grid; gap: 0.05rem; min-width: 0; }
 .brand-kicker {
   font-size: 0.72rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
-.brand-name { font-size: 1.8rem; }
+.brand-camp {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.brand-name { font-size: 1.15rem; }
 .sidebar-foot { margin-top: auto; display: grid; gap: 0.55rem; }
 .brand-foot { color: var(--muted); padding: 0 0.4rem; font-size: 0.78rem; margin: 0; }
 
@@ -166,7 +185,7 @@ button, a.btn { cursor: pointer; }
 }
 
 .nav-link:hover { background: var(--tile); color: var(--text); }
-.nav-link.active { background: var(--accent); color: var(--accent-ink); }
+.nav-link.active { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent-edge); }
 
 .workspace, .page, .editor-layout, .day-column, .counts-panel { min-width: 0; }
 
@@ -230,7 +249,7 @@ input, select { width: 100%; }
   background: var(--bg-raised);
 }
 
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 650; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-edge); font-weight: 650; }
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.primary:active { background: var(--accent-active); }
 .btn.quiet { background: transparent; color: var(--text); }
@@ -280,6 +299,7 @@ a.card:hover { border-color: var(--accent); }
   border-radius: 16px;
   background: var(--accent);
   color: var(--accent-ink);
+  border: 1px solid var(--accent-edge);
 }
 .today-banner a { color: inherit; }
 .today-kicker {
@@ -498,8 +518,8 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   margin-left: 0.35rem;
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
-  border: 1px solid var(--accent);
-  color: var(--accent);
+  border: 1px solid var(--accent-text);
+  color: var(--accent-text);
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.04em;
@@ -507,7 +527,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 }
 .service-notes { display: grid; gap: 0.3rem; }
 .altitude {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.92rem;
   margin: 0.25rem 0 0;
 }
@@ -595,7 +615,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .tile.is-attention { box-shadow: inset 0 2px 0 var(--golden-edge); }
 .tile-top { display: flex; gap: 0.3rem; align-items: flex-start; min-width: 0; }
 .tile-name {
-  color: var(--slate);
+  color: var(--accent-text);
   font-weight: 650;
   font-size: 0.92rem;
   line-height: 1.25;
@@ -775,7 +795,15 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 /* Phase 1 screens that sit beside the retreat calendar: week grid, pantry, and the meal monitor. */
 .browse { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 0.8rem; align-items: start; }
 .filters { display: grid; gap: 0.6rem; }
-.brand-logo { width: min(100%, 11.5rem); height: auto; display: block; border-radius: 8px; background: #fff; }
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: block;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #fff;
+}
 .ref-backdrop { position: fixed; inset: 0; background: rgba(24, 21, 18, 0.5); z-index: 40; display: flex; justify-content: flex-end; }
 .ref-drawer { width: min(26rem, 100%); height: 100%; background: var(--panel); overflow: auto; padding: 1rem; border-left: 1px solid var(--line); display: grid; align-content: start; gap: 0.7rem; }
 .week-cal { display: grid; gap: 0.35rem; }
@@ -803,6 +831,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   border-radius: 16px;
   background: var(--accent);
   color: var(--accent-ink);
+  border: 1px solid var(--accent-edge);
 }
 .popout-head .brand-kicker,
 .popout-head .stat span { color: inherit; }
