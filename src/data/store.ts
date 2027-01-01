@@ -8,7 +8,11 @@ export interface TableStore {
   listTables(): Promise<string[]>;
   /** Includes the header row. An empty array means the tab is blank. */
   readTable(name: string): Promise<string[][]>;
-  /** Replaces the whole tab. The first row is the header. */
+  /**
+   * Saves a tab. The first row is the header.
+   * The Google Sheet store writes only changed rows. The practice notebook
+   * can still replace its in-memory copy.
+   */
   writeTable(name: string, rows: string[][]): Promise<void>;
   addTable(name: string): Promise<void>;
   /** Optional. Used to remove the blank Sheet1 Google adds to a new file. */
