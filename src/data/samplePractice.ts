@@ -166,6 +166,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     category: 'Salad',
     cookMinutes: 0,
     ovenType: 'none',
+    instructions: 'Wash and tear the lettuce.\nToss just before serving.',
   });
   const potatoes = recipe({
     id: 'rec_sample_potatoes',
@@ -176,6 +177,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     ovenType: 'Blodgett',
     panType: 'full-sheet',
     pansPerBatch: 2,
+    instructions: 'Cut into chunks.\nRoast until browned.',
   });
   const roast = recipe({
     id: 'rec_sample_roast',
@@ -193,6 +195,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     name: 'Burger bun',
     category: 'Bread',
     ovenType: 'none',
+    instructions: 'Warm the buns and set them on the line.',
   });
   const gfBuns = recipe({
     id: 'rec_sample_gfbuns',
@@ -200,6 +203,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     category: 'Bread',
     dietaryTags: 'gf',
     ovenType: 'none',
+    instructions: 'Set the gluten-free buns on a separate plate.',
   });
   const pancakes = recipe({
     id: 'rec_sample_pancakes',

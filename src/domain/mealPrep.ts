@@ -290,7 +290,7 @@ export function mealHeadsUp(data: KitchenData, retreat: Retreat, meal: RetreatMe
     const recipe = data.recipes.find((entry) => entry.id === dish.view.id);
     if (recipe && recipe.leadHours > 0) notes.push(`${recipe.leadNote || 'Prep'} ${recipe.name} ahead`);
     for (const swap of dish.swaps) {
-      if (swap.count > 0) notes.push(`${swap.label} ${swap.view.name} for ${swap.count}`);
+      if (swap.count > 0) notes.push(`${swap.view.name} for ${swap.count}`);
     }
   }
   return notes.join(' · ');

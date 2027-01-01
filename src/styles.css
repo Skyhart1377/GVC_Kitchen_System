@@ -987,8 +987,11 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .meal-prep-cards { display: grid; gap: 0.8rem; }
 .meal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem; display: grid; gap: 0.55rem; }
 .meal-block-layout { display: grid; gap: 0.8rem; }
+.meal-block-main, .prep-clock { min-width: 0; overflow-x: auto; }
 .serving-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.serving-table th, .serving-table td { text-align: left; padding: 0.28rem 0.35rem; border-bottom: 1px solid var(--line); }
+.serving-table th, .serving-table td { text-align: left; padding: 0.28rem 0.35rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.serving-table td:first-child, .serving-table th:first-child { white-space: normal; }
+.serving-table input[type='checkbox'] { width: 1.05rem; height: 1.05rem; accent-color: #8fb08f; }
 .serving-table tr.is-ready { background: #243524; }
 .dietary-line { background: #243524; border-radius: 8px; padding: 0.45rem 0.55rem; }
 .dietary-line ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
@@ -999,7 +1002,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .card-switch, .chef-switch { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 @media (min-width: 1400px) {
   .meal-prep-cards { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
-  .meal-block-layout { grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 0.8fr); }
+  .meal-block-layout { grid-template-columns: 1fr; }
   .cook-columns.is-split { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 }
 .print-kind-meal { page: kitchen; }
