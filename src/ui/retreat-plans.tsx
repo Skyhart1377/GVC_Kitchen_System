@@ -16,6 +16,7 @@ import { useKitchen } from './kitchen';
 import { MealSheet, OvenPlanView } from './meal-sheet';
 import { StorageIcon } from './tiles';
 import { usePageQuery } from './search';
+import { GuestMenuPage } from './guest-menu';
 
 export function PrepPlan({ retreat }: { retreat: Retreat }) {
   const { data } = useKitchen();
@@ -123,45 +124,7 @@ export function OrderingPlan({ retreat }: { retreat: Retreat }) {
 }
 
 export function GuestPreview({ retreat }: { retreat: Retreat }) {
-  const { data } = useKitchen();
-  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
-  const dates = scheduledDates(meals);
-  return (
-    <article className="print-sheet print-kind-guest">
-      <div className="no-print row-actions">
-        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/guest`)}>
-          Open print view
-        </a>
-        <button type="button" className="btn primary" onClick={() => window.print()}>
-          Print landscape PDF
-        </button>
-      </div>
-      <p className="brand-kicker">Grand View Camp</p>
-      <h2>{retreat.name}</h2>
-      <p>
-        {formatDateRange(retreat.startDate, retreat.endDate)}
-        {retreat.eventType ? ` · ${retreat.eventType}` : ''}
-      </p>
-      {dates.map((date) => (
-        <section key={date} className="print-day">
-          <h3>{formatDate(date)}</h3>
-          {mealsOnDate(meals, date).map((meal) => {
-            const names = itemsForMeal(data.retreatMealItems, meal.id)
-              .map((item) => data.recipes.find((recipe) => recipe.id === item.recipeId)?.name)
-              .filter(Boolean);
-            return (
-              <p key={meal.id}>
-                <strong>
-                  {mealSlotLabel(meal.mealSlot)} · {serveTime(retreat, meal.mealSlot, meal)}.
-                </strong>{' '}
-                {names.join(', ') || meal.name || 'Menu to come'}
-              </p>
-            );
-          })}
-        </section>
-      ))}
-    </article>
-  );
+  return <GuestMenuPage retreat={retreat} />;
 }
 
 /** Portrait layout for a 1080×1920 kitchen monitor. */

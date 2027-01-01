@@ -5,18 +5,19 @@
 
 import { MEAL_SLOTS, mealSlotLabel } from '../domain/catalog';
 import { eachDate, formatDate, formatDateRange } from '../domain/dates';
-import { presentMeal, viewRecipe } from '../domain/archive';
-import { itemsForMeal, mealsOnDate, scheduledDates } from '../domain/menu';
+import { presentMeal } from '../domain/archive';
+import { mealsOnDate, scheduledDates } from '../domain/menu';
 import { weekContaining } from '../domain/phase1';
 import { href } from './router';
 import { useEffect } from 'react';
-import { serveTime } from '../domain/calendar';
 import { useKitchen } from './kitchen';
 import { dishLabels, WeekGrid } from './calendar';
+import { GuestMenuPage } from './guest-menu';
 import { MealSheet } from './meal-sheet';
 import { Page } from './widgets';
 
-function GuestWeeks({ retreatId }: { retreatId: string }) {
+/** Kept because the old guest printout used this week layout. */
+export function GuestWeeks({ retreatId }: { retreatId: string }) {
   const { data } = useKitchen();
   const retreat = data.retreats.find((item) => item.id === retreatId);
   if (!retreat?.startDate || !retreat.endDate) return null;
@@ -83,30 +84,7 @@ export function PrintView({ id, kind }: { id: string; kind: 'guest' | 'wall' | '
           {retreat.season} {retreat.year} · {formatDateRange(retreat.startDate, retreat.endDate)}
         </p>
         <p className="hint">{title}</p>
-        {kind === 'guest'
-          ? dates.map((date) => (
-              <section key={date} className="print-day">
-                <h2>{formatDate(date)}</h2>
-                {mealsOnDate(meals, date).map((meal) => {
-                  const names = itemsForMeal(data.retreatMealItems, meal.id)
-                    .map((item) => viewRecipe(data, retreat, item.recipeId)?.name)
-                    .filter(Boolean);
-                  const dishes = names.join(', ');
-                  const title = meal.name && meal.name !== dishes ? `${meal.name}. ` : '';
-                  return (
-                    <p key={meal.id}>
-                      <strong>
-                        {mealSlotLabel(meal.mealSlot)} · {serveTime(retreat, meal.mealSlot, meal)}.{' '}
-                      </strong>
-                      {title}
-                      {dishes}
-                    </p>
-                  );
-                })}
-              </section>
-            ))
-          : null}
-        {kind === 'guest' ? <GuestWeeks retreatId={retreat.id} /> : null}
+        {kind === 'guest' ? <GuestMenuPage retreat={retreat} printButton={false} /> : null}
         {kind === 'wall'
           ? dates.map((date) => (
               <section key={date} className="print-day">

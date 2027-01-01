@@ -1,0 +1,167 @@
+/**
+ * Guest menu layout for one landscape letter page.
+ * Days with no meals stay hidden. Empty meal cells stay blank.
+ * Font and padding shrink until the page fits, down to a 7pt floor.
+ */
+
+import { MEAL_SLOTS, mealSlotLabel, type MealSlot } from './catalog';
+import { drinksForMeal, serveTime } from './calendar';
+import { weekdayShort } from './dates';
+import { itemsForMeal, mealsOnDate, scheduledDates } from './menu';
+import type { KitchenData, Retreat, RetreatMeal } from './models';
+import { viewRecipe } from './archive';
+
+export const GUEST_PAGE_HEIGHT_IN = 7.7;
+export const GUEST_FONT_START_PT = 11;
+export const GUEST_FONT_FLOOR_PT = 7;
+
+export interface GuestDishLine {
+  name: string;
+  gfSubstitute: string;
+}
+
+export interface GuestMealCell {
+  mealName: string;
+  dishes: GuestDishLine[];
+  drinks: string;
+}
+
+export interface GuestMenuModel {
+  title: string;
+  datesLabel: string;
+  eventType: string;
+  spanLabel: string;
+  days: { date: string; weekday: string }[];
+  slots: { slot: MealSlot; label: string; time: string }[];
+  cells: Record<string, GuestMealCell | null>;
+  maxCellLines: number;
+}
+
+export interface GuestMenuFit {
+  fontPt: number;
+  paddingPx: number;
+  fits: boolean;
+  contentHeightIn: number;
+  pageHeightIn: number;
+}
+
+function cellKey(date: string, slot: string): string {
+  return `${date}:${slot}`;
+}
+
+export function guestMenuSpanLabel(dates: readonly string[]): string {
+  if (dates.length === 0) return 'Menu';
+  const first = weekdayShort(dates[0] ?? '');
+  const last = weekdayShort(dates[dates.length - 1] ?? '');
+  if (!first) return 'Menu';
+  if (first === last) return `${first} Menu`;
+  return `${first} – ${last} Menu`;
+}
+
+export function buildGuestMenu(data: KitchenData, retreat: Retreat): GuestMenuModel {
+  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
+  const days = scheduledDates(meals).map((date) => ({ date, weekday: weekdayShort(date) }));
+  const slots = (meals.some((meal) => meal.mealSlot === 'snack') ? [...MEAL_SLOTS] : (['breakfast', 'lunch', 'dinner', 'snack'] as MealSlot[])).map(
+    (slot) => ({
+      slot,
+      label: mealSlotLabel(slot),
+      time: serveTime(retreat, slot),
+    }),
+  );
+  const cells: Record<string, GuestMealCell | null> = {};
+  let maxCellLines = 1;
+  for (const day of days) {
+    for (const slot of slots) {
+      const meal = mealsOnDate(meals, day.date).find((item) => item.mealSlot === slot.slot);
+      if (!meal) {
+        cells[cellKey(day.date, slot.slot)] = null;
+        continue;
+      }
+      const cell = mealCell(data, retreat, meal);
+      cells[cellKey(day.date, slot.slot)] = cell;
+      const lines = 1 + cell.dishes.length + (cell.drinks ? 1 : 0);
+      if (lines > maxCellLines) maxCellLines = lines;
+    }
+  }
+  return {
+    title: retreat.name,
+    datesLabel: retreat.startDate && retreat.endDate ? `${retreat.startDate} – ${retreat.endDate}` : '',
+    eventType: retreat.eventType || retreat.season,
+    spanLabel: guestMenuSpanLabel(days.map((day) => day.date)),
+    days,
+    slots,
+    cells,
+    maxCellLines,
+  };
+}
+
+function mealCell(data: KitchenData, retreat: Retreat, meal: RetreatMeal): GuestMealCell {
+  const dishes: GuestDishLine[] = [];
+  for (const item of itemsForMeal(data.retreatMealItems, meal.id)) {
+    if (item.isCustom === 'yes') {
+      dishes.push({ name: item.customLabel || 'Note', gfSubstitute: '' });
+      continue;
+    }
+    const view = viewRecipe(data, retreat, item.recipeId);
+    if (!view) continue;
+    const original = item.swappedFromRecipeId ? viewRecipe(data, retreat, item.swappedFromRecipeId) : null;
+    const swap = data.recipeSwaps.find((entry) => entry.recipeId === item.recipeId && entry.swapRecipeId);
+    const swapView = swap ? viewRecipe(data, retreat, swap.swapRecipeId) : null;
+    dishes.push({
+      name: original?.name || view.name,
+      gfSubstitute: original ? view.name : swapView?.name || '',
+    });
+  }
+  const template = meal.templateId ? data.mealTemplates.find((entry) => entry.id === meal.templateId)?.drinks ?? '' : '';
+  return {
+    mealName: meal.name,
+    dishes,
+    drinks: drinksForMeal(meal, template, retreat.allDayDrinks === 'yes'),
+  };
+}
+
+export function guestCell(model: GuestMenuModel, date: string, slot: string): GuestMealCell | null {
+  return model.cells[cellKey(date, slot)] ?? null;
+}
+
+/**
+ * Shrink type and padding until the estimated page fits.
+ * If the 7pt floor still overflows, fits is false and nothing is dropped.
+ */
+export function fitGuestMenu(input: {
+  dayCount: number;
+  mealRows: number;
+  maxCellLines: number;
+  showDrinks: boolean;
+}): GuestMenuFit {
+  const pageHeightIn = GUEST_PAGE_HEIGHT_IN;
+  let fontPt = GUEST_FONT_START_PT;
+  let paddingPx = 6;
+  let contentHeightIn = estimateHeight(input, fontPt, paddingPx);
+  while (contentHeightIn > pageHeightIn && fontPt > GUEST_FONT_FLOOR_PT) {
+    fontPt = Math.max(GUEST_FONT_FLOOR_PT, Math.round((fontPt - 0.5) * 10) / 10);
+    paddingPx = Math.max(2, paddingPx - 0.4);
+    contentHeightIn = estimateHeight(input, fontPt, paddingPx);
+  }
+  return {
+    fontPt,
+    paddingPx,
+    fits: contentHeightIn <= pageHeightIn,
+    contentHeightIn,
+    pageHeightIn,
+  };
+}
+
+function estimateHeight(
+  input: { mealRows: number; maxCellLines: number; showDrinks: boolean },
+  fontPt: number,
+  paddingPx: number,
+): number {
+  const lineIn = (fontPt * 1.25) / 72;
+  const padIn = (paddingPx * 2) / 96;
+  const headerIn = (fontPt * 3.4) / 72 + 0.18;
+  const footerIn = (fontPt * 1.8) / 72 + 0.12;
+  const lines = Math.max(1, input.maxCellLines) + (input.showDrinks ? 0 : -0.4);
+  const rowIn = padIn + lineIn * Math.max(2, lines);
+  return headerIn + input.mealRows * rowIn + footerIn;
+}

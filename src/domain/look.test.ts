@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysWithMeals, mealCellTotal } from './calendar';
+import { fitGuestMenu, GUEST_FONT_FLOOR_PT, guestMenuSpanLabel } from './guestMenu';
 import { blankRetreat } from './drafts';
 import { nextRetreatMeal, retreatDayProgress } from './home';
 import type { RetreatMeal } from './models';
@@ -80,6 +81,31 @@ describe('hide empty calendar days', () => {
       { date: '2026-12-28' },
     ];
     expect(daysWithMeals(dates, meals)).toEqual(['2026-12-25', '2026-12-27', '2026-12-28']);
+  });
+});
+
+describe('guest menu fit', () => {
+  it('keeps a short weekend menu at the starting type size', () => {
+    const fit = fitGuestMenu({ dayCount: 3, mealRows: 4, maxCellLines: 6, showDrinks: true });
+    expect(fit.fits).toBe(true);
+    expect(fit.fontPt).toBe(11);
+  });
+
+  it('shrinks a busy six-day menu and never drops below the 7pt floor', () => {
+    const fit = fitGuestMenu({ dayCount: 6, mealRows: 4, maxCellLines: 10, showDrinks: true });
+    expect(fit.fontPt).toBeGreaterThanOrEqual(GUEST_FONT_FLOOR_PT);
+    expect(fit.fontPt).toBeLessThan(11);
+    expect(fit.fits).toBe(true);
+  });
+
+  it('warns instead of cutting when even the floor cannot fit', () => {
+    const fit = fitGuestMenu({ dayCount: 6, mealRows: 4, maxCellLines: 40, showDrinks: true });
+    expect(fit.fontPt).toBe(GUEST_FONT_FLOOR_PT);
+    expect(fit.fits).toBe(false);
+  });
+
+  it('names the menu from the first and last meal days', () => {
+    expect(guestMenuSpanLabel(['2027-01-08', '2027-01-09', '2027-01-10'])).toBe('Fri – Sun Menu');
   });
 });
 

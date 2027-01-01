@@ -771,7 +771,66 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .diet-grid textarea, fieldset.stack textarea { min-height: 4.5rem; }
 .clone-last { display: grid; gap: 0.4rem; justify-items: start; }
 
-@page guest { size: letter landscape; margin: 0.5in; }
+@page guest { size: letter landscape; margin: 0.4in; }
+.guest-menu-wrap { display: grid; gap: 0.7rem; }
+.guest-menu-tools { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.guest-page {
+  background: #fff;
+  color: #1d1915;
+  width: min(11in, 100%);
+  min-height: 8.5in;
+  margin: 0 auto;
+  padding: 0.4in;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+}
+.guest-page-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  border-bottom: 2px solid #1f4d32;
+  padding-bottom: 0.35rem;
+}
+.guest-page-head h1 {
+  margin: 0;
+  color: #1f4d32;
+  font-size: 1.7em;
+  font-weight: 700;
+}
+.guest-page-meta { text-align: right; color: #1d1915; }
+.guest-grid { display: grid; border: 1px solid #1f4d32; }
+.guest-corner, .guest-day, .guest-slot, .guest-cell { border-top: 1px solid #cfcfcf; border-left: 1px solid #cfcfcf; }
+.guest-grid > :first-child, .guest-day { border-top: 0; }
+.guest-corner, .guest-slot { border-left: 0; }
+.guest-day {
+  background: #1f4d32;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  padding: var(--guest-pad, 6px);
+}
+.guest-slot {
+  background: #ececec;
+  padding: var(--guest-pad, 6px);
+  border-left: 5px solid #888;
+  display: grid;
+  align-content: start;
+}
+.guest-slot small { color: #444; }
+.guest-slot-breakfast { border-left-color: #e07a2f; }
+.guest-slot-lunch { border-left-color: #2f6fad; }
+.guest-slot-dinner { border-left-color: #2f7a45; }
+.guest-slot-snack { border-left-color: #7a4ea3; }
+.guest-cell { padding: var(--guest-pad, 6px); text-align: center; min-height: 4.2rem; }
+.guest-cell ul { list-style: none; margin: 0; padding: 0; }
+.guest-meal-name { margin: 0 0 0.15rem; color: #1b365d; font-weight: 700; }
+.guest-gf { color: #8b1e1e; font-weight: 650; }
+.guest-cell hr { border: 0; border-top: 1px dotted #888; margin: 0.25rem 0; }
+.guest-drinks { margin: 0; font-size: 0.85em; color: #333; }
+.guest-legend { margin: 0; font-size: 0.85em; }
 @page kitchen { size: letter portrait; margin: 0.55in; }
 .print-kind-guest { page: guest; }
 .print-kind-prep, .print-kind-wall { page: kitchen; }
@@ -779,9 +838,10 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .print-sheet h2, .print-sheet h3 { break-after: avoid; }
 
 @media print {
-  .sidebar, .topbar, .banners, .no-print, .skip, .view-nav, .nav-scrim { display: none !important; }
+  .sidebar, .topbar, .banners, .no-print, .skip, .view-nav, .nav-scrim, .retreat-toolbar { display: none !important; }
   .shell, .workspace, .shell.is-board { display: block; min-height: 0; padding: 0; background: white; }
-  body, .print-sheet, .page, .board-plan { background: white; color: black; box-shadow: none; }
+  body, .print-sheet, .page, .board-plan, .guest-page { background: white; color: black; box-shadow: none; }
+  .guest-page { width: 100%; min-height: 0; margin: 0; padding: 0; }
   .page { padding: 0; }
   a { color: black; text-decoration: none; }
   .altitude, .hint, .notice, .cal-drinks { color: black; }
