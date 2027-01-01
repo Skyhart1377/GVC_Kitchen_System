@@ -52,7 +52,7 @@ export function SetupScreen({ onSave }: { onSave: (connection: Connection) => vo
           <Field label="Spreadsheet link" hint="The full Google Sheets URL is fine.">
             <input value={spreadsheet} onChange={(event) => setSpreadsheet(event.target.value)} autoComplete="off" spellCheck={false} />
           </Field>
-          <Field label="Editor email" hint="Only this Google account gets edit buttons. Anyone else who can open the sheet is view-only.">
+          <Field label="Editor email" hint="This stays the owner label. Anyone with a grandviewcamp.org account can make changes. Other accounts are view-only.">
             <input type="email" value={ownerEmail} onChange={(event) => setOwnerEmail(event.target.value)} autoComplete="username" />
           </Field>
           <div className="row-actions">
@@ -103,7 +103,7 @@ export function SignInScreen({
         <p className="brand-kicker">Grand View Camp</p>
         <h1>Sign in</h1>
         <p className="lede">
-          Use <strong>{ownerEmail}</strong>. That is the account that can edit. If a Google window does not appear, allow pop-ups for this site.
+          Use <strong>{ownerEmail}</strong> or another grandviewcamp.org account. Anyone with a grandviewcamp.org account can make changes. If a Google window does not appear, allow pop-ups for this site.
         </p>
         {error ? <Notice tone="bad">{error}</Notice> : null}
         <div className="row-actions">

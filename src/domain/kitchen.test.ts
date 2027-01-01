@@ -154,10 +154,17 @@ describe('home board', () => {
 });
 
 describe('access', () => {
-  it('gives edit access only to the owner email', () => {
+  it('gives edit access to the owner email and to grandviewcamp.org accounts', () => {
     expect(roleForEmail('Scott@Camp.org', 'scott@camp.org')).toBe('owner');
     expect(roleForEmail('director@camp.org', 'scott@camp.org')).toBe('viewer');
     expect(roleForEmail('scott@camp.org', '')).toBe('viewer');
+    expect(roleForEmail('matt@grandviewcamp.org', 'scott@grandviewcamp.org')).toBe('owner');
+    expect(roleForEmail('rwilson@grandviewcamp.org', 'scott@grandviewcamp.org')).toBe('owner');
+    expect(roleForEmail('scott@grandviewcamp.org', 'scott@grandviewcamp.org')).toBe('owner');
+    expect(roleForEmail('Matt@GrandViewCamp.ORG', 'scott@grandviewcamp.org')).toBe('owner');
+    expect(roleForEmail('cook@gmail.com', 'scott@grandviewcamp.org')).toBe('viewer');
+    expect(roleForEmail('someone@grandviewcamp.org.evil.com', 'scott@grandviewcamp.org')).toBe('viewer');
+    expect(roleForEmail('cook@notgrandviewcamp.org', 'scott@grandviewcamp.org')).toBe('viewer');
     expect(looksLikeEmail('scott@camp.org')).toBe(true);
     expect(looksLikeEmail('scott')).toBe(false);
   });

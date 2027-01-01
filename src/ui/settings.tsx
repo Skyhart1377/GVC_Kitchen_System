@@ -92,7 +92,7 @@ export function SettingsScreen({
             {busy ? 'Working…' : 'Create the spreadsheet tabs'}
           </button>
         ) : (
-          <p className="hint">Only the editor account can create tabs.</p>
+          <p className="hint">Anyone with a grandviewcamp.org account can make changes. Other accounts can look, but not edit.</p>
         )}
       </section>
 
@@ -122,7 +122,7 @@ export function SettingsScreen({
           ) : null}
         </div>
         <p className="hint">
-          A view-only camp director can be added later by sharing the Google Sheet with them as a Viewer. The app already treats every email except the editor as view-only. There is no role list to manage yet.
+          Anyone with a grandviewcamp.org account can make changes. The owner email on the setup screen stays the owner label. Other signed-in accounts stay view-only. Sheet sharing in Google Drive is unchanged.
         </p>
         <p>
           <a href={href('/')}>Back home</a>
