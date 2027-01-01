@@ -93,6 +93,11 @@ export function countStack(retreat: Retreat, meal?: Pick<RetreatMeal, 'guestOver
   return { adult, youth, staff, total: adult + youth + staff };
 }
 
+/** The only number a retreat calendar meal cell shows. */
+export function mealCellTotal(retreat: Retreat, meal?: Pick<RetreatMeal, 'guestOverride' | 'staffOverride'>): number {
+  return countStack(retreat, meal).total;
+}
+
 export interface DayTotals {
   date: string;
   weekday: string;

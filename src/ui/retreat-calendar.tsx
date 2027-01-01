@@ -1,10 +1,10 @@
 /**
- * One retreat, only the days that have meals. Counts sit beside the dishes
- * the way the spring planning sheet does: Adult, Youth, Staff, Total, then drinks.
+ * One retreat, only the days that have meals. Each cell shows the food and
+ * the meal total. Adult, youth, staff, and dietary numbers live on the side card.
  */
 
 import { mealSlotLabel } from '../domain/catalog';
-import { allDayDrinksLabel, countStack, dailyMealTotals, daysWithMeals, drinksForMeal, retreatDays, serveTime } from '../domain/calendar';
+import { allDayDrinksLabel, countStack, dailyMealTotals, daysWithMeals, drinksForMeal, mealCellTotal, retreatDays, serveTime } from '../domain/calendar';
 import { monthDay, spanTooLong, todayISO, weekdayShort } from '../domain/dates';
 import { mealsOnDate } from '../domain/menu';
 import type { Retreat, RetreatMeal } from '../domain/models';
@@ -19,6 +19,7 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
   const needle = query.trim().toLowerCase();
   const totals = dailyMealTotals(retreat, meals, dates);
   const both = retreat.gfDfCount || 0;
+  const head = countStack(retreat);
   const staffRows = [
     ['Volunteers', retreat.volunteerCount],
     ['Bridge students', retreat.bridgeStudentCount],
@@ -49,6 +50,15 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
         {spanTooLong(retreat.startDate, retreat.endDate, 21) ? <p className="hint">Showing the first 21 days. Shorten the dates if this retreat is longer than that.</p> : null}
       </div>
       <aside className="side-panel">
+        <section>
+          <h2>Headcount</h2>
+          <ul className="metric-list">
+            <li><span>Adult</span><strong>{head.adult}</strong></li>
+            <li><span>Youth</span><strong>{head.youth}</strong></li>
+            <li><span>Staff</span><strong>{head.staff}</strong></li>
+            <li><span>Total to feed</span><strong>{head.total}</strong></li>
+          </ul>
+        </section>
         <section>
           <h2>Staff breakdown</h2>
           <ul className="metric-list">
@@ -132,7 +142,7 @@ function SlotRow({
         const inSlot = mealsOnDate(meals, date).filter((meal) => meal.mealSlot === slot);
         const meal = inSlot[0];
         const names = inSlot.flatMap((item) => dishNames(data, item));
-        const stack = countStack(retreat, meal);
+        const total = meal ? mealCellTotal(retreat, meal) : null;
         const template = meal?.templateId ? data.mealTemplates.find((entry) => entry.id === meal.templateId)?.drinks ?? '' : '';
         const drinks = meal ? drinksForMeal(meal, template, retreat.allDayDrinks === 'yes') : retreat.allDayDrinks === 'yes' ? 'All-day drinks' : '';
         const haystack = [...names, meal?.name ?? '', drinks].join(' ').toLowerCase();
@@ -140,15 +150,11 @@ function SlotRow({
         return (
           <div key={`${slot}-${date}`} className={date === today ? 'cal-cell is-today' : 'cal-cell'}>
             <div className={dim ? 'cal-main is-dim' : 'cal-main'}>
+              {meal?.name ? <p className="cal-meal-name">{meal.name}</p> : null}
               {names.length === 0 ? <p className="hint">—</p> : <ul className="cal-dishes">{names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}</ul>}
               {drinks ? <p className="cal-drinks">Drinks: {drinks}</p> : <p className="cal-drinks">Drinks: —</p>}
             </div>
-            <dl className="count-stack">
-              <div><dt>Adult</dt><dd>{stack.adult}</dd></div>
-              <div><dt>Youth</dt><dd>{stack.youth}</dd></div>
-              <div><dt>Staff</dt><dd>{stack.staff}</dd></div>
-              <div className="total"><dt>Total</dt><dd>{stack.total}</dd></div>
-            </dl>
+            {total !== null ? <p className="cal-total">{total}</p> : null}
           </div>
         );
       })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysWithMeals } from './calendar';
+import { daysWithMeals, mealCellTotal } from './calendar';
 import { blankRetreat } from './drafts';
 import { nextRetreatMeal, retreatDayProgress } from './home';
 import type { RetreatMeal } from './models';
@@ -53,6 +53,21 @@ describe('home day and next meal', () => {
     expect(nextRetreatMeal(retreat, meals, '2026-12-26', 9 * 60)?.id).toBe('sun-b');
     expect(nextRetreatMeal(retreat, meals, '2026-12-27', 9 * 60)?.id).toBe('sun-l');
     expect(nextRetreatMeal(retreat, meals, '2026-12-28', 10 * 60)).toBeNull();
+  });
+});
+
+describe('calendar cell totals', () => {
+  it('shows guests plus staff for the meal, including a meal override', () => {
+    const retreat = {
+      ...blankRetreat(),
+      guestCount: 40,
+      staffCount: 6,
+      adultCount: 28,
+      youthCount: 12,
+    };
+    expect(mealCellTotal(retreat)).toBe(46);
+    expect(mealCellTotal(retreat, { guestOverride: '', staffOverride: '' })).toBe(46);
+    expect(mealCellTotal(retreat, { guestOverride: '20', staffOverride: '4' })).toBe(24);
   });
 });
 

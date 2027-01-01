@@ -723,6 +723,8 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .cal-head.is-today span { color: var(--ink); }
 .cal-slot { padding: 0.4rem; display: grid; align-content: start; }
 .cal-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; align-items: start; min-height: 4.6rem; }
+.cal-meal-name { margin: 0 0 0.15rem; font-weight: 650; font-size: 0.82rem; }
+.cal-total { margin: 0; font-weight: 700; font-size: 0.95rem; }
 .cal-dishes { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; }
 .cal-drinks { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.75rem; }
 .is-dim { opacity: 0.35; }
