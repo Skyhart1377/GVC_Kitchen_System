@@ -14,12 +14,11 @@ const SearchContext = createContext<SearchBar | null>(null);
 function placeholderFor(route: Route): string {
   if (route.name === 'retreat' || route.name === 'print') return 'Search this retreat';
   const section = navSection(route);
-  if (section === 'ingredients') return 'Search ingredients';
+  if (section === 'inventory') return 'Search inventory';
   if (section === 'recipes') return 'Search recipes';
-  if (section === 'templates') return 'Search templates';
+  if (section === 'meal-blocks') return 'Search meal blocks';
   if (section === 'retreats') return 'Search retreats';
   if (section === 'groups') return 'Search group profiles';
-  if (section === 'pantry') return 'Search pantry';
   if (section === 'settings') return 'Search settings';
   if (section === 'home') return 'Search retreats on this page';
   return 'Search this page';

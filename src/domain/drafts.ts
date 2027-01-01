@@ -60,7 +60,6 @@ export function blankTemplate(): MealTemplate {
     drinks: '',
     dressings: '',
     pansAndUtensils: '',
-    chaferCount: 0,
     prepTimeline: '',
   };
 }

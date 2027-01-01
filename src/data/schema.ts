@@ -81,6 +81,8 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'drinks',
     'dressings',
     'pansAndUtensils',
+    // Old free-text chafer note. The app no longer reads or writes it.
+    // The column stays so a save does not wipe values already on the sheet.
     'chaferCount',
     'prepTimeline',
   ],

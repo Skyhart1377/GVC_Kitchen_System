@@ -277,7 +277,6 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     id: 'tpl_sample_sunday',
     name: 'Sunday supper',
     pansAndUtensils: 'Sheet pans and serving spoons',
-    chaferCount: 3,
   };
   const sundayItems: MealTemplateItem[] = [
     { id: 'tli_sample_roast', templateId: sundayTemplate.id, recipeId: roast.id, role: 'main', sortOrder: 10, notes: '', dietaryTag: '', servedIn: 'Chafer', temp: 'Sterno', utensil: 'Tongs', utensilQty: '2', panSize: 'Full', chafer: '' },
@@ -291,6 +290,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     ...meal('rml_sample_sun_dinner', pines.id, dates.sunday, 'dinner', 'Sunday supper', 30),
     templateId: sundayTemplate.id,
   };
+  const sundaySnack = meal('rml_sample_sun_snack', pines.id, dates.sunday, 'snack', 'Fruit and cookies', 40);
   const mondayBreakfast = meal('rml_sample_mon_breakfast', pines.id, dates.monday, 'breakfast', 'Monday breakfast', 10);
 
   await repo.saveMeal(fridayDinner, [
@@ -311,8 +311,20 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     item('rmi_sample_sun_salad', sundayDinner.id, salad.id, 'salad', 25, { sourceTemplateId: sundayTemplate.id, sourceTemplateItemId: 'tli_sample_salad' }),
     item('rmi_sample_sun_bun', sundayDinner.id, buns.id, 'bread', 30, { sourceTemplateId: sundayTemplate.id, sourceTemplateItemId: 'tli_sample_bun' }),
   ]);
+  await repo.saveMeal(sundaySnack, [
+    item('rmi_sample_sun_snack_salad', sundaySnack.id, salad.id, 'other', 10),
+  ]);
   await repo.saveMeal(mondayBreakfast, [
     item('rmi_sample_mon_pancakes', mondayBreakfast.id, pancakes.id, 'main', 10),
     item('rmi_sample_mon_eggs', mondayBreakfast.id, eggs.id, 'side', 20),
   ]);
+  await repo.savePantryItem({
+    id: 'pan_sample_beef',
+    ingredientId: 'ing_sample_beef',
+    storageLocation: 'Freezer',
+    quantity: 8,
+    unit: 'lb',
+    notes: 'Sample on-hand amount',
+    updatedAt: new Date().toISOString(),
+  });
 }

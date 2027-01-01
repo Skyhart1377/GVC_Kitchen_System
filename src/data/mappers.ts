@@ -151,7 +151,6 @@ export function toMealTemplate(row: Row): MealTemplate {
     drinks: text(row, 'drinks'),
     dressings: text(row, 'dressings'),
     pansAndUtensils: text(row, 'pansAndUtensils'),
-    chaferCount: count(row, 'chaferCount'),
     prepTimeline: row.prepTimeline ?? '',
   };
 }
@@ -167,7 +166,6 @@ export function fromMealTemplate(item: MealTemplate): Row {
     drinks: (item.drinks ?? '').trim(),
     dressings: (item.dressings ?? '').trim(),
     pansAndUtensils: (item.pansAndUtensils ?? '').trim(),
-    chaferCount: fromCount(item.chaferCount ?? 0),
     prepTimeline: (item.prepTimeline ?? '').trim(),
   };
 }

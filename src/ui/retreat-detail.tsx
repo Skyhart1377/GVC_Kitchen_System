@@ -20,12 +20,12 @@ import { allDayDrinksLabel } from '../domain/calendar';
 import { href, type RetreatView } from './router';
 import { usePageQuery } from './search';
 import { RetreatCalendar } from './retreat-calendar';
-import { BoardPlan, GuestPreview, OrderingPlan, OvenPlan, PrepPlan } from './retreat-plans';
+import { BoardPlan, GuestPreview, OrderingPlan } from './retreat-plans';
 import { dietTone } from './tiles';
 import { useKitchen } from './kitchen';
 import { RetreatFields } from './retreats';
 import { MealSheet } from './meal-sheet';
-import { openMealBoard } from './popout';
+import { openMealBoard, openRetreatPopout } from './popout';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
 export function RetreatDetail({ id, editing, view }: { id: string; editing: boolean; view: RetreatView }) {
@@ -125,27 +125,6 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
         </span>
       ) : null}
       {view === 'calendar' ? <RetreatCalendar retreat={retreat} query={query} /> : null}
-      {view === 'prep' || view === 'oven' ? (
-        <div className="prep-print print-kind-prep">
-          <div className="no-print row-actions">
-            <button type="button" className="btn primary" onClick={() => window.print()}>
-              Print prep plan
-            </button>
-          </div>
-          <header className="prep-print-head">
-            <p className="brand-kicker">Grand View Camp</p>
-            <h2>{retreat.name}</h2>
-            <p>
-              {formatDateRange(retreat.startDate, retreat.endDate)} · Prep plan
-            </p>
-          </header>
-          <PrepPlan retreat={retreat} />
-          <section className="stack">
-            <h2>Oven plan</h2>
-            <OvenPlan retreat={retreat} />
-          </section>
-        </div>
-      ) : null}
       {view === 'ordering' ? <OrderingPlan retreat={retreat} /> : null}
       {view === 'guest' ? <GuestPreview retreat={retreat} /> : null}
       {view !== 'calendar' ? (
@@ -161,14 +140,12 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
           <p className="hint">No dietary needs</p>
         )
       ) : null}
-      {view === 'prep' && retreat.notes ? <p>{retreat.notes}</p> : null}
     </Page>
   );
 }
 
 const RETREAT_VIEWS: { id: RetreatView; label: string }[] = [
   { id: 'calendar', label: 'Calendar' },
-  { id: 'prep', label: 'Prep plan' },
   { id: 'ordering', label: 'Ordering' },
   { id: 'guest', label: 'Guest PDF' },
   { id: 'board', label: 'Pop-out' },
@@ -200,17 +177,16 @@ function RetreatViews({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [moreOpen]);
-  const active = view === 'oven' ? 'prep' : view;
   return (
     <div className="retreat-toolbar">
       <nav className="view-nav" aria-label="Retreat views">
         {RETREAT_VIEWS.map((item) =>
           item.id === 'board' ? (
-            <a key={item.id} className="btn small" href={href(`/retreats/${id}/board`)} target="_blank" rel="noopener">
+            <button key={item.id} type="button" className="btn small" onClick={() => openRetreatPopout(id)}>
               Pop-out
-            </a>
+            </button>
           ) : (
-            <a key={item.id} className={item.id === active ? 'btn small primary' : 'btn small'} href={href(item.id === 'calendar' ? `/retreats/${id}` : `/retreats/${id}/${item.id}`)}>
+            <a key={item.id} className={item.id === view ? 'btn small primary' : 'btn small'} href={href(item.id === 'calendar' ? `/retreats/${id}` : `/retreats/${id}/${item.id}`)}>
               {item.label}
             </a>
           ),

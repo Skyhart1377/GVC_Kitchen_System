@@ -320,6 +320,7 @@ export class KitchenRepository {
     const { headers, rows } = await this.readBundle(table);
     const index = rows.findIndex((existing) => existing.id === id);
     const next = stamp(index === -1 ? undefined : rows[index], row, now);
+    // Keep columns this save does not write, including the unused chafer note.
     const updated = index === -1 ? [...rows, next] : rows.map((existing, rowIndex) => (rowIndex === index ? { ...existing, ...next } : existing));
     await this.store.writeTable(table, rowsToGrid(headers, updated));
   }

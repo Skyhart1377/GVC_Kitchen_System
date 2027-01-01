@@ -4,18 +4,17 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { href, navSection, useRoute } from './router';
+import { href, isPopoutMode, navSection, useRoute } from './router';
 import { useKitchen } from './kitchen';
 import { useSearchBar } from './search';
 
 const LINKS = [
   { id: 'home', path: '/', label: 'Home' },
-  { id: 'ingredients', path: '/ingredients', label: 'Ingredients' },
-  { id: 'recipes', path: '/recipes', label: 'Recipes' },
-  { id: 'templates', path: '/templates', label: 'Templates' },
   { id: 'retreats', path: '/retreats', label: 'Retreats' },
+  { id: 'meal-blocks', path: '/meal-blocks', label: 'Meal Blocks' },
+  { id: 'recipes', path: '/recipes', label: 'Recipes' },
   { id: 'groups', path: '/groups', label: 'Groups' },
-  { id: 'pantry', path: '/pantry', label: 'Pantry' },
+  { id: 'inventory', path: '/inventory', label: 'Inventory' },
   { id: 'settings', path: '/settings', label: 'Settings' },
 ];
 
@@ -33,7 +32,8 @@ export function Shell({
   const kitchen = useKitchen();
   const search = useSearchBar();
   const [navOpen, setNavOpen] = useState(false);
-  const bare = route.name === 'retreat' && route.view === 'board';
+  // A kitchen-board route, or a retreat pop-out, hides the left menu and the top bar.
+  const bare = (route.name === 'retreat' && route.view === 'board') || isPopoutMode();
   const when = kitchen.cachedAt
     ? new Date(kitchen.cachedAt).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })
     : '';
@@ -43,7 +43,7 @@ export function Shell({
   }, [route]);
 
   if (bare) {
-    return <div className="shell is-board">{children}</div>;
+    return <div className={isPopoutMode() ? 'shell is-board is-popout' : 'shell is-board'}>{children}</div>;
   }
 
   return (

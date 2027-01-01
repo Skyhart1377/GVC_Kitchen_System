@@ -1,6 +1,6 @@
 /**
- * The other ways to read one retreat: prep amounts, ovens, the grocery list,
- * the guest sheet, and the tall screen in the kitchen.
+ * The other ways to read one retreat: the grocery list, the guest sheet,
+ * and the tall screen in the kitchen. Oven steps live on each meal's prep page.
  */
 
 import { mealSlotLabel } from '../domain/catalog';
@@ -8,83 +8,14 @@ import { countStack, drinksForMeal, serveTime } from '../domain/calendar';
 import { formatDate, formatDateRange } from '../domain/dates';
 import { itemsForMeal, mealsOnDate, scheduledDates } from '../domain/menu';
 import { buildGrocery } from '../domain/ordering';
-import { presentMeal } from '../domain/archive';
 import type { Retreat } from '../domain/models';
 import { storageLabel } from '../domain/storage';
 import { href } from './router';
 import { useKitchen } from './kitchen';
-import { MealSheet, OvenPlanView } from './meal-sheet';
 import { StorageIcon } from './tiles';
 import { usePageQuery } from './search';
 import { GuestMenuPage } from './guest-menu';
 
-export function PrepPlan({ retreat }: { retreat: Retreat }) {
-  const { data } = useKitchen();
-  const query = usePageQuery().trim().toLowerCase();
-  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
-  const dates = scheduledDates(meals).filter((date) => {
-    if (!query) return true;
-    return mealsOnDate(meals, date).some((meal) => mealMatches(data, meal, query));
-  });
-  if (dates.length === 0) return <p className="hint">{meals.length === 0 ? 'No meals scheduled yet.' : 'Nothing matches that search.'}</p>;
-  return (
-    <div className="stack">
-      {dates.map((date) => (
-        <section key={date} className="day-block">
-          <h2>{formatDate(date)}</h2>
-          {mealsOnDate(meals, date).map((meal) => {
-            const presented = presentMeal(data, retreat, meal);
-            return (
-              <article key={meal.id} className="meal">
-                <h3>
-                  {mealSlotLabel(meal.mealSlot)} · {serveTime(retreat, meal.mealSlot, meal)}
-                  {meal.name ? (
-                    <>
-                      {' · '}
-                      <a href={href(`/retreats/${retreat.id}/meals/${meal.id}`)}>{meal.name}</a>
-                    </>
-                  ) : (
-                    <>
-                      {' · '}
-                      <a href={href(`/retreats/${retreat.id}/meals/${meal.id}`)}>Open meal</a>
-                    </>
-                  )}
-                </h3>
-                <p className="hint">{presented.people} to feed</p>
-                <MealSheet presented={presented} />
-              </article>
-            );
-          })}
-        </section>
-      ))}
-    </div>
-  );
-}
-
-export function OvenPlan({ retreat }: { retreat: Retreat }) {
-  const { data } = useKitchen();
-  const meals = data.retreatMeals.filter((meal) => meal.retreatId === retreat.id);
-  const dates = scheduledDates(meals);
-  if (dates.length === 0) return <p className="hint">No meals scheduled yet.</p>;
-  return (
-    <div className="stack">
-      {dates.map((date) => (
-        <section key={date} className="day-block">
-          <h2>{formatDate(date)}</h2>
-          {mealsOnDate(meals, date).map((meal) => (
-            <article key={meal.id} className="meal">
-              <h3>
-                {mealSlotLabel(meal.mealSlot)} · {serveTime(retreat, meal.mealSlot, meal)}
-                {meal.name ? ` · ${meal.name}` : ''}
-              </h3>
-              <OvenPlanView plan={presentMeal(data, retreat, meal).oven} />
-            </article>
-          ))}
-        </section>
-      ))}
-    </div>
-  );
-}
 
 export function OrderingPlan({ retreat }: { retreat: Retreat }) {
   const { data } = useKitchen();
@@ -194,15 +125,3 @@ export function BoardPlan({ retreat }: { retreat: Retreat }) {
   );
 }
 
-function mealMatches(
-  data: { retreatMealItems: { retreatMealId: string; recipeId: string }[]; recipes: { id: string; name: string }[] },
-  meal: { id: string; name: string },
-  needle: string,
-): boolean {
-  if (meal.name.toLowerCase().includes(needle)) return true;
-  return data.retreatMealItems.some((item) => {
-    if (item.retreatMealId !== meal.id) return false;
-    const name = data.recipes.find((recipe) => recipe.id === item.recipeId)?.name ?? '';
-    return name.toLowerCase().includes(needle);
-  });
-}

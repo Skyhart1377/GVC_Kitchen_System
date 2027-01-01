@@ -88,7 +88,6 @@ export interface MealTemplate {
   drinks: string;
   dressings: string;
   pansAndUtensils: string;
-  chaferCount: number;
   prepTimeline: string;
 }
 

@@ -136,8 +136,9 @@ function SlotRow({
   return (
     <>
       <div className="cal-slot">
-        <strong>{mealSlotLabel(slot)}</strong>
-        <small>{serveTime(retreat, slot)}</small>
+        {/* Evening snack has no clock time. Other meals still show theirs. */}
+        <strong>{slot === 'snack' ? 'Evening snack' : mealSlotLabel(slot)}</strong>
+        {slot === 'snack' ? null : <small>{serveTime(retreat, slot)}</small>}
       </div>
       {dates.map((date) => {
         const inSlot = mealsOnDate(meals, date).filter((meal) => meal.mealSlot === slot);
@@ -150,6 +151,7 @@ function SlotRow({
         const dim = Boolean(needle) && !haystack.includes(needle);
         const lastSlot = slot === 'snack';
         const todayClass = date === today ? (lastSlot ? 'cal-cell is-today is-today-end' : 'cal-cell is-today') : 'cal-cell';
+        const chips = dietaryChips(retreat);
         return (
           <div key={`${slot}-${date}`} className={todayClass}>
             <div className={dim ? 'cal-main is-dim' : 'cal-main'}>
@@ -158,10 +160,20 @@ function SlotRow({
                   <a href={href(`/retreats/${retreat.id}/meals/${meal.id}`)}>{meal.name}</a>
                 </p>
               ) : null}
+              {total !== null ? <p className="cal-headcount">{total} to feed</p> : null}
               {names.length === 0 ? <p className="hint">—</p> : <ul className="cal-dishes">{names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}</ul>}
               {drinks ? <p className="cal-drinks">Drinks: {drinks}</p> : <p className="cal-drinks">Drinks: —</p>}
+              {/* Dietary counts are retreat-wide. Every meal shows the same chips. */}
+              {meal && chips.length > 0 ? (
+                <p className="cal-chips">
+                  {chips.map((chip) => (
+                    <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
+                      {chip.count} {chip.label}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
             </div>
-            {total !== null ? <p className="cal-total">{total}</p> : null}
           </div>
         );
       })}
@@ -169,11 +181,14 @@ function SlotRow({
   );
 }
 
-function dishNames(data: { retreatMealItems: { retreatMealId: string; recipeId: string; sortOrder: number }[]; recipes: { id: string; name: string }[] }, meal: RetreatMeal): string[] {
+function dishNames(
+  data: { retreatMealItems: { retreatMealId: string; recipeId: string; sortOrder: number; isCustom?: string; customLabel?: string }[]; recipes: { id: string; name: string }[] },
+  meal: RetreatMeal,
+): string[] {
   return data.retreatMealItems
     .filter((item) => item.retreatMealId === meal.id)
     .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((item) => data.recipes.find((recipe) => recipe.id === item.recipeId)?.name)
+    .map((item) => (item.isCustom === 'yes' ? item.customLabel || 'Note' : data.recipes.find((recipe) => recipe.id === item.recipeId)?.name))
     .filter((name): name is string => Boolean(name));
 }
 
