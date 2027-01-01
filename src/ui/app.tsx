@@ -9,15 +9,15 @@ import { clearConnection, loadConnection, writeConnection, type Connection } fro
 import { CalendarScreen } from './calendar';
 import { HomeScreen } from './home';
 import { IngredientsScreen } from './ingredients';
+import { InventoryScreen } from './inventory';
 import { KitchenProvider } from './kitchen';
 import { RecipesScreen } from './recipes';
 import { KitchenMode } from './kitchen-mode';
-import { PantryScreen } from './pantry';
 import { MealPrepPage } from './meal-prep';
 import { MealBoard } from './popout';
 import { RetreatDetail } from './retreat-detail';
 import { NewRetreat, RetreatList } from './retreats';
-import { useRoute } from './router';
+import { isPopoutMode, retreatIdForRoute, useRoute } from './router';
 import { SettingsScreen } from './settings';
 import { SetupScreen, SignInScreen } from './setup';
 import { Shell } from './shell';
@@ -190,19 +190,29 @@ function Framed({
   onChangeConnection: () => void;
 }) {
   const route = useRoute();
+  const popout = isPopoutMode();
+  const popoutRetreat = popout ? retreatIdForRoute(route) ?? sessionStorage.getItem('gvc.popout-retreat') : null;
+  useEffect(() => {
+    if (!popout || !popoutRetreat) return;
+    sessionStorage.setItem('gvc.popout-retreat', popoutRetreat);
+    const staysOnRetreat = retreatIdForRoute(route) === popoutRetreat;
+    // Recipe and ingredient pages can open from a meal, then Back returns to the retreat.
+    const detailPage = route.name === 'ingredient' || route.name === 'recipe' || route.name === 'template';
+    if (!staysOnRetreat && !detailPage) window.location.hash = `/retreats/${popoutRetreat}?popout=1`;
+  }, [popout, popoutRetreat, route]);
   if (route.name === 'popout') return <MealBoard retreatId={route.retreatId} mealId={route.mealId} />;
   let screen = <HomeScreen />;
   if (route.name === 'meal-prep') screen = <MealPrepPage retreatId={route.retreatId} mealId={route.mealId} />;
   else if (route.name === 'settings') {
     screen = <SettingsScreen theme={theme} onToggleTheme={onToggleTheme} onSignOut={onSignOut} onChangeConnection={onChangeConnection} />;
-  } else if (route.name === 'ingredients' || route.name === 'ingredient') screen = <IngredientsScreen />;
+  } else if (route.name === 'ingredient') screen = <IngredientsScreen />;
+  else if (route.name === 'inventory' || route.name === 'ingredients' || route.name === 'pantry') screen = <InventoryScreen tab={route.name === 'inventory' ? route.tab : route.name === 'pantry' ? 'pantry' : 'ingredients'} />;
   else if (route.name === 'recipes' || route.name === 'recipe') screen = <RecipesScreen />;
   else if (route.name === 'templates' || route.name === 'template') screen = <TemplatesScreen />;
   else if (route.name === 'groups' || route.name === 'group') screen = <GroupsScreen />;
   else if (route.name === 'retreats') screen = <RetreatList />;
   else if (route.name === 'retreat-new') screen = <NewRetreat />;
   else if (route.name === 'weeks') screen = <CalendarScreen id={route.id} />;
-  else if (route.name === 'pantry') screen = <PantryScreen />;
   else if (route.name === 'retreat' && route.kitchen) screen = <KitchenMode id={route.id} />;
   else if (route.name === 'retreat') screen = <RetreatDetail id={route.id} editing={route.editing} view={route.view} />;
   else if (route.name !== 'home') {

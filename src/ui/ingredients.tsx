@@ -19,7 +19,7 @@ export function IngredientsScreen() {
   return <IngredientList />;
 }
 
-function IngredientList() {
+export function IngredientList({ embedded = false }: { embedded?: boolean }) {
   const { data, canEdit } = useKitchen();
   const query = usePageQuery();
   const [detailsId, setDetailsId] = useState<string | null>(null);
@@ -39,15 +39,26 @@ function IngredientList() {
       }))
     : [];
 
-  return (
-    <Page>
-      <PageHead title="Ingredients" lede="Each food is stored once. Recipes link to it, so the name and allergens stay in one place.">
-        {canEdit ? (
-          <a className="btn primary" href={href('/ingredients/new')}>
-            Add ingredient
-          </a>
-        ) : null}
-      </PageHead>
+  const body = (
+    <>
+      {embedded ? (
+        <div className="section-head">
+          <h2>Ingredients</h2>
+          {canEdit ? (
+            <a className="btn primary" href={href('/ingredients/new')}>
+              Add ingredient
+            </a>
+          ) : null}
+        </div>
+      ) : (
+        <PageHead title="Ingredients" lede="Each food is stored once. Recipes link to it, so the name and allergens stay in one place.">
+          {canEdit ? (
+            <a className="btn primary" href={href('/ingredients/new')}>
+              Add ingredient
+            </a>
+          ) : null}
+        </PageHead>
+      )}
       <div className="toolbar">
         <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
           <option>All</option>
@@ -109,8 +120,11 @@ function IngredientList() {
           </a>
         </QuickDrawer>
       ) : null}
-    </Page>
+    </>
   );
+
+  if (embedded) return body;
+  return <Page>{body}</Page>;
 }
 
 function IngredientEditor({ id }: { id: string }) {
@@ -120,7 +134,7 @@ function IngredientEditor({ id }: { id: string }) {
     return (
       <Page narrow>
         <PageHead title="Ingredient not found" />
-        <a href={href('/ingredients')}>Back to ingredients</a>
+        <a href={href('/inventory')}>Back to inventory</a>
       </Page>
     );
   }
@@ -144,7 +158,7 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
     setError(null);
     try {
       await kitchen.saveIngredient(draft);
-      window.location.hash = '/ingredients';
+      window.location.hash = href('/inventory').slice(1);
     } catch (caught) {
       setError(errorText(caught));
       setBusy(false);
@@ -159,7 +173,7 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
     setBusy(true);
     try {
       await kitchen.deleteIngredient(draft.id);
-      window.location.hash = '/ingredients';
+      window.location.hash = href('/inventory').slice(1);
     } catch (caught) {
       setError(errorText(caught));
       setBusy(false);
@@ -254,7 +268,7 @@ function IngredientForm({ initial, isNew }: { initial: Ingredient; isNew: boolea
               {busy ? 'Saving…' : 'Save ingredient'}
             </button>
           ) : null}
-          <a className="btn quiet" href={href('/ingredients')}>
+          <a className="btn quiet" href={href('/inventory')}>
             Back
           </a>
           {kitchen.canEdit && !isNew ? <ConfirmButton label="Delete" question="Delete this ingredient?" onConfirm={remove} disabled={busy} /> : null}

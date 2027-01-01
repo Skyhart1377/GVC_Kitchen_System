@@ -2,6 +2,7 @@
  * One meal's prep page: the meal block card, then the whole-meal recipe card.
  * Ready checkboxes stay on this device in localStorage, so they need no sheet column.
  * The chef count is also stored on this device.
+ * Oven steps and the print button used to live on the whole-retreat prep plan.
  */
 
 import { useState } from 'react';
@@ -23,6 +24,7 @@ import type { Retreat, RetreatMeal } from '../domain/models';
 import { presentMeal } from '../domain/archive';
 import { href } from './router';
 import { useKitchen } from './kitchen';
+import { OvenPlanView } from './meal-sheet';
 import { Page } from './widgets';
 
 const CHEF_KEY = 'gvc.chef-count';
@@ -175,7 +177,6 @@ function MealPrepBody({
           ) : null}
           <p className="chafer-box">{chafers.label}</p>
           {presented.service?.pansAndUtensils ? <p className="hint">Pans and utensils: {presented.service.pansAndUtensils}</p> : null}
-          {(presented.service?.chaferCount ?? 0) > 0 ? <p className="hint">Chafer note: {presented.service?.chaferCount}</p> : null}
         </div>
         <aside className="prep-clock">
           <h3>Prep timeline</h3>
@@ -201,6 +202,7 @@ function MealPrepBody({
           </table>
         </aside>
       </div>
+      <OvenPlanView plan={presented.oven} />
     </section>
   );
 
@@ -227,18 +229,22 @@ function MealPrepBody({
           <div key={column.label} className="cook-column">
             {chefs > 1 ? <h3>{column.label}</h3> : null}
             <h3>Ingredients</h3>
-            {column.dishes.map((dish) => (
-              <div key={`${column.label}-${dish.id}-ing`}>
-                <p>
-                  <strong>{dish.name}</strong>
-                </p>
-                <ul>
-                  {dish.ingredients.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <div className="dish-cards">
+              {column.dishes.map((dish) => (
+                <article key={`${column.label}-${dish.id}-ing`} className="dish-card">
+                  <h4>{dish.name}</h4>
+                  {dish.ingredients.length === 0 ? (
+                    <p className="hint">No ingredient lines yet.</p>
+                  ) : (
+                    <ul>
+                      {dish.ingredients.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                </article>
+              ))}
+            </div>
             <h3>Steps</h3>
             <ol>
               {column.dishes.flatMap((dish) =>

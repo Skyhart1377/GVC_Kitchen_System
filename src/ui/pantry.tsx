@@ -9,7 +9,7 @@ import { href } from './router';
 import { useKitchen } from './kitchen';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, Page, PageHead, SearchField } from './widgets';
 
-export function PantryScreen() {
+export function PantryScreen({ embedded = false }: { embedded?: boolean }) {
   const kitchen = useKitchen();
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState('All');
@@ -51,9 +51,16 @@ export function PantryScreen() {
     }
   }
 
-  return (
-    <Page>
-      <PageHead title="Pantry" lede="What is on hand, and where it sits. This is the same Pantry tab Demeter can edit in the spreadsheet." />
+  const body = (
+    <>
+      {embedded ? (
+        <div className="section-head">
+          <h2>Pantry</h2>
+        </div>
+      ) : (
+        <PageHead title="Pantry" lede="What is on hand, and where it sits. This is the same Pantry tab Demeter can edit in the spreadsheet." />
+      )}
+      {embedded ? <p className="hint">What is on hand, and where it sits. This is the same Pantry tab Demeter can edit in the spreadsheet.</p> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <div className="browse">
         <aside className="filters card pad">
@@ -149,6 +156,9 @@ export function PantryScreen() {
           </datalist>
         </div>
       </div>
-    </Page>
+    </>
   );
+
+  if (embedded) return body;
+  return <Page>{body}</Page>;
 }

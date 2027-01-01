@@ -62,7 +62,6 @@ export function ServiceNotes({ service }: { service: TemplateService }) {
       {service.drinks ? <p><strong>Drinks. </strong>{service.drinks}</p> : null}
       {service.dressings ? <p><strong>Dressings. </strong>{service.dressings}</p> : null}
       {service.pansAndUtensils ? <p><strong>Pans and utensils. </strong>{service.pansAndUtensils}</p> : null}
-      {service.chaferCount > 0 ? <p><strong>Chafers. </strong>{service.chaferCount}</p> : null}
       {service.prepTimeline ? <p><strong>Prep. </strong>{service.prepTimeline}</p> : null}
     </section>
   );

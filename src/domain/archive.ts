@@ -190,7 +190,6 @@ export interface TemplateService {
   drinks: string;
   dressings: string;
   pansAndUtensils: string;
-  chaferCount: number;
   prepTimeline: string;
 }
 
@@ -295,12 +294,11 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
     }
   }
   const template = data.mealTemplates.find((item) => item.id === meal.templateId);
-  const service = template && (template.drinks || template.dressings || template.pansAndUtensils || template.chaferCount || template.prepTimeline)
+  const service = template && (template.drinks || template.dressings || template.pansAndUtensils || template.prepTimeline)
     ? {
         drinks: template.drinks,
         dressings: template.dressings,
         pansAndUtensils: template.pansAndUtensils,
-        chaferCount: template.chaferCount,
         prepTimeline: template.prepTimeline,
       }
     : null;

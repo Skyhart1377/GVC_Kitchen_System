@@ -32,16 +32,16 @@ function TemplateList() {
 
   return (
     <Page>
-      <PageHead title="Meal templates" lede="Reusable meals made of live recipes. A template points at those recipes. It does not copy them.">
+      <PageHead title="Meal blocks" lede="Reusable meals made of live recipes. A meal block points at those recipes. It does not copy them.">
         {canEdit ? (
-          <a className="btn primary" href={href('/templates/new')}>
-            Add template
+          <a className="btn primary" href={href('/meal-blocks/new')}>
+            Add meal block
           </a>
         ) : null}
       </PageHead>
       {items.length === 0 ? (
         <Empty>
-          <p>{data.mealTemplates.length === 0 ? 'No meal templates yet.' : 'Nothing matches that search.'}</p>
+          <p>{data.mealTemplates.length === 0 ? 'No meal blocks yet.' : 'Nothing matches that search.'}</p>
         </Empty>
       ) : (
         <TileGrid>
@@ -51,11 +51,11 @@ function TemplateList() {
             return (
               <SmallTile
                 key={template.id}
-                href={href(`/templates/${template.id}`)}
+                href={href(`/meal-blocks/${template.id}`)}
                 name={template.name}
                 tags={[
                   { text: count === 1 ? '1 recipe' : `${count} recipes` },
-                  { text: blurb ? blurb.slice(0, 28) : 'Meal template' },
+                  { text: blurb ? blurb.slice(0, 28) : 'Meal block' },
                 ]}
               />
             );
@@ -72,8 +72,8 @@ function TemplateEditor({ id }: { id: string }) {
   if (id !== 'new' && !existing) {
     return (
       <Page narrow>
-        <PageHead title="Template not found" />
-        <a href={href('/templates')}>Back to templates</a>
+        <PageHead title="Meal block not found" />
+        <a href={href('/meal-blocks')}>Back to meal blocks</a>
       </Page>
     );
   }
@@ -114,7 +114,7 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
     setError(null);
     try {
       await kitchen.saveTemplate(template, items);
-      window.location.hash = '/templates';
+      window.location.hash = href('/meal-blocks').slice(1);
     } catch (caught) {
       setError(errorText(caught));
       setBusy(false);
@@ -129,7 +129,7 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
     setBusy(true);
     try {
       await kitchen.deleteTemplate(template.id);
-      window.location.hash = '/templates';
+      window.location.hash = href('/meal-blocks').slice(1);
     } catch (caught) {
       setError(errorText(caught));
       setBusy(false);
@@ -138,7 +138,7 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
 
   return (
     <Page>
-      <PageHead title={isNew ? 'New meal template' : template.name || 'Meal template'} lede="Dishes here are links. Editing the recipe updates every future use. A side swap on one retreat does not change this template." />
+      <PageHead title={isNew ? 'New meal block' : template.name || 'Meal block'} lede="Dishes here are links. Editing the recipe updates every future use. A side swap on one retreat does not change this meal block." />
       <form className="stack" onSubmit={onSubmit(save)}>
         {error ? <Notice tone="bad">{error}</Notice> : null}
         <Field label="Name">
@@ -233,9 +233,6 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
         <Field label="Pans and utensils">
           <textarea rows={2} value={template.pansAndUtensils} onChange={(event) => setTemplate({ ...template, pansAndUtensils: event.target.value })} />
         </Field>
-        <Field label="Chafers">
-          <input type="number" min={0} step={1} value={template.chaferCount || ''} onChange={(event) => setTemplate({ ...template, chaferCount: Number(event.target.value) || 0 })} />
-        </Field>
         <Field label="Prep timeline">
           <textarea rows={3} value={template.prepTimeline} onChange={(event) => setTemplate({ ...template, prepTimeline: event.target.value })} />
         </Field>
@@ -245,13 +242,13 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
         <div className="row-actions">
           {kitchen.canEdit ? (
             <button className="btn primary" type="submit" disabled={busy}>
-              {busy ? 'Saving…' : 'Save template'}
+              {busy ? 'Saving…' : 'Save meal block'}
             </button>
           ) : null}
-          <a className="btn quiet" href={href('/templates')}>
+          <a className="btn quiet" href={href('/meal-blocks')}>
             Back
           </a>
-          {kitchen.canEdit && !isNew ? <ConfirmButton label="Delete" question="Delete this template?" onConfirm={remove} disabled={busy} /> : null}
+          {kitchen.canEdit && !isNew ? <ConfirmButton label="Delete" question="Delete this meal block?" onConfirm={remove} disabled={busy} /> : null}
         </div>
         {usedBy.length > 0 ? <p className="hint">Placed on: {usedBy.join(', ')}. Removing a side there does not change this template.</p> : null}
       </form>

@@ -204,6 +204,28 @@ describe('kitchen repository', () => {
     });
   });
 
+  it('leaves the unused chafer note on the sheet when a meal block is saved', async () => {
+    const store = new MemoryTableStore();
+    const repo = new KitchenRepository(store);
+    await repo.ensureSchema();
+    const headers = [...TABLE_HEADERS.MealTemplates];
+    const row = headers.map((header) => {
+      if (header === 'id') return 'tpl_note';
+      if (header === 'name') return 'Burger Bar';
+      if (header === 'chaferCount') return 'keep me';
+      if (header === 'createdAt' || header === 'updatedAt') return 't0';
+      return '';
+    });
+    await store.writeTable('MealTemplates', [headers, row]);
+    await repo.saveTemplate({ ...blankTemplate(), id: 'tpl_note', name: 'Burger Bar', createdAt: 't0' }, []);
+    const grid = await store.readTable('MealTemplates');
+    const chaferIndex = (grid[0] ?? []).indexOf('chaferCount');
+    expect(chaferIndex).toBeGreaterThan(-1);
+    expect(grid[1]?.[chaferIndex]).toBe('keep me');
+    const book = await repo.load();
+    expect(book.mealTemplates[0]).not.toHaveProperty('chaferCount');
+  });
+
   it('reports missing tabs and still reads the tabs that exist', async () => {
     const repo = new KitchenRepository(new MemoryTableStore());
     const book = await repo.load();

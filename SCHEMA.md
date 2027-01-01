@@ -87,7 +87,7 @@ A reusable meal name, such as Burger Bar.
 | drinks | Drinks that go with this meal | Text |
 | dressings | Dressings and condiments | Text |
 | pansAndUtensils | Pans and utensils to set out | Text |
-| chaferCount | How many chafers | Whole number. `0` or blank means not set |
+| chaferCount | Old chafer note. The app ignores this column and leaves existing values alone. | Text or number, unused |
 | prepTimeline | What to do ahead, in order | Text |
 
 ## MealTemplateItems

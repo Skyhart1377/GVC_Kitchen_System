@@ -723,11 +723,16 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .cal-cell.is-today { box-shadow: inset 2px 0 0 var(--golden-edge), inset -2px 0 0 var(--golden-edge); }
 .cal-cell.is-today-end { box-shadow: inset 2px 0 0 var(--golden-edge), inset -2px 0 0 var(--golden-edge), inset 0 -2px 0 var(--golden-edge); border-radius: 0 0 8px 8px; }
 .cal-slot { padding: 0.4rem; display: grid; align-content: start; }
-.cal-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; align-items: start; min-height: 4.6rem; }
-.cal-meal-name { margin: 0 0 0.15rem; font-weight: 650; font-size: 0.82rem; }
+.cal-cell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; align-items: start; min-height: 4.6rem; }
+.cal-meal-name { margin: 0 0 0.1rem; font-weight: 750; font-size: 0.98rem; }
+.cal-meal-name a { font-weight: 750; }
+.cal-headcount { margin: 0 0 0.2rem; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
 .cal-total { margin: 0; font-weight: 700; font-size: 0.95rem; }
 .cal-dishes { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; }
+.cal-dishes li { display: block; }
 .cal-drinks { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.75rem; }
+.cal-chips { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0.35rem 0 0; }
+.cal-chips .chip { font-size: 0.65rem; padding: 0.08rem 0.4rem; }
 .is-dim { opacity: 0.35; }
 .count-stack { margin: 0; min-width: 4.4rem; font-size: 0.72rem; }
 .count-stack div { display: flex; justify-content: space-between; gap: 0.45rem; }
@@ -999,6 +1004,17 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .recipe-meta { margin: 0; font-style: italic; color: var(--muted); }
 .cook-columns { display: grid; gap: 0.8rem; }
 .cook-columns.is-split { grid-template-columns: 1fr; }
+.dish-cards { display: grid; gap: 0.55rem; }
+.dish-card {
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+}
+.dish-card h4 { margin: 0 0 0.3rem; font-size: 0.98rem; }
+.dish-card ul { margin: 0; padding-left: 1.1rem; }
+.inventory-tabs { margin: 0 0 0.8rem; }
+.shell.is-board .workspace, .shell.is-popout { display: block; }
 .card-switch, .chef-switch { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 @media (min-width: 1400px) {
   .meal-prep-cards { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
