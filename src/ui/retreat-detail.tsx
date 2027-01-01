@@ -180,6 +180,15 @@ function RetreatViews({
   const retreat = kitchen.data.retreats.find((item) => item.id === id);
   const [moreOpen, setMoreOpen] = useState(false);
   const [cloneOpen, setCloneOpen] = useState(false);
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    function onDoc(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('.more-menu')) setMoreOpen(false);
+    }
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [moreOpen]);
   const active = view === 'oven' ? 'prep' : view;
   return (
     <div className="retreat-toolbar">
