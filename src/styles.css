@@ -646,6 +646,49 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 
 .view-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .view-nav a { text-decoration: none; }
+.retreat-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.retreat-toolbar-end { display: flex; gap: 0.35rem; align-items: flex-start; }
+.more-menu { position: relative; }
+.more-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 12;
+  min-width: 12.5rem;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4rem;
+  background: var(--tile);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.more-label {
+  margin: 0.15rem 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.more-panel a, .more-panel button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  color: var(--text);
+  min-height: 36px;
+}
+.more-panel a:hover, .more-panel button:hover { background: var(--bg-sunken); }
 
 .drawer-root { position: fixed; inset: 0; z-index: 40; }
 .drawer-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(24, 21, 18, 0.5); }
