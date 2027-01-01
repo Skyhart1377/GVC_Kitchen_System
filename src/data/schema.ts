@@ -149,7 +149,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'isCustom',
     'customLabel',
   ],
-  RecipeSwaps: ['id', 'recipeId', 'dietaryTag', 'swapRecipeId'],
+  RecipeSwaps: ['id', 'recipeId', 'dietaryTag', 'swapRecipeId', 'guestLabel'],
   SnapshotRecipes: [
     'id',
     'retreatId',
@@ -183,7 +183,7 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
     'foodRole',
     'yieldPercent',
   ],
-  SnapshotSwaps: ['id', 'retreatId', 'sourceRecipeId', 'dietaryTag', 'swapSourceRecipeId'],
+  SnapshotSwaps: ['id', 'retreatId', 'sourceRecipeId', 'dietaryTag', 'swapSourceRecipeId', 'guestLabel'],
   RecipeNotes: ['id', 'recipeId', 'note', 'createdAt'],
   GroupProfiles: [
     'id',

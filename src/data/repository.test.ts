@@ -165,6 +165,24 @@ describe('kitchen repository', () => {
     expect(after.retreats[0]?.archivedAt).toBe('2027-03-20T00:00:00.000Z');
   });
 
+  it('loads an old recipe swap that has no guestLabel column', async () => {
+    const store = new MemoryTableStore();
+    const repo = new KitchenRepository(store);
+    await repo.ensureSchema();
+    await store.writeTable('RecipeSwaps', [
+      ['id', 'recipeId', 'dietaryTag', 'swapRecipeId'],
+      ['swp_old', 'rec_bun', 'gf', 'rec_gf'],
+    ]);
+    const book = await repo.load();
+    expect(book.recipeSwaps[0]).toEqual({
+      id: 'swp_old',
+      recipeId: 'rec_bun',
+      dietaryTag: 'gf',
+      swapRecipeId: 'rec_gf',
+      guestLabel: '',
+    });
+  });
+
   it('reports missing tabs and still reads the tabs that exist', async () => {
     const repo = new KitchenRepository(new MemoryTableStore());
     const book = await repo.load();

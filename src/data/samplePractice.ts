@@ -220,7 +220,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
   await repo.saveRecipe(potatoes, [line('rli_sample_potato', potatoes.id, 'ing_sample_potato', 0.4, 'lb', 10)]);
   await repo.saveRecipe(roast, [line('rli_sample_roast', roast.id, 'ing_sample_roast', 0.35, 'lb', 10)]);
   await repo.saveRecipe(buns, [line('rli_sample_bun', buns.id, 'ing_sample_bun', 1, 'each', 10)], [
-    { id: 'swp_sample_gf', recipeId: buns.id, dietaryTag: 'gf', swapRecipeId: gfBuns.id },
+    { id: 'swp_sample_gf', recipeId: buns.id, dietaryTag: 'gf', swapRecipeId: gfBuns.id, guestLabel: 'GF bun' },
   ]);
   await repo.saveRecipe(gfBuns, [line('rli_sample_gfbun', gfBuns.id, 'ing_sample_gfbun', 1, 'each', 10)]);
   await repo.saveRecipe(pancakes, [line('rli_sample_flour', pancakes.id, 'ing_sample_flour', 0.12, 'lb', 10)]);

@@ -25,7 +25,6 @@ import { dietTone } from './tiles';
 import { useKitchen } from './kitchen';
 import { RetreatFields } from './retreats';
 import { MealSheet } from './meal-sheet';
-import { usePhoneOrTablet } from './kitchen-mode';
 import { openMealBoard } from './popout';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
@@ -74,7 +73,6 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
-  const narrow = usePhoneOrTablet();
   const archived = isArchived(retreat);
   const query = usePageQuery();
   if (view === 'board') return <BoardPlan retreat={retreat} />;
@@ -96,33 +94,7 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
       <PageHead
         title={retreat.name}
         lede={`${retreat.eventType ? `${retreat.eventType} · ` : ''}${retreat.season} ${retreat.year} · ${formatDateRange(retreat.startDate, retreat.endDate)} · All-day drinks: ${allDayDrinksLabel(retreat.allDayDrinks)}`}
-      >
-        {canEdit && !archived ? (
-          <a className="btn primary" href={href(`/retreats/${retreat.id}/edit`)}>
-            Edit menu
-          </a>
-        ) : null}
-        {narrow ? (
-          <a className="btn" href={href(`/retreats/${retreat.id}/kitchen`)}>
-            Kitchen mode
-          </a>
-        ) : null}
-        <a className="btn" href={href(`/retreats/${retreat.id}/calendar`)}>
-          Calendar
-        </a>
-        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/guest`)}>
-          Guest menu
-        </a>
-        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/wall`)}>
-          Wall menu
-        </a>
-        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/prep`)}>
-          Prep sheet
-        </a>
-        <a className="btn quiet" href={href('/retreats')}>
-          All retreats
-        </a>
-      </PageHead>
+      />
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {archived ? (
         <Notice>Archived {formatDate(retreat.archivedAt.slice(0, 10), false)}. This copy is frozen. Later recipe edits will not change it.</Notice>
@@ -132,33 +104,48 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
           {retreat.gfDfCount > 0 ? ' People who are both gluten-free and dairy-free are included on each of those lines.' : ''}
         </p>
       )}
-      {canEdit ? (
-        <div className="row-actions">
-          {!archived && !confirmArchive ? (
-            <button type="button" className="btn" onClick={() => setConfirmArchive(true)}>
-              Archive retreat
-            </button>
-          ) : null}
-          {!archived && confirmArchive ? (
-            <span className="confirm">
-              <span>Freeze this retreat? Later recipe edits will not change it.</span>
-              <button type="button" className="btn small" disabled={busy} onClick={() => void archive()}>
-                {busy ? 'Archiving…' : 'Yes, archive'}
-              </button>
-              <button type="button" className="btn quiet small" onClick={() => setConfirmArchive(false)}>
-                Cancel
-              </button>
-            </span>
-          ) : null}
-          <CloneRetreat source={retreat} />
-        </div>
-      ) : null}
       <HeadcountLine retreat={retreat} />
       <RetreatInsights retreat={retreat} />
-      <RetreatViews id={retreat.id} view={view} />
+      <RetreatViews
+        id={retreat.id}
+        view={view}
+        canEdit={canEdit}
+        archived={archived}
+        onAskArchive={() => setConfirmArchive(true)}
+      />
+      {confirmArchive && canEdit && !archived ? (
+        <span className="confirm">
+          <span>Freeze this retreat? Later recipe edits will not change it.</span>
+          <button type="button" className="btn small" disabled={busy} onClick={() => void archive()}>
+            {busy ? 'Archiving…' : 'Yes, archive'}
+          </button>
+          <button type="button" className="btn quiet small" onClick={() => setConfirmArchive(false)}>
+            Cancel
+          </button>
+        </span>
+      ) : null}
       {view === 'calendar' ? <RetreatCalendar retreat={retreat} query={query} /> : null}
-      {view === 'prep' ? <PrepPlan retreat={retreat} /> : null}
-      {view === 'oven' ? <OvenPlan retreat={retreat} /> : null}
+      {view === 'prep' || view === 'oven' ? (
+        <div className="prep-print print-kind-prep">
+          <div className="no-print row-actions">
+            <button type="button" className="btn primary" onClick={() => window.print()}>
+              Print prep plan
+            </button>
+          </div>
+          <header className="prep-print-head">
+            <p className="brand-kicker">Grand View Camp</p>
+            <h2>{retreat.name}</h2>
+            <p>
+              {formatDateRange(retreat.startDate, retreat.endDate)} · Prep plan
+            </p>
+          </header>
+          <PrepPlan retreat={retreat} />
+          <section className="stack">
+            <h2>Oven plan</h2>
+            <OvenPlan retreat={retreat} />
+          </section>
+        </div>
+      ) : null}
       {view === 'ordering' ? <OrderingPlan retreat={retreat} /> : null}
       {view === 'guest' ? <GuestPreview retreat={retreat} /> : null}
       {view !== 'calendar' && chips.length > 0 ? (
@@ -178,30 +165,97 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
 const RETREAT_VIEWS: { id: RetreatView; label: string }[] = [
   { id: 'calendar', label: 'Calendar' },
   { id: 'prep', label: 'Prep plan' },
-  { id: 'oven', label: 'Oven plan' },
   { id: 'ordering', label: 'Ordering' },
   { id: 'guest', label: 'Guest PDF' },
   { id: 'board', label: 'Pop-out' },
 ];
 
-function RetreatViews({ id, view }: { id: string; view: RetreatView }) {
+function RetreatViews({
+  id,
+  view,
+  canEdit,
+  archived,
+  onAskArchive,
+}: {
+  id: string;
+  view: RetreatView;
+  canEdit: boolean;
+  archived: boolean;
+  onAskArchive: () => void;
+}) {
+  const kitchen = useKitchen();
+  const retreat = kitchen.data.retreats.find((item) => item.id === id);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [cloneOpen, setCloneOpen] = useState(false);
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    function onDoc(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('.more-menu')) setMoreOpen(false);
+    }
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [moreOpen]);
+  const active = view === 'oven' ? 'prep' : view;
   return (
-    <nav className="view-nav" aria-label="Retreat views">
-      {RETREAT_VIEWS.map((item) =>
-        item.id === 'board' ? (
-          <a key={item.id} className="btn small" href={href(`/retreats/${id}/board`)} target="_blank" rel="noopener">
-            Pop-out
+    <div className="retreat-toolbar">
+      <nav className="view-nav" aria-label="Retreat views">
+        {RETREAT_VIEWS.map((item) =>
+          item.id === 'board' ? (
+            <a key={item.id} className="btn small" href={href(`/retreats/${id}/board`)} target="_blank" rel="noopener">
+              Pop-out
+            </a>
+          ) : (
+            <a key={item.id} className={item.id === active ? 'btn small primary' : 'btn small'} href={href(item.id === 'calendar' ? `/retreats/${id}` : `/retreats/${id}/${item.id}`)}>
+              {item.label}
+            </a>
+          ),
+        )}
+      </nav>
+      <div className="retreat-toolbar-end">
+        {canEdit && !archived ? (
+          <a className="btn small primary" href={href(`/retreats/${id}/edit`)}>
+            Edit menu
           </a>
-        ) : (
-          <a key={item.id} className={item.id === view ? 'btn small primary' : 'btn small'} href={href(item.id === 'calendar' ? `/retreats/${id}` : `/retreats/${id}/${item.id}`)}>
-            {item.label}
-          </a>
-        ),
-      )}
-      <a className="btn small" href={href(`/retreats/${id}/weeks`)}>
-        Weeks
-      </a>
-    </nav>
+        ) : null}
+        {canEdit ? (
+        <div className="more-menu">
+          <button type="button" className="btn small" aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((open) => !open)}>
+            ⋯ More
+          </button>
+          {moreOpen ? (
+            <div className="more-panel" role="menu">
+              {canEdit && retreat ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setCloneOpen(true);
+                  }}
+                >
+                  Copy to new dates
+                </button>
+              ) : null}
+              {canEdit && !archived ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onAskArchive();
+                  }}
+                >
+                  Archive retreat
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        ) : null}
+      </div>
+      {cloneOpen && retreat ? <CloneRetreat source={retreat} startOpen onClose={() => setCloneOpen(false)} /> : null}
+    </div>
   );
 }
 
@@ -781,9 +835,9 @@ async function placeRecipe(
   await kitchen.saveMeal(placed.meal, placed.items);
 }
 
-function CloneRetreat({ source }: { source: Retreat }) {
+function CloneRetreat({ source, startOpen = false, onClose }: { source: Retreat; startOpen?: boolean; onClose?: () => void }) {
   const kitchen = useKitchen();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [name, setName] = useState(`${source.name} copy`);
   const [startDate, setStartDate] = useState(source.startDate);
   const [endDate, setEndDate] = useState(source.endDate);
@@ -800,6 +854,11 @@ function CloneRetreat({ source }: { source: Retreat }) {
         Copy to new dates
       </button>
     );
+  }
+
+  function close() {
+    setOpen(false);
+    onClose?.();
   }
 
   async function save() {
@@ -869,7 +928,7 @@ function CloneRetreat({ source }: { source: Retreat }) {
         <button className="btn primary" type="submit" disabled={busy}>
           {busy ? 'Copying…' : 'Create the copy'}
         </button>
-        <button className="btn quiet" type="button" onClick={() => setOpen(false)}>
+        <button className="btn quiet" type="button" onClick={close}>
           Cancel
         </button>
       </div>

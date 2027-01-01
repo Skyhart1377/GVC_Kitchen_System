@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { daysWithMeals } from './calendar';
-import { blankRetreat } from './drafts';
+import { daysWithMeals, mealCellTotal } from './calendar';
+import { fitGuestMenu, GUEST_FONT_FLOOR_PT, glutenFreeSwapName, guestMenuSpanLabel } from './guestMenu';
+import { emptyKitchen } from './models';
+import { blankRecipe, blankRetreat } from './drafts';
 import { nextRetreatMeal, retreatDayProgress } from './home';
 import type { RetreatMeal } from './models';
 import { samplePinesDates } from '../data/samplePractice';
@@ -56,6 +58,21 @@ describe('home day and next meal', () => {
   });
 });
 
+describe('calendar cell totals', () => {
+  it('shows guests plus staff for the meal, including a meal override', () => {
+    const retreat = {
+      ...blankRetreat(),
+      guestCount: 40,
+      staffCount: 6,
+      adultCount: 28,
+      youthCount: 12,
+    };
+    expect(mealCellTotal(retreat)).toBe(46);
+    expect(mealCellTotal(retreat, { guestOverride: '', staffOverride: '' })).toBe(46);
+    expect(mealCellTotal(retreat, { guestOverride: '20', staffOverride: '4' })).toBe(24);
+  });
+});
+
 describe('hide empty calendar days', () => {
   it('keeps only days that have a meal, so Saturday drops out', () => {
     const dates = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'];
@@ -65,6 +82,45 @@ describe('hide empty calendar days', () => {
       { date: '2026-12-28' },
     ];
     expect(daysWithMeals(dates, meals)).toEqual(['2026-12-25', '2026-12-27', '2026-12-28']);
+  });
+});
+
+describe('guest menu fit', () => {
+  it('keeps a short weekend menu at the starting type size', () => {
+    const fit = fitGuestMenu({ dayCount: 3, mealRows: 4, maxCellLines: 6, showDrinks: true });
+    expect(fit.fits).toBe(true);
+    expect(fit.fontPt).toBe(11);
+  });
+
+  it('shrinks a busy six-day menu and never drops below the 7pt floor', () => {
+    const fit = fitGuestMenu({ dayCount: 6, mealRows: 4, maxCellLines: 10, showDrinks: true });
+    expect(fit.fontPt).toBeGreaterThanOrEqual(GUEST_FONT_FLOOR_PT);
+    expect(fit.fontPt).toBeLessThan(11);
+    expect(fit.fits).toBe(true);
+  });
+
+  it('warns instead of cutting when even the floor cannot fit', () => {
+    const fit = fitGuestMenu({ dayCount: 6, mealRows: 4, maxCellLines: 40, showDrinks: true });
+    expect(fit.fontPt).toBe(GUEST_FONT_FLOOR_PT);
+    expect(fit.fits).toBe(false);
+  });
+
+  it('names the menu from the first and last meal days', () => {
+    expect(guestMenuSpanLabel(['2027-01-08', '2027-01-09', '2027-01-10'])).toBe('Fri – Sun Menu');
+  });
+
+  it('uses the gluten-free swap recipe name and stays blank without a swap', () => {
+    const data = emptyKitchen();
+    const retreat = { ...blankRetreat(), id: 'ret', archivedAt: '' };
+    data.recipes.push(
+      { ...blankRecipe(), id: 'bun', name: 'Burger bun' },
+      { ...blankRecipe(), id: 'gfbun', name: 'Gluten-free bun' },
+    );
+    data.recipeSwaps.push({ id: 'swp', recipeId: 'bun', dietaryTag: 'gf', swapRecipeId: 'gfbun', guestLabel: '' });
+    expect(glutenFreeSwapName(data, retreat, 'bun')).toBe('Gluten-free bun');
+    data.recipeSwaps[0]!.guestLabel = 'GF bun';
+    expect(glutenFreeSwapName(data, retreat, 'bun')).toBe('GF bun');
+    expect(glutenFreeSwapName(data, retreat, 'gfbun')).toBe('');
   });
 });
 

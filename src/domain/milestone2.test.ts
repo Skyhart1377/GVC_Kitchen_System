@@ -122,7 +122,7 @@ describe('archive and dietary swaps', () => {
       { ...blankRecipe(), id: 'rec_gf', name: 'GF cake', servings: 1 },
     );
     data.recipeIngredients.push(line({ id: 'rli_bp', recipeId: 'rec_cake', ingredientId: 'ing_bp', amountPerServing: 1, unit: 'tsp' }));
-    data.recipeSwaps.push({ id: 'swp_1', recipeId: 'rec_cake', dietaryTag: 'gf', swapRecipeId: 'rec_gf' });
+    data.recipeSwaps.push({ id: 'swp_1', recipeId: 'rec_cake', dietaryTag: 'gf', swapRecipeId: 'rec_gf', guestLabel: '' });
     data.retreats.push({ ...blankRetreat(), id: 'ret_1', name: 'Spring group', guestCount: 80, staffCount: 6, gfCount: 5, startDate: '2027-03-14', endDate: '2027-03-14', season: 'Spring', year: '2027' });
     data.retreatMeals.push({
       id: 'rml_1',

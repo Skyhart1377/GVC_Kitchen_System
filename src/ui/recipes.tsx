@@ -164,6 +164,11 @@ function RecipeForm({
     for (const swap of initialSwaps) map[swap.dietaryTag] = swap.swapRecipeId;
     return map;
   });
+  const [guestLabels, setGuestLabels] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const swap of initialSwaps) map[swap.dietaryTag] = swap.guestLabel ?? '';
+    return map;
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const usage = isNew ? { templates: [], retreats: [], recipes: [] } : recipeUsage(recipe.id, kitchen.data);
@@ -186,7 +191,7 @@ function RecipeForm({
         const swapRecipeId = swaps[tag] ?? '';
         if (!swapRecipeId) return [];
         const existing = initialSwaps.find((swap) => swap.dietaryTag === tag);
-        return [{ id: existing?.id ?? createId('swp'), recipeId: recipe.id, dietaryTag: tag, swapRecipeId }];
+        return [{ id: existing?.id ?? createId('swp'), recipeId: recipe.id, dietaryTag: tag, swapRecipeId, guestLabel: guestLabels[tag] ?? '' }];
       });
       await kitchen.saveRecipe(recipe, lines, swapRows);
       window.location.hash = '/recipes';
@@ -299,18 +304,25 @@ function RecipeForm({
           <legend>Dietary substitutes</legend>
           <p className="hint">The main recipe still feeds everyone. A substitute is cooked extra, for the retreat’s count of that diet.</p>
           {DIETARY_TAGS.map(([tag, label]) => (
-            <Field key={tag} label={`${label} substitute`}>
-              <select value={swaps[tag] ?? ''} onChange={(event) => setSwaps({ ...swaps, [tag]: event.target.value })}>
-                <option value="">None</option>
-                {byName(kitchen.data.recipes)
-                  .filter((item) => item.id !== recipe.id)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-              </select>
-            </Field>
+            <div key={tag} className="stack">
+              <Field label={`${label} substitute`}>
+                <select value={swaps[tag] ?? ''} onChange={(event) => setSwaps({ ...swaps, [tag]: event.target.value })}>
+                  <option value="">None</option>
+                  {byName(kitchen.data.recipes)
+                    .filter((item) => item.id !== recipe.id)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+              {swaps[tag] ? (
+                <Field label={`${label} guest label`} hint="Short text on the guest menu, such as GF Noodles. Blank uses the substitute recipe name.">
+                  <input value={guestLabels[tag] ?? ''} onChange={(event) => setGuestLabels({ ...guestLabels, [tag]: event.target.value })} />
+                </Field>
+              ) : null}
+            </div>
           ))}
         </fieldset>
 
