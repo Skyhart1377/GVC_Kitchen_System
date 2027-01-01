@@ -4,7 +4,7 @@
  */
 
 import { mealSlotLabel } from '../domain/catalog';
-import { allDayDrinksLabel, countStack, dailyMealTotals, daysWithMeals, drinksForMeal, mealCellTotal, retreatDays, serveTime } from '../domain/calendar';
+import { countStack, dailyMealTotals, daysWithMeals, drinksForMeal, mealCellTotal, retreatDays, serveTime } from '../domain/calendar';
 import { monthDay, spanTooLong, todayISO, weekdayShort } from '../domain/dates';
 import { mealsOnDate } from '../domain/menu';
 import type { Retreat, RetreatMeal } from '../domain/models';
@@ -37,7 +37,7 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
         {retreatDays(retreat).length > 0 && dates.length === 0 ? <p className="hint">No meals are planned yet. Days with no meals stay hidden.</p> : null}
         {dates.length > 0 ? (
           <div className="cal-grid" style={{ gridTemplateColumns: `7.4rem repeat(${dates.length}, minmax(9.2rem, 1fr))` }}>
-            <div className="cal-corner" />
+            <AllDayDrinksCorner retreat={retreat} />
             {dates.map((date) => (
               <div key={date} className={date === today ? 'cal-head is-today' : 'cal-head'}>
                 <strong>{weekdayShort(date)}</strong>
@@ -110,9 +110,19 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
               ))}
             </ul>
           )}
-          <p className="hint">All-day drinks: {allDayDrinksLabel(retreat.allDayDrinks)}</p>
         </section>
       </aside>
+    </div>
+  );
+}
+
+/** Top-left cell of the retreat grid, including the pop-out calendar. */
+export function AllDayDrinksCorner({ retreat }: { retreat: Retreat }) {
+  const yes = retreat.allDayDrinks === 'yes';
+  return (
+    <div className="cal-corner">
+      <span className="cal-drinks-label">All-day drinks</span>
+      {yes ? <span className="drinks-chip is-yes">Yes</span> : <span className="drinks-chip is-no">No</span>}
     </div>
   );
 }

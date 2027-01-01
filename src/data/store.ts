@@ -13,4 +13,6 @@ export interface TableStore {
   addTable(name: string): Promise<void>;
   /** Optional. Used to remove the blank Sheet1 Google adds to a new file. */
   deleteTable?(name: string): Promise<void>;
+  /** Optional. Drop the in-memory sheet copy so the next read hits Google again. */
+  invalidateReads?(): Promise<void>;
 }

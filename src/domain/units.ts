@@ -77,6 +77,24 @@ export interface Quantity {
   unit: string;
 }
 
+/** Turn one amount into another unit of the same family. Null means the units do not convert. */
+export function convertAmount(amount: number, fromUnit: string, toUnit: string): number | null {
+  if (!Number.isFinite(amount)) return null;
+  const fromKey = fromUnit.trim().toLowerCase();
+  const toKey = toUnit.trim().toLowerCase();
+  if (!fromKey || !toKey) return fromKey === toKey ? amount : null;
+  if (fromKey === toKey) return amount;
+  const each = new Set(['each', 'ea', 'ea.', 'count']);
+  if (each.has(fromKey) && each.has(toKey)) return amount;
+  const from = findFamily(fromUnit);
+  const to = findFamily(toUnit);
+  if (!from || !to || from.family !== to.family) return null;
+  const fromSpec = from.family.units.find((item) => item.unit === from.canonical);
+  const toSpec = to.family.units.find((item) => item.unit === to.canonical);
+  if (!fromSpec || !toSpec) return null;
+  return (amount * fromSpec.inBase) / toSpec.inBase;
+}
+
 function findFamily(unit: string): { family: Family; canonical: string } | null {
   const key = unit.trim().toLowerCase();
   for (const family of FAMILIES) {

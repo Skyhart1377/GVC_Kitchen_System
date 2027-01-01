@@ -53,7 +53,7 @@ Tabs the app creates:
 | RetreatMeals | One day and meal slot on one retreat |
 | RetreatMealItems | The dishes on that meal, including any side swap |
 
-Ids look like `rec_m5k2p8ab`. Renaming a row or sorting the sheet does not break links. Columns are matched by the header name, so a column typed by hand is kept. `GroupProfiles` is created with the other tabs. `InventoryLots`, `Orders`, and `OrderLines` are named in `src/data/schema.ts` and are not created yet.
+Ids look like `rec_m5k2p8ab`. Renaming a row or sorting the sheet does not break links. Columns are matched by the header name, so a column typed by hand is kept. `GroupProfiles`, `Orders`, and `OrderLines` are created with the other tabs. `OrderReports` is named in `src/data/schema.ts` and is not created yet.
 
 Who can edit: the editor email saved on the setup screen is the only account that sees Save and Delete. Every other signed-in account is view-only. There is no role-admin screen. The real lock is still the spreadsheet's sharing settings in Google Drive. See `src/auth/access.ts`.
 
@@ -215,6 +215,6 @@ The Sheets client rewrites one tab per save. That is fine at kitchen scale. It s
 - Pop out meal plan opens one named window for the kitchen monitors. It shows the scaled recipes, pans, utensils, chafers, prep notes, swaps, and a cook timeline. It does not edit.
 - Home reminds you when a recipe’s lead time has started. A group profile can cook extra protein. A meal can hold a one-off item, a serve time, and helper tasks. Back-to-back protein or starch is flagged. The same food later the same day is called out. Usable percent shows the amount to buy. A tweak log sits on the recipe. Plan B recipes can be filtered. Cost per guest uses priced lines whose unit matches the pack.
 - The last sheet read is still cached. A Sunday–Saturday slice of that read is stored with it.
-- Pantry is a live tab with a storage location. Demeter can edit that tab in the sheet. Ordering, par levels, truck check-in, calendar sync, Drive backup, and a settings wiki are not in this build.
+- Pantry is a live tab with a storage location. Demeter can edit that tab in the sheet. A retreat Ordering tab builds a grocery list by source, stores the order on the sheet, and can download a US Foods import file. Par levels, truck check-in, calendar sync, Drive backup, and a settings wiki are not in this build.
 
 Hyperion and Demeter should use the same tabs and id columns, not a second copy of the recipes. `SCHEMA.md` is the list to match.

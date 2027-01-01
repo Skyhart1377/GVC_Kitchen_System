@@ -19,8 +19,10 @@ import type {
   GroupProfile,
   Ingredient,
   KitchenData,
+  KitchenOrder,
   MealTemplate,
   MealTemplateItem,
+  OrderLine,
   Recipe,
   RecipeIngredient,
   RecipeSwap,
@@ -51,8 +53,9 @@ export interface KitchenApi {
   cloneRetreat: (plan: { retreat: Retreat; meals: RetreatMeal[]; items: RetreatMealItem[] }) => Promise<void>;
   saveRecipeNote: (note: { id: string; recipeId: string; note: string; createdAt: string }) => Promise<void>;
   saveMealTasks: (mealId: string, tasks: { id: string; retreatMealId: string; task: string; sortOrder: number }[]) => Promise<void>;
-  savePantryItem: (item: { id: string; ingredientId: string; storageLocation: string; quantity: number; unit: string; notes: string; updatedAt: string }) => Promise<void>;
+  savePantryItem: (item: { id: string; ingredientId: string; storageLocation: string; quantity: number; unit: string; notes: string; updatedAt: string; quantityKnown?: boolean }) => Promise<void>;
   deletePantryItem: (id: string) => Promise<void>;
+  saveOrder: (order: KitchenOrder, lines: OrderLine[]) => Promise<void>;
   deleteRecipe: (id: string) => Promise<void>;
   saveTemplate: (template: MealTemplate, items: MealTemplateItem[]) => Promise<void>;
   deleteTemplate: (id: string) => Promise<void>;
@@ -117,6 +120,8 @@ export function KitchenProvider({
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
+      // A save already updated the in-memory sheet copy. Only a fresh open
+      // or an explicit reload should drop that copy and read Google again.
       const next = normalizeKitchen(await repo.load());
       setData(next);
       setError(null);
@@ -211,6 +216,7 @@ export function KitchenProvider({
     saveMealTasks: (mealId, tasks) => mutate(() => repo.saveMealTasks(mealId, tasks)),
     savePantryItem: (item) => mutate(() => repo.savePantryItem(item)),
     deletePantryItem: (id) => mutate(() => repo.deletePantryItem(id)),
+    saveOrder: (order, lines) => mutate(() => repo.saveOrder(order, lines)),
     deleteRecipe: (id) => mutate(() => repo.deleteRecipe(id)),
     saveTemplate: (template, items) => mutate(() => repo.saveTemplate(template, items)),
     deleteTemplate: (id) => mutate(() => repo.deleteTemplate(id)),

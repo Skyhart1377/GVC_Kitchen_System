@@ -336,4 +336,35 @@ What is on hand, and where it sits. Demeter can read and write this tab directly
 | notes | Free notes | Text |
 | updatedAt | When the row was last saved | ISO time |
 
-Orders, OrderLines, and OrderReports are named for later. They are not created yet.
+## Orders
+
+One grocery order for one retreat. The open order is the newest Draft or Submitted row. Received orders stay as history.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `ord_`. | Text, required |
+| retreatId | Retreat | `Retreats.id` |
+| poNumber | Purchase-order number | Text, such as `400` |
+| status | Where the order stands | `Draft`, `Submitted`, `Received` |
+| deliveryDate | Delivery day. Blank means not set. | `YYYY-MM-DD` or blank |
+| bufferPercent | Extra percent added before rounding | Number, default `12` |
+| createdAt | First save | ISO time |
+| updatedAt | Last save | ISO time |
+| notes | Free notes | Text |
+
+## OrderLines
+
+One ingredient on one order.
+
+| Column | Meaning | Allowed values |
+| --- | --- | --- |
+| id | Stable id. Prefix `orl_`. | Text, required |
+| orderId | Order | `Orders.id` |
+| ingredientId | The food | `Ingredients.id` |
+| productNumber | US Foods item number, when known | Text |
+| quantity | How many to buy | Number |
+| unit | Case or each for US Foods. Other sources may keep the kitchen unit. | `CS`, `EA`, or a kitchen unit |
+| source | Who it is bought from | `US Foods`, `Local`, `Sam's Club`, `Needs a source` |
+| note | Free notes | Text |
+
+OrderReports is named for later. It is not created yet.

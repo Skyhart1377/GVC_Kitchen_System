@@ -715,6 +715,23 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .cal-corner, .cal-head, .cal-slot, .cal-cell { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .cal-grid > :first-child, .cal-head { border-top: 0; }
 .cal-corner, .cal-slot { border-left: 0; background: var(--panel); }
+.cal-corner {
+  padding: 0.35rem 0.4rem;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.2rem;
+}
+.cal-drinks-label { font-size: 0.72rem; font-weight: 650; line-height: 1.2; }
+.drinks-chip { font-size: 0.78rem; font-weight: 700; }
+.drinks-chip.is-yes {
+  background: var(--golden);
+  color: var(--ink);
+  border: 1px solid var(--golden-edge);
+  border-radius: 999px;
+  padding: 0.08rem 0.5rem;
+}
+.drinks-chip.is-no { color: var(--muted); font-weight: 550; }
 .cal-head, .cal-cell { background: var(--tile); padding: 0.35rem 0.4rem; }
 .cal-head { display: grid; font-size: 0.82rem; }
 .cal-head span, .cal-slot small { color: var(--muted); font-size: 0.75rem; }
@@ -1028,6 +1045,15 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   .print-kind-meal .serving-table tr.is-ready, .print-kind-meal .dietary-line { background: #e7f0e7 !important; }
   .meal-prep-cards { grid-template-columns: 1fr; }
 }
+
+.ordering-heads { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.ordering-heads li { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.9rem; }
+.ordering-fields { margin-top: 0.6rem; }
+.ordering-table .ordering-row { cursor: pointer; }
+.ordering-drivers td { background: var(--panel); }
+.ordering-drivers ul { margin: 0.2rem 0; padding-left: 1.1rem; }
+.past-orders summary { cursor: pointer; font-weight: 650; }
+.past-orders[open] summary { margin-bottom: 0.5rem; }
 
 @media (max-width: 800px) {
   .browse { grid-template-columns: 1fr; }

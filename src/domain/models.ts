@@ -274,6 +274,39 @@ export interface PantryItem {
   unit: string;
   notes: string;
   updatedAt: string;
+  /**
+   * False when the quantity cell is blank. Ordering then shows "-" and
+   * subtracts nothing. A typed 0 is a real empty pile.
+   */
+  quantityKnown?: boolean;
+}
+
+/** One saved grocery order for one retreat. */
+export interface KitchenOrder {
+  id: string;
+  retreatId: string;
+  poNumber: string;
+  /** Draft, Submitted, or Received. */
+  status: string;
+  /** YYYY-MM-DD, or blank when the delivery day is not set. */
+  deliveryDate: string;
+  bufferPercent: number;
+  createdAt: string;
+  updatedAt: string;
+  notes: string;
+}
+
+/** One ingredient line on a saved order. */
+export interface OrderLine {
+  id: string;
+  orderId: string;
+  ingredientId: string;
+  productNumber: string;
+  quantity: number;
+  /** CS or EA for a US Foods import. Other sources may keep the kitchen unit. */
+  unit: string;
+  source: string;
+  note: string;
 }
 
 export interface RetreatMeal {
@@ -337,6 +370,8 @@ export interface KitchenData {
   groupProfiles: GroupProfile[];
   mealTasks: MealTask[];
   pantry: PantryItem[];
+  orders: KitchenOrder[];
+  orderLines: OrderLine[];
   /** Tabs that still need "Create the spreadsheet tabs" in Settings. */
   missingTables: string[];
 }
@@ -359,6 +394,8 @@ export function emptyKitchen(): KitchenData {
     groupProfiles: [],
     mealTasks: [],
     pantry: [],
+    orders: [],
+    orderLines: [],
     missingTables: [],
   };
 }

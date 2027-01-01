@@ -49,8 +49,14 @@ export function samplePinesDates(today = todayISO()): SampleWeekend {
   return { startDate, endDate, friday, saturday, sunday, monday };
 }
 
-function ingredient(id: string, name: string, unit: string, category: string): Ingredient {
-  return { ...blankIngredient(), id, name, defaultUnit: unit, category };
+function ingredient(
+  id: string,
+  name: string,
+  unit: string,
+  category: string,
+  extra: Partial<Ingredient> = {},
+): Ingredient {
+  return { ...blankIngredient(), id, name, defaultUnit: unit, category, ...extra };
 }
 
 function recipe(partial: Partial<Recipe> & Pick<Recipe, 'id' | 'name'>): Recipe {
@@ -124,17 +130,17 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
   const year = seasonYear ? String(seasonYear.year) : '';
 
   const ingredients = [
-    ingredient('ing_sample_beef', 'Ground beef', 'lb', 'Meat'),
-    ingredient('ing_sample_beans', 'Kidney beans', 'lb', 'Dry goods'),
-    ingredient('ing_sample_onion', 'Onion', 'lb', 'Produce'),
-    ingredient('ing_sample_eggs', 'Eggs', 'each', 'Dairy'),
-    ingredient('ing_sample_oats', 'Rolled oats', 'lb', 'Dry goods'),
-    ingredient('ing_sample_potato', 'Potato', 'lb', 'Produce'),
-    ingredient('ing_sample_roast', 'Beef roast', 'lb', 'Meat'),
-    ingredient('ing_sample_bun', 'Burger bun', 'each', 'Bakery'),
+    ingredient('ing_sample_beef', 'Ground beef', 'lb', 'Meat', { vendor: 'US Foods', itemNumber: '1234567', packSize: '10', packUnit: 'lb', casePrice: '42.50' }),
+    ingredient('ing_sample_beans', 'Kidney beans', 'lb', 'Dry goods', { vendor: 'US Foods', itemNumber: '2345678', packSize: '6', packUnit: 'lb', casePrice: '18.00' }),
+    ingredient('ing_sample_onion', 'Onion', 'lb', 'Produce', { vendor: 'Local Vendor', packSize: '25', packUnit: 'lb' }),
+    ingredient('ing_sample_eggs', 'Eggs', 'each', 'Dairy', { vendor: "Sam's Club", packSize: '15', packUnit: 'each', casePrice: '4.80' }),
+    ingredient('ing_sample_oats', 'Rolled oats', 'lb', 'Dry goods', { vendor: 'US Foods', itemNumber: '3456789', packSize: '25', packUnit: 'lb', casePrice: '22.10' }),
+    ingredient('ing_sample_potato', 'Potato', 'lb', 'Produce', { vendor: 'Local Vendor' }),
+    ingredient('ing_sample_roast', 'Beef roast', 'lb', 'Meat', { vendor: 'US Foods', itemNumber: '4567890', packSize: '20', packUnit: 'lb', casePrice: '96.00' }),
+    ingredient('ing_sample_bun', 'Burger bun', 'each', 'Bakery', { vendor: 'US Foods', itemNumber: '5678901', packSize: '12', packUnit: 'each', casePrice: '6.40' }),
     ingredient('ing_sample_gfbun', 'Gluten-free bun', 'each', 'Bakery'),
-    ingredient('ing_sample_lettuce', 'Lettuce', 'lb', 'Produce'),
-    ingredient('ing_sample_flour', 'Flour', 'lb', 'Dry goods'),
+    ingredient('ing_sample_lettuce', 'Lettuce', 'lb', 'Produce', { vendor: 'Local Vendor' }),
+    ingredient('ing_sample_flour', 'Flour', 'lb', 'Dry goods', { vendor: 'US Foods', itemNumber: '6789012', packSize: '50', packUnit: 'lb', casePrice: '19.75' }),
   ];
   for (const row of ingredients) await repo.saveIngredient(row);
 
@@ -212,6 +218,13 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     cookMinutes: 25,
     ovenType: 'griddle/stovetop',
   });
+  const fruitCup = recipe({
+    id: 'rec_sample_fruit',
+    name: 'Fruit cup',
+    category: 'Side',
+    ovenType: 'none',
+    instructions: 'Ingredient lines are not written yet.',
+  });
 
   await repo.saveRecipe(chili, [
     line('rli_sample_chili_beef', chili.id, 'ing_sample_beef', 0.25, 'lb', 10),
@@ -228,6 +241,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
   ]);
   await repo.saveRecipe(gfBuns, [line('rli_sample_gfbun', gfBuns.id, 'ing_sample_gfbun', 1, 'each', 10)]);
   await repo.saveRecipe(pancakes, [line('rli_sample_flour', pancakes.id, 'ing_sample_flour', 0.12, 'lb', 10)]);
+  await repo.saveRecipe(fruitCup, []);
 
   const pines: Retreat = {
     ...blankRetreat(),
@@ -249,6 +263,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     nutFreeCount: 1,
     fullTimeStaffCount: 6,
     eventType: 'Retreat',
+    allDayDrinks: 'yes',
     notes: 'Sample content for reviewing the kitchen look. Not a live retreat.',
   };
   await repo.saveRetreat(pines);
@@ -266,6 +281,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     staffCount: 4,
     adultCount: 24,
     eventType: 'Retreat',
+    allDayDrinks: 'no',
   };
   await repo.saveRetreat(later);
 
@@ -317,7 +333,14 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
   await repo.saveMeal(mondayBreakfast, [
     item('rmi_sample_mon_pancakes', mondayBreakfast.id, pancakes.id, 'main', 10),
     item('rmi_sample_mon_eggs', mondayBreakfast.id, eggs.id, 'side', 20),
+    item('rmi_sample_mon_fruit', mondayBreakfast.id, fruitCup.id, 'side', 30),
   ]);
+
+  const ridgeLunch = meal('rml_sample_ridge_lunch', later.id, laterStart, 'lunch', 'Ridge lunch', 20);
+  await repo.saveMeal(ridgeLunch, [
+    item('rmi_sample_ridge_chili', ridgeLunch.id, chili.id, 'main', 10),
+  ]);
+
   await repo.savePantryItem({
     id: 'pan_sample_beef',
     ingredientId: 'ing_sample_beef',
@@ -327,4 +350,41 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     notes: 'Sample on-hand amount',
     updatedAt: new Date().toISOString(),
   });
+  await repo.savePantryItem({
+    id: 'pan_sample_onion',
+    ingredientId: 'ing_sample_onion',
+    storageLocation: 'Walk-in',
+    quantity: 0,
+    unit: 'lb',
+    notes: 'Quantity left blank on purpose',
+    updatedAt: new Date().toISOString(),
+    quantityKnown: false,
+  });
+
+  const pastOrderId = 'ord_sample_past';
+  await repo.saveOrder(
+    {
+      id: pastOrderId,
+      retreatId: pines.id,
+      poNumber: '400',
+      status: 'Received',
+      deliveryDate: dates.friday,
+      bufferPercent: 12,
+      createdAt: '2026-12-01T12:00:00.000Z',
+      updatedAt: '2026-12-02T12:00:00.000Z',
+      notes: 'Sample past order',
+    },
+    [
+      {
+        id: 'orl_sample_past_beef',
+        orderId: pastOrderId,
+        ingredientId: 'ing_sample_beef',
+        productNumber: '1234567',
+        quantity: 2,
+        unit: 'CS',
+        source: 'US Foods',
+        note: '',
+      },
+    ],
+  );
 }

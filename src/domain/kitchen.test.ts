@@ -198,6 +198,8 @@ describe('delete guards', () => {
       groupProfiles: [],
       mealTasks: [],
       pantry: [],
+      orders: [],
+      orderLines: [],
       missingTables: [],
     });
     expect(names).toEqual(['Rolls']);
@@ -253,6 +255,8 @@ describe('delete guards', () => {
       groupProfiles: [],
       mealTasks: [],
       pantry: [],
+      orders: [],
+      orderLines: [],
       missingTables: [],
     });
     expect(usage.templates).toEqual(['Burger Bar']);
