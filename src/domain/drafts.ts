@@ -70,7 +70,7 @@ export function blankRetreat(): Retreat {
     name: '',
     startDate: '',
     endDate: '',
-    season: 'Summer',
+    season: '',
     year: '',
     guestCount: 0,
     staffCount: 0,
@@ -170,6 +170,8 @@ export function normalizeKitchen(data: Partial<KitchenData> | null | undefined):
     pantry: source.pantry ?? [],
     orders: source.orders ?? [],
     orderLines: source.orderLines ?? [],
+    recipeSteps: source.recipeSteps ?? [],
+    mealTemplatePrepSteps: source.mealTemplatePrepSteps ?? [],
     missingTables: source.missingTables ?? [],
   };
 }

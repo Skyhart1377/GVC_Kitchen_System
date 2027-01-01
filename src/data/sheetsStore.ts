@@ -204,7 +204,8 @@ export function createSheetsStore(options: SheetsStoreOptions): TableStore {
       // One read for every kitchen tab. Google counts this as a single values request.
       const params = new URLSearchParams();
       params.set('majorDimension', 'ROWS');
-      for (const name of needed) params.append('ranges', sheetRange(name, 'A1:ZZ5000'));
+      // Read each whole tab. A 5000-row cap would drop RecipeSteps on the master book.
+      for (const name of needed) params.append('ranges', sheetRange(name, 'A:ZZ'));
       const batch = (await request('GET', `/values:batchGet?${params.toString()}`)) as {
         valueRanges?: { values?: unknown[][] }[];
       };

@@ -15,6 +15,7 @@ import type { Recipe, RecipeIngredient, RecipeSwap } from '../domain/models';
 import { formatQuantity } from '../domain/units';
 import { validateRecipe } from '../domain/validate';
 import { recipeAmountsReady } from '../domain/ordering';
+import { displaySteps, isPlaceholderRecipe, stepsForRecipe } from '../domain/steps';
 import { href, useRoute } from './router';
 import { useKitchen } from './kitchen';
 import { usePageQuery } from './search';
@@ -80,6 +81,7 @@ function RecipeList() {
                 tags={[
                   { text: recipe.isPlanB ? 'Plan B' : recipe.category || 'Recipe' },
                   diet ?? (ready ? { text: 'Ready', tone: 'tag-ready' } : { text: 'Needs amounts', tone: 'tag-attention' }),
+                  ...(isPlaceholderRecipe(recipe) ? [{ text: 'placeholder', tone: 'tag-attention' }] : []),
                 ]}
                 onDetails={() => setDetailsId(recipe.id)}
               />
@@ -101,6 +103,7 @@ function RecipeList() {
               </span>
             ))}
             {details.isPlanB ? <span className="tag tag-attention">Plan B</span> : null}
+            {isPlaceholderRecipe(details) ? <span className="tag tag-attention">placeholder</span> : null}
             {recipeAmountsReady(details.id, data.recipeIngredients) ? <span className="tag tag-ready">Ready</span> : <span className="tag tag-attention">Needs amounts</span>}
           </p>
           {details.notes ? <p>{details.notes}</p> : <p className="hint">No notes.</p>}
@@ -221,7 +224,9 @@ function RecipeForm({
       <PageHead
         title={isNew ? 'New recipe' : recipe.name || 'Recipe'}
         lede="Amounts are per person. The written yield is only the number of people you tested it for."
-      />
+      >
+        {isPlaceholderRecipe(recipe) ? <span className="tag tag-attention">placeholder</span> : null}
+      </PageHead>
       <form className="stack" onSubmit={onSubmit(save)}>
         {error ? <Notice tone="bad">{error}</Notice> : null}
         <div className="form-grid">
@@ -421,7 +426,8 @@ function RecipeForm({
           <UnitList />
         </section>
 
-        <Field label="Instructions">
+        <RecipeStepsView recipeId={recipe.id} instructions={recipe.instructions} placeholder={isPlaceholderRecipe(recipe)} />
+        <Field label="Instructions" hint="Used when this recipe has no numbered steps on the RecipeSteps tab.">
           <textarea value={recipe.instructions} rows={8} onChange={(event) => setRecipe({ ...recipe, instructions: event.target.value })} />
         </Field>
         <Field label="Notes">
@@ -443,6 +449,43 @@ function RecipeForm({
         {usage.retreats.length > 0 ? <p className="hint">On retreats: {usage.retreats.join(', ')}.</p> : null}
       </form>
     </Page>
+  );
+}
+
+function RecipeStepsView({
+  recipeId,
+  instructions,
+  placeholder,
+}: {
+  recipeId: string;
+  instructions: string;
+  placeholder: boolean;
+}) {
+  const kitchen = useKitchen();
+  const structured = stepsForRecipe(kitchen.data, recipeId);
+  const steps = displaySteps(kitchen.data, recipeId, instructions);
+  return (
+    <section className="stack">
+      <h2>Steps</h2>
+      {placeholder ? <p><span className="tag tag-attention">placeholder</span></p> : null}
+      {steps.length === 0 ? (
+        <p>No steps yet</p>
+      ) : (
+        <ol>
+          {steps.map((step, index) => (
+            <li key={`${recipeId}:${index}`}>
+              {structured[index]?.label && structured[index]?.text && structured[index]?.label !== structured[index]?.text ? (
+                <>
+                  <strong>{structured[index]?.label}.</strong> {step}
+                </>
+              ) : (
+                step
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 

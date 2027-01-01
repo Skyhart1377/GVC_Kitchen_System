@@ -132,7 +132,7 @@ describe('retreat menu links', () => {
 describe('dates', () => {
   it('keeps a calendar date stable and suggests summer for July', () => {
     expect(formatDate('2027-01-01', false)).toBe('Jan 1, 2027');
-    expect(seasonForMonth(7)).toBe('Summer');
+    expect(seasonForMonth(7)).toBe('');
     expect(eachDate('2027-03-14', '2027-03-14')).toEqual(['2027-03-14']);
     expect(dateOrderProblem('2027-03-16', '2027-03-14')).toBe(true);
     expect(spanTooLong('2027-01-01', '2027-03-01')).toBe(true);
@@ -200,6 +200,8 @@ describe('delete guards', () => {
       pantry: [],
       orders: [],
       orderLines: [],
+      recipeSteps: [],
+      mealTemplatePrepSteps: [],
       missingTables: [],
     });
     expect(names).toEqual(['Rolls']);
@@ -257,6 +259,8 @@ describe('delete guards', () => {
       pantry: [],
       orders: [],
       orderLines: [],
+      recipeSteps: [],
+      mealTemplatePrepSteps: [],
       missingTables: [],
     });
     expect(usage.templates).toEqual(['Burger Bar']);

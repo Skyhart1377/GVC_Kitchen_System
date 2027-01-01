@@ -5,7 +5,7 @@
  */
 
 import { blankIngredient, blankRecipe, blankRetreat, blankTemplate } from '../domain/drafts';
-import { daysBetween, parseISODate, seasonForMonth, shiftISODate, todayISO } from '../domain/dates';
+import { daysBetween, parseISODate, shiftISODate, todayISO } from '../domain/dates';
 import type { Ingredient, MealTemplateItem, Recipe, RecipeIngredient, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
 import type { KitchenRepository } from './repository';
 
@@ -126,7 +126,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
 
   const dates = samplePinesDates(today);
   const seasonYear = parseISODate(dates.friday);
-  const season = seasonYear ? seasonForMonth(seasonYear.month) : 'Winter';
+  const season = 'Summer';
   const year = seasonYear ? String(seasonYear.year) : '';
 
   const ingredients = [

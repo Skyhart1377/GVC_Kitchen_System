@@ -24,7 +24,8 @@ import type {
   SnapshotRecipeIngredient,
   SnapshotSwap,
 } from '../domain/models';
-import { amount, count, fromAmount, fromCount, fromOrder, text, type Row } from './codec';
+import { amount, count, firstText, fromAmount, fromCount, fromOrder, text, type Row } from './codec';
+import type { MealTemplatePrepStep, RecipeStep } from '../domain/models';
 
 export function toIngredient(row: Row): Ingredient {
   return {
@@ -44,6 +45,7 @@ export function toIngredient(row: Row): Ingredient {
     vendor: text(row, 'vendor'),
     storageLocation: text(row, 'storageLocation'),
     foodRole: text(row, 'foodRole'),
+    active: text(row, 'active'),
   };
 }
 
@@ -89,6 +91,7 @@ export function toRecipe(row: Row): Recipe {
     leadHours: count(row, 'leadHours'),
     leadNote: text(row, 'leadNote'),
     isPlanB: text(row, 'isPlanB') === 'yes',
+    active: text(row, 'active'),
   };
 }
 
@@ -154,6 +157,8 @@ export function toMealTemplate(row: Row): MealTemplate {
     dressings: text(row, 'dressings'),
     pansAndUtensils: text(row, 'pansAndUtensils'),
     prepTimeline: row.prepTimeline ?? '',
+    defaultMealSlot: text(row, 'defaultMealSlot'),
+    active: text(row, 'active'),
   };
 }
 
@@ -187,6 +192,8 @@ export function toMealTemplateItem(row: Row): MealTemplateItem {
     utensilQty: text(row, 'utensilQty'),
     panSize: text(row, 'panSize'),
     chafer: text(row, 'chafer'),
+    lineType: text(row, 'lineType'),
+    portionTool: text(row, 'portionTool'),
   };
 }
 
@@ -215,7 +222,7 @@ export function toRetreat(row: Row): Retreat {
     startDate: text(row, 'startDate'),
     endDate: text(row, 'endDate'),
     season: text(row, 'season'),
-    year: text(row, 'year'),
+    year: yearText(row),
     guestCount: count(row, 'guestCount'),
     staffCount: count(row, 'staffCount'),
     gfCount: count(row, 'gfCount'),
@@ -244,6 +251,8 @@ export function toRetreat(row: Row): Retreat {
     lunchTime: text(row, 'lunchTime'),
     dinnerTime: text(row, 'dinnerTime'),
     snackTime: text(row, 'snackTime'),
+    status: text(row, 'status'),
+    active: text(row, 'active'),
   };
 }
 
@@ -586,7 +595,8 @@ export function toKitchenOrder(row: Row): KitchenOrder {
   return {
     id: text(row, 'id'),
     retreatId: text(row, 'retreatId'),
-    poNumber: text(row, 'poNumber'),
+    // Master sheets store the PO in poCode. Older sheets used poNumber.
+    poNumber: firstText(row, ['poNumber', 'poCode']),
     status: text(row, 'status'),
     deliveryDate: text(row, 'deliveryDate'),
     bufferPercent: amount(row, 'bufferPercent'),
@@ -601,6 +611,7 @@ export function fromKitchenOrder(item: KitchenOrder): Row {
     id: item.id,
     retreatId: item.retreatId,
     poNumber: item.poNumber.trim(),
+    poCode: item.poNumber.trim(),
     status: item.status.trim(),
     deliveryDate: item.deliveryDate.trim(),
     bufferPercent: fromAmount(item.bufferPercent),
@@ -615,11 +626,11 @@ export function toOrderLine(row: Row): OrderLine {
     id: text(row, 'id'),
     orderId: text(row, 'orderId'),
     ingredientId: text(row, 'ingredientId'),
-    productNumber: text(row, 'productNumber'),
-    quantity: amount(row, 'quantity'),
-    unit: text(row, 'unit'),
+    productNumber: firstText(row, ['productNumber']) || productFromSource(text(row, 'source')),
+    quantity: amount(row, firstFilledKey(row, ['quantity', 'qtyOrdered'])),
+    unit: kitchenOrderUnit(firstText(row, ['unit', 'orderUnit'])),
     source: text(row, 'source'),
-    note: row.note ?? '',
+    note: firstText(row, ['note', 'notes']),
   };
 }
 
@@ -630,8 +641,82 @@ export function fromOrderLine(item: OrderLine): Row {
     ingredientId: item.ingredientId,
     productNumber: item.productNumber.trim(),
     quantity: fromAmount(item.quantity),
+    qtyOrdered: fromAmount(item.quantity),
     unit: item.unit.trim(),
+    orderUnit: masterOrderUnit(item.unit),
     source: item.source.trim(),
     note: item.note.trim(),
+    notes: item.note.trim(),
+  };
+}
+
+/** Year cells sometimes arrive as 2027.0. Keep the four-digit year Scott typed. */
+function yearText(row: Row): string {
+  const raw = text(row, 'year');
+  if (/^\d+\.0+$/.test(raw)) return raw.replace(/\.0+$/, '');
+  return raw;
+}
+
+function firstFilledKey(row: Row, keys: readonly string[]): string {
+  for (const key of keys) {
+    if ((row[key] ?? '').trim()) return key;
+  }
+  return keys[0] ?? '';
+}
+
+function productFromSource(source: string): string {
+  return /^\d+$/.test(source.trim()) ? source.trim() : '';
+}
+
+function kitchenOrderUnit(unit: string): string {
+  const value = unit.trim().toLowerCase();
+  if (value === 'case' || value === 'cs') return 'CS';
+  if (value === 'each' || value === 'ea') return 'EA';
+  return unit.trim();
+}
+
+function masterOrderUnit(unit: string): string {
+  const value = unit.trim().toLowerCase();
+  if (value === 'cs' || value === 'case') return 'case';
+  if (value === 'ea' || value === 'each') return 'each';
+  return unit.trim();
+}
+
+export function toRecipeStep(row: Row): RecipeStep {
+  return {
+    id: text(row, 'id'),
+    recipeId: text(row, 'recipeId'),
+    stepNumber: count(row, 'stepNumber'),
+    label: text(row, 'label'),
+    text: row.text ?? '',
+    minutes: count(row, 'minutes'),
+    station: text(row, 'station'),
+    canRunParallel: text(row, 'canRunParallel'),
+    dependsOnStepId: text(row, 'dependsOnStepId'),
+    ingredientIds: text(row, 'ingredientIds'),
+    updatedAt: text(row, 'updatedAt'),
+    donenessCue: text(row, 'donenessCue'),
+    targetTempF: count(row, 'targetTempF'),
+    activeMinutes: count(row, 'activeMinutes'),
+    warning: text(row, 'warning'),
+    altitudeNote: text(row, 'altitudeNote'),
+    parallelNote: text(row, 'parallelNote'),
+  };
+}
+
+export function toMealTemplatePrepStep(row: Row): MealTemplatePrepStep {
+  return {
+    id: text(row, 'id'),
+    templateId: text(row, 'templateId'),
+    sortOrder: count(row, 'sortOrder'),
+    when: text(row, 'when'),
+    offsetMinutes: count(row, 'offsetMinutes'),
+    task: row.task ?? '',
+    ovenTemp: count(row, 'ovenTemp'),
+    assignedCook: text(row, 'assignedCook'),
+    notes: row.notes ?? '',
+    updatedAt: text(row, 'updatedAt'),
+    recipeStepId: text(row, 'recipeStepId'),
+    station: text(row, 'station'),
   };
 }

@@ -36,7 +36,7 @@ export function SmallTile({
         </div>
         <div className="tile-foot">
           <p className="tile-tags">
-            {tags.slice(0, 2).map((tag) => (
+            {tags.slice(0, 3).map((tag) => (
               <span key={tag.text} className={tag.tone ? `tag ${tag.tone}` : 'tag'}>
                 {tag.text}
               </span>

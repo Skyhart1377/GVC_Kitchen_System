@@ -168,7 +168,8 @@ function MealPrepBody({
               <ul>
                 {dietary.map((row) => (
                   <li key={row.label}>
-                    {row.label} · {row.count}
+                    {row.label}
+                    {row.count > 0 ? ` · ${row.count}` : ''}
                   </li>
                 ))}
               </ul>
@@ -232,7 +233,11 @@ function MealPrepBody({
             <div className="dish-cards">
               {column.dishes.map((dish) => (
                 <article key={`${column.label}-${dish.id}-ing`} className="dish-card">
-                  <h4>{dish.name}</h4>
+                  <h4>
+                    {dish.name}
+                    {dish.placeholder ? <span className="tag tag-attention"> placeholder</span> : null}
+                    {dish.dietary ? <span className="hint"> · Dietary</span> : null}
+                  </h4>
                   {dish.ingredients.length === 0 ? (
                     <p className="hint">No ingredient lines yet.</p>
                   ) : (
@@ -247,13 +252,19 @@ function MealPrepBody({
             </div>
             <h3>Steps</h3>
             <ol>
-              {column.dishes.flatMap((dish) =>
-                (dish.steps.length > 0 ? dish.steps : ['Follow the recipe on file.']).map((step) => (
-                  <li key={`${dish.id}:${step}`}>
-                    <strong>{dish.name}.</strong> {step}
+              {column.dishes.flatMap((dish) => {
+                const steps = dish.steps.length > 0 ? dish.steps : ['No steps yet'];
+                return steps.map((step, index) => (
+                  <li key={`${dish.id}:${index}:${step}`}>
+                    <strong>
+                      {dish.name}
+                      {dish.placeholder ? ' ' : ''}
+                    </strong>
+                    {dish.placeholder ? <span className="tag tag-attention">placeholder</span> : null}{' '}
+                    {dish.steps.length > 0 ? `${index + 1}. ${step}` : step}
                   </li>
-                )),
-              )}
+                ));
+              })}
             </ol>
           </div>
         ))}

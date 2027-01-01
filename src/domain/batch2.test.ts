@@ -120,10 +120,12 @@ describe('additive group and retreat columns', () => {
     const gf = TABLE_HEADERS.Retreats.indexOf('gfDfCount');
     expect(TABLE_HEADERS.Retreats[gf + 1]).toBe('groupProfileId');
     expect(TABLE_HEADERS.Retreats[gf + 2]).toBe('eventType');
-    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('snackTime');
-    expect(TABLE_HEADERS.RetreatMeals.at(-2)).toBe('serveTime');
-    expect(TABLE_HEADERS.RetreatMeals.at(-1)).toBe('drinks');
-    expect(TABLE_HEADERS.Ingredients.at(-1)).toBe('foodRole');
+    expect(TABLE_HEADERS.Retreats.includes('snackTime')).toBe(true);
+    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('active');
+    expect(TABLE_HEADERS.RetreatMeals.includes('serveTime')).toBe(true);
+    expect(TABLE_HEADERS.RetreatMeals.at(-1)).toBe('updatedAt');
+    expect(TABLE_HEADERS.Ingredients.includes('foodRole')).toBe(true);
+    expect(TABLE_HEADERS.Ingredients.at(-1)).toBe('active');
   });
 
   it('adds group columns at the end of a hand-built tab', async () => {

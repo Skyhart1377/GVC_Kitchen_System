@@ -12,6 +12,7 @@ import { itemsForMeal } from './menu';
 import type { KitchenData, MealTemplateItem, Retreat, RetreatMeal } from './models';
 import { formatClock, parseClock } from './phase1';
 import { mealHeadcount } from './scaling';
+import { displaySteps, isPlaceholderRecipe } from './steps';
 
 export type ChaferKind = 'Hot' | 'Cold' | 'None';
 
@@ -120,15 +121,52 @@ export function dietaryServingLines(data: KitchenData, retreat: Retreat, meal: R
   const lines = servingLines(data, retreat, meal);
   const presented = presentMeal(data, retreat, meal);
   const rows: DietaryLine[] = [];
+  const seen = new Set<string>();
+
+  // Retreat dishes do not carry dietary rows. Read them from the linked meal block.
+  for (const item of templateDietaryItems(data, meal)) {
+    const recipe = data.recipes.find((entry) => entry.id === item.recipeId);
+    const name = recipe?.name || 'Dietary dish';
+    const tag = item.dietaryTag ? dietaryTagLabel(item.dietaryTag) : 'Dietary line';
+    const count = item.dietaryTag ? dietaryPeople(retreat, item.dietaryTag) : 0;
+    const key = `${item.id}:${name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({
+      label: `${name} · ${tag}`,
+      count,
+      chafer: countChafers([
+        {
+          id: item.id,
+          recipeId: item.recipeId,
+          name,
+          role: item.role,
+          dietaryTag: item.dietaryTag,
+          servedIn: item.servedIn ?? '',
+          temp: item.temp ?? '',
+          utensil: item.utensil ?? '',
+          utensilQty: item.utensilQty ?? '',
+          panSize: item.panSize ?? '',
+          chafer: resolvedChafer(item.temp ?? '', item.chafer ?? ''),
+          dietary: true,
+        },
+      ]),
+    });
+  }
+
   for (const line of lines.filter((item) => item.dietary)) {
     const count = dietaryPeople(retreat, line.dietaryTag);
-    if (count <= 0) continue;
+    const key = `${line.id}:${line.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     rows.push({ label: `${line.name} · ${dietaryTagLabel(line.dietaryTag)}`, count, chafer: countChafers([line]) });
   }
   for (const dish of presented.dishes) {
     for (const swap of dish.swaps) {
-      if (swap.count <= 0) continue;
       const swapLine = lines.find((line) => line.recipeId === swap.view.id);
+      const key = `swap:${swap.view.id}:${swap.label}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       rows.push({
         label: `${swap.view.name} · ${swap.label}`,
         count: swap.count,
@@ -137,6 +175,15 @@ export function dietaryServingLines(data: KitchenData, retreat: Retreat, meal: R
     }
   }
   return rows;
+}
+
+/** Dietary serving lines from the meal block this retreat meal was placed from. */
+export function templateDietaryItems(data: KitchenData, meal: RetreatMeal): MealTemplateItem[] {
+  const templateId = meal.templateId || data.retreatMealItems.find((item) => item.retreatMealId === meal.id)?.sourceTemplateId || '';
+  if (!templateId) return [];
+  return data.mealTemplateItems
+    .filter((item) => item.templateId === templateId && (item.lineType ?? '').trim().toLowerCase() === 'dietary')
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export interface PrepClockStep {
@@ -151,6 +198,29 @@ export function mealPrepClock(data: KitchenData, retreat: Retreat, meal: Retreat
   const serveLabel = serveTime(retreat, meal.mealSlot, meal);
   const serve = parseClock(toClock(serveLabel));
   if (serve === null) return [];
+
+  // Prefer the structured MealTemplatePrepSteps timeline when the block has one.
+  const prepSteps = meal.templateId
+    ? (data.mealTemplatePrepSteps ?? [])
+        .filter((step) => step.templateId === meal.templateId)
+        .sort((a, b) => b.offsetMinutes - a.offsetMinutes || a.sortOrder - b.sortOrder)
+    : [];
+  if (prepSteps.length > 0) {
+    const rows = prepSteps.map((step) => {
+      const minutes = serve - Math.max(step.offsetMinutes, 0);
+      const when = step.when && step.when !== 'Day Of' ? `${step.when}: ` : '';
+      const oven = step.ovenTemp > 0 ? ` · Oven ${step.ovenTemp}°F` : '';
+      return {
+        timeLeft: formatLead(Math.max(step.offsetMinutes, 0)),
+        time: formatClock(minutes),
+        task: `${when}${step.task}${oven}`,
+        assignedTo: step.assignedCook,
+      };
+    });
+    rows.push({ timeLeft: '0 min', time: formatClock(serve), task: 'Serve', assignedTo: '' });
+    return rows;
+  }
+
   const presented = presentMeal(data, retreat, meal);
   const steps: { minutes: number; task: string }[] = [{ minutes: serve, task: 'Serve' }];
   for (const dish of presented.dishes) {
@@ -201,6 +271,7 @@ export interface RecipeCardDish {
   ingredients: string[];
   steps: string[];
   holding: string;
+  placeholder: boolean;
 }
 
 export function recipeCardDishes(data: KitchenData, retreat: Retreat, meal: RetreatMeal): RecipeCardDish[] {
@@ -217,8 +288,9 @@ export function recipeCardDishes(data: KitchenData, retreat: Retreat, meal: Retr
       const note = row.prepNote ? `, ${row.prepNote}` : '';
       return `${row.totalLabel} ${row.ingredientName}${note}`;
     }),
-    steps: splitSteps(dish.view.instructions),
+    steps: displaySteps(data, dish.view.id, dish.view.instructions),
     holding: holdingNote(dish.view.instructions, dish.view.ovenFan),
+    placeholder: isPlaceholderRecipe(data.recipes.find((recipe) => recipe.id === dish.view.id)),
   }));
   for (const dish of presented.dishes) {
     for (const swap of dish.swaps) {
@@ -231,12 +303,42 @@ export function recipeCardDishes(data: KitchenData, retreat: Retreat, meal: Retr
         ovenTemp: swap.view.ovenTemp,
         bakedGood: swap.view.bakedGood,
         ingredients: swap.rows.map((row) => `${row.totalLabel} ${row.ingredientName}`),
-        steps: splitSteps(swap.view.instructions),
+        steps: displaySteps(data, swap.view.id, swap.view.instructions),
         holding: holdingNote(swap.view.instructions, swap.view.ovenFan),
+        placeholder: isPlaceholderRecipe(data.recipes.find((recipe) => recipe.id === swap.view.id)),
       });
     }
   }
-  return dishes.sort((a, b) => b.leadHours - a.leadHours || a.name.localeCompare(b.name));
+
+  // Dietary-line dishes from the meal block come after the regular retreat dishes.
+  for (const item of templateDietaryItems(data, meal)) {
+    if (dishes.some((dish) => dish.id === item.recipeId && dish.dietary)) continue;
+    const recipe = data.recipes.find((entry) => entry.id === item.recipeId);
+    if (!recipe) continue;
+    dishes.push({
+      id: recipe.id,
+      name: recipe.name,
+      role: item.role,
+      dietary: true,
+      leadHours: recipe.leadHours,
+      ovenTemp: recipe.ovenTemp,
+      bakedGood: recipe.bakedGood,
+      ingredients: data.recipeIngredients
+        .filter((line) => line.recipeId === recipe.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((line) => {
+          const food = data.ingredients.find((entry) => entry.id === line.ingredientId);
+          return `${line.amountPerServing} ${line.unit} ${food?.name ?? 'Ingredient'}`.trim();
+        }),
+      steps: displaySteps(data, recipe.id, recipe.instructions),
+      holding: holdingNote(recipe.instructions, recipe.ovenFan),
+      placeholder: isPlaceholderRecipe(recipe),
+    });
+  }
+
+  const regular = dishes.filter((dish) => !dish.dietary).sort((a, b) => b.leadHours - a.leadHours || a.name.localeCompare(b.name));
+  const dietary = dishes.filter((dish) => dish.dietary);
+  return [...regular, ...dietary];
 }
 
 export function splitSteps(instructions: string): string[] {

@@ -115,6 +115,8 @@ describe('sheets store', () => {
     expect(metadata.length).toBeLessThanOrEqual(1);
     expect(values).toHaveLength(1);
     expect(values[0]?.url).toContain('values:batchGet');
+    expect(values[0]?.url).not.toContain('5000');
+    expect(decodeURIComponent(values[0]?.url ?? '')).toContain('A:ZZ');
     expect(perTab).toHaveLength(0);
 
     await store.readTable('Ingredients');

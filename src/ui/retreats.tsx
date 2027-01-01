@@ -1,8 +1,8 @@
 /** Retreat list, filters, and the form for a new retreat. The menu grid lives on the retreat page. */
 
 import { useState } from 'react';
-import { SEASONS } from '../domain/catalog';
-import { formatDateRange, suggestSeasonYear } from '../domain/dates';
+import { LEGACY_SEASONS, SEASONS } from '../domain/catalog';
+import { formatDateRange, yearChoices } from '../domain/dates';
 import { compareRetreats, isArchived } from '../domain/archive';
 import { blankRetreat } from '../domain/drafts';
 import { menuLabel } from '../domain/home';
@@ -55,6 +55,7 @@ export function RetreatList() {
           {SEASONS.map((item) => (
             <option key={item}>{item}</option>
           ))}
+          {data.retreats.some((retreat) => retreat.season === 'Winter') ? <option>Winter</option> : null}
         </select>
         <select aria-label="Year" value={year} onChange={(event) => setYear(event.target.value)}>
           <option>All</option>
@@ -124,19 +125,12 @@ export function RetreatList() {
 export function NewRetreat() {
   const kitchen = useKitchen();
   const [draft, setDraft] = useState(blankRetreat);
-  const [seasonTouched, setSeasonTouched] = useState(false);
-  const [yearTouched, setYearTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function setStart(startDate: string) {
-    const suggestion = suggestSeasonYear(startDate);
-    setDraft({
-      ...draft,
-      startDate,
-      season: suggestion && !seasonTouched ? suggestion.season : draft.season,
-      year: suggestion && !yearTouched ? suggestion.year : draft.year,
-    });
+    // Season and year stay manual. Changing the start date does not guess them.
+    setDraft({ ...draft, startDate });
   }
 
   async function save() {
@@ -161,13 +155,7 @@ export function NewRetreat() {
       <PageHead title="New retreat" lede="After this is saved you can place meals on the day-by-day grid." />
       <form className="stack" onSubmit={onSubmit(save)}>
         {error ? <Notice tone="bad">{error}</Notice> : null}
-        <RetreatFields
-          value={draft}
-          onChange={setDraft}
-          onStartDate={setStart}
-          onSeason={() => setSeasonTouched(true)}
-          onYear={() => setYearTouched(true)}
-        />
+        <RetreatFields value={draft} onChange={setDraft} onStartDate={setStart} />
         <div className="row-actions">
           {kitchen.canEdit ? (
             <button className="btn primary" type="submit" disabled={busy}>
@@ -242,20 +230,26 @@ export function RetreatFields({
               onChange({ ...value, season: event.target.value });
             }}
           >
+            <option value="">Choose…</option>
             {SEASONS.map((season) => (
               <option key={season}>{season}</option>
             ))}
+            {(LEGACY_SEASONS as readonly string[]).includes(value.season) ? <option>{value.season}</option> : null}
           </select>
         </Field>
         <Field label="Year">
-          <input
-            inputMode="numeric"
+          <select
             value={value.year}
             onChange={(event) => {
               onYear?.();
               onChange({ ...value, year: event.target.value });
             }}
-          />
+          >
+            <option value="">Choose…</option>
+            {yearChoices(new Date(), value.year ? [value.year] : []).map((year) => (
+              <option key={year}>{year}</option>
+            ))}
+          </select>
         </Field>
         <Field label="Guests">
           <input type="number" min={0} step={1} value={value.guestCount} onChange={(event) => count('guestCount', event.target.value)} />

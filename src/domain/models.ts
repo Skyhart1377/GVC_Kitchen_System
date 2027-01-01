@@ -32,6 +32,8 @@ export interface Ingredient {
    * Group portion factors and the variety check both use this. Blank uses 1.0.
    */
   foodRole: string;
+  /** yes, no, or blank. Blank is treated as still in use. */
+  active?: string;
 }
 
 export interface Recipe {
@@ -63,6 +65,8 @@ export interface Recipe {
   leadNote: string;
   /** A quick fallback meal for a shorted delivery or a sudden headcount jump. */
   isPlanB: boolean;
+  /** yes, no, or blank. Blank is treated as still in use. */
+  active?: string;
 }
 
 export interface RecipeIngredient {
@@ -89,6 +93,9 @@ export interface MealTemplate {
   dressings: string;
   pansAndUtensils: string;
   prepTimeline: string;
+  defaultMealSlot?: string;
+  /** yes, no, or blank. Inactive blocks stay hidden from pickers unless asked. */
+  active?: string;
 }
 
 /** A live pointer to a recipe. Not a copy of the recipe's ingredients. */
@@ -111,6 +118,9 @@ export interface MealTemplateItem {
   panSize?: string;
   /** Hot, Cold, or None. Blank means use the default from Temp. */
   chafer?: string;
+  /** main or dietary. Dietary lines live on the meal block, not on the retreat dish. */
+  lineType?: string;
+  portionTool?: string;
 }
 
 export interface Retreat {
@@ -157,6 +167,8 @@ export interface Retreat {
   lunchTime: string;
   dinnerTime: string;
   snackTime: string;
+  status?: string;
+  active?: string;
 }
 
 /** A substitute cooked on top of the main recipe for one dietary tag. */
@@ -353,6 +365,43 @@ export interface RetreatMealItem {
   customLabel: string;
 }
 
+/** One numbered cooking step from the RecipeSteps tab. */
+export interface RecipeStep {
+  id: string;
+  recipeId: string;
+  stepNumber: number;
+  label: string;
+  text: string;
+  minutes: number;
+  station: string;
+  canRunParallel: string;
+  dependsOnStepId: string;
+  ingredientIds: string;
+  updatedAt: string;
+  donenessCue: string;
+  targetTempF: number;
+  activeMinutes: number;
+  warning: string;
+  altitudeNote: string;
+  parallelNote: string;
+}
+
+/** One backwards prep task for a meal block. */
+export interface MealTemplatePrepStep {
+  id: string;
+  templateId: string;
+  sortOrder: number;
+  when: string;
+  offsetMinutes: number;
+  task: string;
+  ovenTemp: number;
+  assignedCook: string;
+  notes: string;
+  updatedAt: string;
+  recipeStepId: string;
+  station: string;
+}
+
 export interface KitchenData {
   ingredients: Ingredient[];
   recipes: Recipe[];
@@ -372,6 +421,8 @@ export interface KitchenData {
   pantry: PantryItem[];
   orders: KitchenOrder[];
   orderLines: OrderLine[];
+  recipeSteps: RecipeStep[];
+  mealTemplatePrepSteps: MealTemplatePrepStep[];
   /** Tabs that still need "Create the spreadsheet tabs" in Settings. */
   missingTables: string[];
 }
@@ -396,6 +447,8 @@ export function emptyKitchen(): KitchenData {
     pantry: [],
     orders: [],
     orderLines: [],
+    recipeSteps: [],
+    mealTemplatePrepSteps: [],
     missingTables: [],
   };
 }
