@@ -1030,12 +1030,46 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 }
 .dish-card h4 { margin: 0 0 0.3rem; font-size: 0.98rem; }
 .dish-card ul { margin: 0; padding-left: 1.1rem; }
+.prep-recipe-grid {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: 1fr;
+}
+.prep-recipe-card {
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+.prep-recipe-card h4 { margin: 0; font-size: 0.98rem; }
+.prep-recipe-card.is-empty { gap: 0.15rem; }
+.prep-recipe-card.is-empty .hint { margin: 0; }
+.prep-ings, .prep-steps { margin: 0; padding-left: 1.1rem; }
+.prep-steps { display: grid; gap: 0.28rem; }
+.prep-step-extra { display: none; }
+.prep-card-meta { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.cook-time, .cook-temp, .cook-cue { color: var(--golden); font-weight: 650; }
+.cook-temp-line { display: block; color: var(--golden); margin-top: 0.15rem; }
+.cook-callout { display: block; border-left: 3px solid var(--allergy); padding: 0.2rem 0.4rem; background: #2a1c1c; }
+.dietary-swaps, .set-out { margin-top: 0.2rem; }
+.dietary-swaps ul, .set-out ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+.holding-line { margin: 0; }
+.cook-warn { color: var(--allergy); font-weight: 650; }
+@media (min-width: 900px) {
+  .prep-recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1400px) {
+  .prep-recipe-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .inventory-tabs { margin: 0 0 0.8rem; }
 .shell.is-board .workspace, .shell.is-popout { display: block; }
 .card-switch, .chef-switch { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-@media (min-width: 1400px) {
-  .meal-prep-cards { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
-  .meal-block-layout { grid-template-columns: 1fr; }
+@media (min-width: 1100px) {
+  /* Keep the meal block and the recipe cards stacked so the recipe grid can use the full width. */
+  .meal-block-layout { grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr); align-items: start; }
   .cook-columns.is-split { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 }
 .print-kind-meal { page: kitchen; }
@@ -1044,6 +1078,9 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   .print-kind-meal, .print-kind-meal .meal-card, .print-kind-meal .serving-table { background: white !important; color: black !important; }
   .print-kind-meal .serving-table tr.is-ready, .print-kind-meal .dietary-line { background: #e7f0e7 !important; }
   .meal-prep-cards { grid-template-columns: 1fr; }
+  .prep-recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prep-step-extra { display: list-item; }
+  .prep-recipe-card.is-collapsed .prep-steps { display: grid; }
 }
 
 .ordering-heads { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.25rem; }

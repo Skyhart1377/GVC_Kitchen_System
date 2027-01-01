@@ -92,6 +92,10 @@ export function toRecipe(row: Row): Recipe {
     leadNote: text(row, 'leadNote'),
     isPlanB: text(row, 'isPlanB') === 'yes',
     active: text(row, 'active'),
+    holdMethod: text(row, 'holdMethod'),
+    holdTempF: count(row, 'holdTempF'),
+    maxHoldMinutes: count(row, 'maxHoldMinutes'),
+    leftoverNote: text(row, 'leftoverNote'),
   };
 }
 

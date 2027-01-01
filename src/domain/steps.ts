@@ -53,3 +53,59 @@ export function displaySteps(
     .map((line) => line.replace(/^\s*\d+[\).:-]\s*/, '').trim())
     .filter((line) => line && !/^holding:/i.test(line));
 }
+
+export interface PrepStepView {
+  number: number;
+  lead: string;
+  text: string;
+  minutes: number;
+  targetTempF: number;
+  donenessCue: string;
+  warning: string;
+}
+
+/** Short bold lead: the sheet label, or the first clause / verb phrase. */
+export function stepLeadLabel(label: string, text: string): string {
+  const short = label.replace(/\.\.\.$/, '').trim();
+  const body = text.trim();
+  if (short && short.toLowerCase() !== body.toLowerCase() && short.length <= 42) return short;
+  const clause = (body.split(/[:.;]/)[0] ?? '').trim();
+  if (clause && clause.length <= 42 && clause.toLowerCase() !== body.toLowerCase()) return clause;
+  const words = body.split(/\s+/).filter(Boolean);
+  if (words.length > 6) return words.slice(0, 5).join(' ');
+  return '';
+}
+
+/** Structured steps for a compact recipe card. Falls back to instruction lines. */
+export function prepStepViews(
+  data: Pick<KitchenData, 'recipeSteps'>,
+  recipeId: string,
+  instructions: string,
+): PrepStepView[] {
+  const structured = stepsForRecipe(data, recipeId);
+  if (structured.length > 0) {
+    return structured
+      .map((step, index) => {
+        const text = (step.text || step.label).trim();
+        return {
+          number: step.stepNumber || index + 1,
+          lead: stepLeadLabel(step.label, text),
+          text,
+          minutes: step.minutes,
+          targetTempF: step.targetTempF,
+          donenessCue: step.donenessCue.trim(),
+          warning: step.warning.trim(),
+        };
+      })
+      .filter((step) => step.text);
+  }
+  return displaySteps(data, recipeId, instructions).map((text, index) => ({
+    number: index + 1,
+    lead: stepLeadLabel('', text),
+    text,
+    minutes: 0,
+    targetTempF: 0,
+    donenessCue: '',
+    warning: '',
+  }));
+}

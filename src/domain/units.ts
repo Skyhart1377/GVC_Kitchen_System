@@ -95,6 +95,50 @@ export function convertAmount(amount: number, fromUnit: string, toUnit: string):
   return (amount * fromSpec.inBase) / toSpec.inBase;
 }
 
+const PLAIN_UNITS = new Set([
+  'each',
+  'ea',
+  'ea.',
+  'count',
+  'can',
+  'cans',
+  'clove',
+  'cloves',
+  'bunch',
+  'bunches',
+  'slice',
+  'slices',
+  'bag',
+  'bags',
+  'box',
+  'boxes',
+  'case',
+  'cases',
+  'dozen',
+  'pinch',
+  'dash',
+  'package',
+  'pkg',
+  'loaf',
+  'loaves',
+  'head',
+  'heads',
+  'jar',
+  'jars',
+  'bottle',
+  'bottles',
+  'pan',
+  'pans',
+]);
+
+/** True when the unit is a known kitchen word or a convertible family. */
+export function isKnownKitchenUnit(unit: string): boolean {
+  const key = unit.trim().toLowerCase();
+  if (!key) return false;
+  if (PLAIN_UNITS.has(key)) return true;
+  return findFamily(unit) !== null;
+}
+
 function findFamily(unit: string): { family: Family; canonical: string } | null {
   const key = unit.trim().toLowerCase();
   for (const family of FAMILIES) {

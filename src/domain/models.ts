@@ -67,6 +67,10 @@ export interface Recipe {
   isPlanB: boolean;
   /** yes, no, or blank. Blank is treated as still in use. */
   active?: string;
+  holdMethod?: string;
+  holdTempF?: number;
+  maxHoldMinutes?: number;
+  leftoverNote?: string;
 }
 
 export interface RecipeIngredient {

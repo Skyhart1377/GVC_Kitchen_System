@@ -5,9 +5,9 @@ import { TABLE_HEADERS, TABLE_NAMES } from '../data/schema';
 import { blankRecipe, blankRetreat, blankTemplate } from './drafts';
 import { SEASONS } from './catalog';
 import { isKnownSeason, seasonForMonth, yearChoices } from './dates';
-import { dietaryServingLines, mealPrepClock, recipeCardDishes } from './mealPrep';
+import { buildPrepBoard, dietaryServingLines, mealPrepClock, recipeCardDishes } from './mealPrep';
 import { emptyKitchen } from './models';
-import { displaySteps, isInactiveTemplate, isPlaceholderRecipe, stepsForRecipe } from './steps';
+import { displaySteps, isInactiveTemplate, isPlaceholderRecipe, stepLeadLabel, stepsForRecipe } from './steps';
 import { toKitchenOrder, toOrderLine, toRetreat } from '../data/mappers';
 
 describe('master database mapping', () => {
@@ -76,6 +76,8 @@ describe('recipe steps and placeholders', () => {
     expect(displaySteps(data, 'rec_1', 'Ignore this')).toEqual(['Melt butter.', 'Add cream.']);
     expect(displaySteps(data, 'rec_missing', 'Wash lettuce.\nToss.')).toEqual(['Wash lettuce.', 'Toss.']);
     expect(displaySteps(data, 'rec_missing', '')).toEqual([]);
+    expect(stepLeadLabel('Pan the links', 'Place frozen sausages on sheet pans.')).toBe('Pan the links');
+    expect(stepLeadLabel('', 'Preheat Alto Shaam to 350: then load the pans.')).toBe('Preheat Alto Shaam to 350');
   });
 
   it('marks placeholder recipes and inactive meal blocks', () => {
@@ -137,6 +139,86 @@ describe('prep page master data', () => {
     const clock = mealPrepClock(data, retreat, meal);
     expect(clock.some((step) => step.task.includes('Turn on the oven'))).toBe(true);
     expect(clock.at(-1)?.task).toBe('Serve');
+  });
+
+  it('shows a repeated dietary recipe once and keeps the dietary line', () => {
+    const data = emptyKitchen();
+    const retreat = { ...blankRetreat(), id: 'ret_1', name: 'Josh Lindsey Event', startDate: '2027-01-09', endDate: '2027-01-09', season: 'Spring', year: '2027', guestCount: 38, staffCount: 10 };
+    data.retreats = [retreat];
+    data.recipes = [
+      { ...blankRecipe(), id: 'rec_toast', name: 'French Toast', instructions: 'Dip and cook.' },
+      { ...blankRecipe(), id: 'rec_sausage', name: 'Sausage Links', instructions: 'Cook the links.' },
+      { ...blankRecipe(), id: 'rec_gf', name: 'GF French Toast', notes: 'placeholder – no recipe file' },
+    ];
+    data.recipeSteps = [
+      { id: 'rst_1', recipeId: 'rec_sausage', stepNumber: 1, label: 'Pan the links', text: 'Place frozen sausages on sheet pans.', minutes: 0, station: '', canRunParallel: '', dependsOnStepId: '', ingredientIds: '', updatedAt: '', donenessCue: '', targetTempF: 0, activeMinutes: 0, warning: '', altitudeNote: '', parallelNote: '' },
+    ];
+    data.mealTemplates = [{ ...blankTemplate(), id: 'tpl_1', name: 'French Toast', active: 'yes' }];
+    data.mealTemplateItems = [
+      { id: 'tli_toast', templateId: 'tpl_1', recipeId: 'rec_toast', role: 'main', sortOrder: 1, notes: '', dietaryTag: '', lineType: 'main' },
+      { id: 'tli_main', templateId: 'tpl_1', recipeId: 'rec_sausage', role: 'side', sortOrder: 2, notes: '', dietaryTag: '', lineType: 'main' },
+      { id: 'tli_diet', templateId: 'tpl_1', recipeId: 'rec_sausage', role: 'side', sortOrder: 2, notes: '', dietaryTag: '', lineType: 'dietary' },
+      { id: 'tli_gf', templateId: 'tpl_1', recipeId: 'rec_gf', role: 'bread', sortOrder: 3, notes: '', dietaryTag: 'gf', lineType: 'dietary' },
+    ];
+    const meal = {
+      id: 'rml_1',
+      retreatId: 'ret_1',
+      date: '2027-01-09',
+      mealSlot: 'breakfast',
+      templateId: 'tpl_1',
+      name: 'French Toast',
+      guestOverride: '',
+      staffOverride: '',
+      notes: '',
+      sortOrder: 1,
+      serveTime: '08:00',
+      drinks: '',
+    };
+    data.retreatMeals = [meal];
+    data.retreatMealItems = [
+      { id: 'rmi_1', retreatMealId: 'rml_1', recipeId: 'rec_sausage', role: 'side', sortOrder: 10, sourceTemplateId: 'tpl_1', sourceTemplateItemId: '', swappedFromRecipeId: '', notes: '', dietaryTag: '', isCustom: '', customLabel: '' },
+    ];
+
+    const dishes = recipeCardDishes(data, retreat, meal);
+    expect(dishes.filter((dish) => dish.id === 'rec_sausage')).toHaveLength(2);
+    const board = buildPrepBoard(data, retreat, meal);
+    expect(board.cards.filter((dish) => dish.id === 'rec_sausage')).toHaveLength(1);
+    expect(board.cards.find((dish) => dish.id === 'rec_toast')?.dietarySwaps.map((swap) => swap.label)).toEqual(['GF French Toast']);
+
+    const dietary = dietaryServingLines(data, retreat, meal);
+    expect(dietary.some((row) => row.label === 'Sausage Links, dietary: same recipe as main')).toBe(true);
+    expect(dietary.some((row) => row.label.includes('GF French Toast'))).toBe(true);
+  });
+
+  it('scales prep amounts, flags a bad unit, and parks assemble-only dishes', () => {
+    const data = emptyKitchen();
+    const retreat = { ...blankRetreat(), id: 'ret_1', guestCount: 10, staffCount: 2, season: 'Spring', year: '2027' };
+    data.retreats = [retreat];
+    data.ingredients = [{ id: 'ing_s', name: 'Sausage Links', category: '', defaultUnit: '', allergens: '', notes: '', createdAt: '', updatedAt: '', altitudeRole: '', itemNumber: '', packSize: '', packUnit: '', casePrice: '', vendor: '', storageLocation: '', foodRole: '' }];
+    data.recipes = [
+      { ...blankRecipe(), id: 'rec_sausage', name: 'Sausage Links', instructions: 'Cook.' },
+      { ...blankRecipe(), id: 'rec_apple', name: 'Apple sauce', notes: 'placeholder – no recipe file' },
+    ];
+    data.recipeIngredients = [
+      { id: 'rli_1', recipeId: 'rec_sausage', ingredientId: 'ing_s', amountPerServing: 0.5, unit: 'lb', prepNote: '', sortOrder: 1, yieldPercent: 100 },
+    ];
+    const meal = {
+      id: 'rml_1', retreatId: 'ret_1', date: '2027-01-09', mealSlot: 'breakfast', templateId: '', name: 'Breakfast',
+      guestOverride: '', staffOverride: '', notes: '', sortOrder: 1, serveTime: '08:00', drinks: '',
+    };
+    data.retreatMeals = [meal];
+    data.retreatMealItems = [
+      { id: 'rmi_1', retreatMealId: 'rml_1', recipeId: 'rec_sausage', role: 'side', sortOrder: 10, sourceTemplateId: '', sourceTemplateItemId: '', swappedFromRecipeId: '', notes: '', dietaryTag: '', isCustom: '', customLabel: '' },
+      { id: 'rmi_2', retreatMealId: 'rml_1', recipeId: 'rec_apple', role: 'side', sortOrder: 20, sourceTemplateId: '', sourceTemplateItemId: '', swappedFromRecipeId: '', notes: '', dietaryTag: '', isCustom: '', customLabel: '' },
+    ];
+    const board = buildPrepBoard(data, retreat, meal);
+    expect(board.cards[0]?.ingredientLines[0]?.amountLabel).toBe('6 lb');
+    expect(board.setOut.map((item) => item.name)).toEqual(['Apple sauce']);
+
+    data.recipeIngredients[0]!.unit = '0.185';
+    const flagged = buildPrepBoard(data, retreat, meal);
+    expect(flagged.cards[0]?.ingredientLines[0]?.checkUnit).toBe(true);
+    expect(flagged.cards[0]?.ingredientLines[0]?.amountLabel).toContain('0.185');
   });
 });
 
