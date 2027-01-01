@@ -1,6 +1,6 @@
 /** Plain-English checks before a save. Returns the first problem, or null. */
 
-import { isSeason } from './dates';
+import { isKnownSeason } from './dates';
 import { dateOrderProblem, isValidISODate } from './dates';
 import type { GroupProfile, Ingredient, MealTemplate, MealTemplateItem, Recipe, RecipeIngredient, Retreat } from './models';
 
@@ -39,7 +39,7 @@ export function validateRetreat(retreat: Retreat): string | null {
   if (dateOrderProblem(retreat.startDate, retreat.endDate)) {
     return 'The end date is before the start date.';
   }
-  if (!isSeason(retreat.season)) return 'Pick a season.';
+  if (!isKnownSeason(retreat.season)) return 'Pick a season.';
   if (!/^\d{4}$/.test(retreat.year.trim())) return 'Year should be four digits, such as 2027.';
   return null;
 }

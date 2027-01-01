@@ -142,7 +142,7 @@ export function Shell({
           ) : null}
           {!kitchen.canEdit && !kitchen.practice ? (
             <p className="notice">
-              Signed in as {kitchen.email}. Only {kitchen.connection.mode === 'sheet' ? kitchen.connection.ownerEmail : 'the editor'} can change the kitchen book. You can look through everything.
+              Signed in as {kitchen.email}. Anyone with a grandviewcamp.org account can make changes. You can look through everything.
             </p>
           ) : null}
         </div>

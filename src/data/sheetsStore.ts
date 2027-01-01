@@ -7,9 +7,10 @@
  * copy. A save updates the copy so the next screen does not spend another
  * read. Parallel callers share the same in-flight load.
  *
- * Each save still rewrites one tab. That is simple and safe at kitchen scale
- * (hundreds of rows, not hundreds of thousands). Unknown columns are kept
- * because the repository sends back every header it read.
+ * A save updates only the rows that changed. It writes those row ranges,
+ * appends brand-new rows, and clears a deleted row in place. Other rows stay
+ * where they are. Unknown columns are kept because each written row still
+ * carries every header the sheet already had.
  */
 
 import type { TableStore } from './store';
@@ -85,6 +86,51 @@ function cloneGrid(rows: string[][]): string[][] {
 
 function cellsToGrid(values: unknown[][] | undefined): string[][] {
   return (values ?? []).map((row) => row.map((cell) => (cell === null || cell === undefined ? '' : String(cell))));
+}
+
+/** A1 column letter for a zero-based index. 0 is A, 26 is AA. */
+export function columnLetter(index: number): string {
+  let n = index + 1;
+  let letters = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return letters || 'A';
+}
+
+function padRow(row: readonly string[], width: number): string[] {
+  const next = row.map((cell) => cell ?? '');
+  while (next.length < width) next.push('');
+  return next.slice(0, Math.max(width, next.length));
+}
+
+function sameRow(a: readonly string[], b: readonly string[]): boolean {
+  const width = Math.max(a.length, b.length);
+  for (let index = 0; index < width; index += 1) {
+    if ((a[index] ?? '') !== (b[index] ?? '')) return false;
+  }
+  return true;
+}
+
+function rowId(headers: readonly string[], row: readonly string[]): string {
+  const index = headers.findIndex((header) => header.trim() === 'id');
+  if (index === -1) return '';
+  return (row[index] ?? '').trim();
+}
+
+/** Line the incoming row up with the sheet's own header order, including hand-typed columns. */
+function alignRow(sheetHeaders: readonly string[], incomingHeaders: readonly string[], incomingRow: readonly string[]): string[] {
+  return sheetHeaders.map((header) => {
+    const index = incomingHeaders.findIndex((name) => name.trim() === header.trim());
+    return index === -1 ? '' : (incomingRow[index] ?? '');
+  });
+}
+
+function rowRange(tab: string, rowNumber: number, width: number): string {
+  const last = columnLetter(Math.max(width, 1) - 1);
+  return sheetRange(tab, `A${rowNumber}:${last}${rowNumber}`);
 }
 
 function popoutWindow(): boolean {
@@ -204,7 +250,8 @@ export function createSheetsStore(options: SheetsStoreOptions): TableStore {
       // One read for every kitchen tab. Google counts this as a single values request.
       const params = new URLSearchParams();
       params.set('majorDimension', 'ROWS');
-      for (const name of needed) params.append('ranges', sheetRange(name, 'A1:ZZ5000'));
+      // Read each whole tab. A 5000-row cap would drop RecipeSteps on the master book.
+      for (const name of needed) params.append('ranges', sheetRange(name, 'A:ZZ'));
       const batch = (await request('GET', `/values:batchGet?${params.toString()}`)) as {
         valueRanges?: { values?: unknown[][] }[];
       };
@@ -261,18 +308,98 @@ export function createSheetsStore(options: SheetsStoreOptions): TableStore {
     },
 
     async writeTable(name, rows) {
-      // Clear first so a shorter save does not leave deleted rows behind.
-      const clearRange = encodeURIComponent(sheetRange(name, 'A1:ZZ5000'));
-      await request('POST', `/values/${clearRange}:clear`, {});
-      if (rows.length > 0) {
-        const writeRange = encodeURIComponent(sheetRange(name, 'A1'));
-        await request('PUT', `/values/${writeRange}?valueInputOption=RAW`, {
-          majorDimension: 'ROWS',
-          values: rows,
+      const book = currentBook() ?? (await loadBook());
+      const current = cloneGrid(book.tables.get(name) ?? []);
+      const incoming = rows.map((row) => row.map((cell) => cell ?? ''));
+
+      // A blank tab, or a tab with no header yet, still needs a first full write.
+      const currentHeader = current[0] ?? [];
+      const hasHeader = currentHeader.some((cell) => cell.trim() !== '');
+      if (!hasHeader) {
+        if (incoming.length > 0) {
+          const writeRange = encodeURIComponent(sheetRange(name, 'A1'));
+          await request('PUT', `/values/${writeRange}?valueInputOption=RAW`, {
+            majorDimension: 'ROWS',
+            values: incoming,
+          });
+        }
+        book.tables.set(name, cloneGrid(incoming));
+        if (!book.tabs.some((tab) => tab.title === name)) {
+          book.tabs.push({ title: name, sheetId: null });
+        }
+        remember(spreadsheetId, book);
+        return;
+      }
+
+      const incomingHeaders = (incoming[0] ?? []).map((header) => header.trim()).filter(Boolean);
+      // Keep the sheet's column order. New headers, if any, go at the end.
+      const sheetHeaders = [...currentHeader.map((header) => header.trim())];
+      for (const header of incomingHeaders) {
+        if (header && !sheetHeaders.includes(header)) sheetHeaders.push(header);
+      }
+      const width = Math.max(sheetHeaders.length, 1);
+      const nextCache = current.map((row) => padRow(row, width));
+      nextCache[0] = padRow(sheetHeaders, width);
+
+      const updates: { range: string; values: string[][] }[] = [];
+      if (!sameRow(padRow(currentHeader, width), nextCache[0] ?? [])) {
+        updates.push({ range: rowRange(name, 1, width), values: [nextCache[0] ?? sheetHeaders] });
+      }
+
+      const currentById = new Map<string, number>();
+      for (let index = 1; index < nextCache.length; index += 1) {
+        const id = rowId(currentHeader, nextCache[index] ?? []);
+        if (id && !currentById.has(id)) currentById.set(id, index);
+      }
+
+      const incomingIds = new Set<string>();
+      const appended: string[][] = [];
+      for (const incomingRow of incoming.slice(1)) {
+        const aligned = padRow(alignRow(sheetHeaders, incoming[0] ?? [], incomingRow), width);
+        const id = rowId(sheetHeaders, aligned);
+        if (!id) continue;
+        incomingIds.add(id);
+        const cacheIndex = currentById.get(id);
+        if (cacheIndex === undefined) {
+          appended.push(aligned);
+          continue;
+        }
+        if (!sameRow(nextCache[cacheIndex] ?? [], aligned)) {
+          // Sheet rows are 1-based, and row 1 is the header.
+          updates.push({ range: rowRange(name, cacheIndex + 1, width), values: [aligned] });
+          nextCache[cacheIndex] = aligned;
+        }
+      }
+
+      // Clear a deleted row in place. Do not pull later rows up.
+      for (const [id, cacheIndex] of currentById) {
+        if (incomingIds.has(id)) continue;
+        const blank = Array.from({ length: width }, () => '');
+        updates.push({ range: rowRange(name, cacheIndex + 1, width), values: [blank] });
+        nextCache[cacheIndex] = blank;
+      }
+
+      if (updates.length > 0) {
+        await request('POST', '/values:batchUpdate', {
+          valueInputOption: 'RAW',
+          data: updates.map((item) => ({
+            range: item.range,
+            majorDimension: 'ROWS',
+            values: item.values,
+          })),
         });
       }
-      const book = currentBook() ?? (await loadBook());
-      book.tables.set(name, cloneGrid(rows));
+
+      if (appended.length > 0) {
+        const appendRange = encodeURIComponent(sheetRange(name, 'A1'));
+        await request('POST', `/values/${appendRange}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+          majorDimension: 'ROWS',
+          values: appended,
+        });
+        nextCache.push(...appended);
+      }
+
+      book.tables.set(name, nextCache);
       if (!book.tabs.some((tab) => tab.title === name)) {
         book.tabs.push({ title: name, sheetId: null });
       }

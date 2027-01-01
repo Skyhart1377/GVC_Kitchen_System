@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { dishRoleLabel, mealSlotLabel } from '../domain/catalog';
 import { formatDate } from '../domain/dates';
 import { presentMeal } from '../domain/archive';
+import { displaySteps, isPlaceholderRecipe } from '../domain/steps';
 import { mealsOnDate, scheduledDates } from '../domain/menu';
 import { href } from './router';
 import { useKitchen } from './kitchen';
@@ -101,6 +102,9 @@ export function KitchenMode({ id }: { id: string }) {
                     <section key={`${meal.id}:${dish.view.id}:${dish.role}`}>
                       <h3>
                         {dish.view.name} {dish.view.estimated ? <span className="badge">Estimated</span> : null}{' '}
+                        {isPlaceholderRecipe(kitchen.data.recipes.find((recipe) => recipe.id === dish.view.id)) ? (
+                          <span className="tag tag-attention">placeholder</span>
+                        ) : null}{' '}
                         <span className="hint">{dishRoleLabel(dish.role)}{dish.portionLabel ? ` · ${dish.portionLabel}` : ''}</span>
                       </h3>
                       {dish.ovenNote ? <p className="altitude">{dish.ovenNote}</p> : null}
@@ -134,11 +138,10 @@ export function KitchenMode({ id }: { id: string }) {
                           })}
                         </div>
                       ))}
-                      {dish.view.instructions
-                        .split('\n')
-                        .map((step) => step.trim())
-                        .filter(Boolean)
-                        .map((step, index) => {
+                      {(displaySteps(kitchen.data, dish.view.id, dish.view.instructions).length > 0
+                        ? displaySteps(kitchen.data, dish.view.id, dish.view.instructions)
+                        : ['No steps yet']
+                      ).map((step, index) => {
                           const key = `${meal.id}:${dish.view.id}:step:${index}`;
                           return (
                             <label key={key} className="check kitchen-check">

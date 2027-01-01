@@ -62,6 +62,15 @@ export function text(row: Row, key: string): string {
   return (row[key] ?? '').trim();
 }
 
+/** Read the first filled cell among names that mean the same thing. */
+export function firstText(row: Row, keys: readonly string[]): string {
+  for (const key of keys) {
+    const value = text(row, key);
+    if (value) return value;
+  }
+  return '';
+}
+
 export function count(row: Row, key: string): number {
   const raw = (row[key] ?? '').trim();
   if (!raw) return 0;

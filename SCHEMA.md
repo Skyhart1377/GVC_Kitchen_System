@@ -367,4 +367,31 @@ One ingredient on one order.
 | source | Who it is bought from | `US Foods`, `Local`, `Sam's Club`, `Needs a source` |
 | note | Free notes | Text |
 
+The master database also uses these names on Orders: `orderDate`, `vendor`, `poCategory`, `poCode`, `vendorOrderNumber`, `updatedBy`. The app reads `poCode` when `poNumber` is blank.
+
+The master database also uses these names on OrderLines: `itemName`, `qtyNeeded`, `onHandAtOrder`, `qtyOrdered`, `packSize`, `unitPrice`, `qtyReceived`, `receivedMatch`, `notes`, `updatedAt`, `orderUnit`, `itemTable`. The app reads `qtyOrdered` as quantity, `orderUnit` as unit, and `notes` as note.
+
+## RecipeSteps
+
+One numbered cooking step. The prep page and recipe page show these in `stepNumber` order. `Recipes.instructions` is only the fallback when a recipe has no step rows.
+
+| Column | Meaning |
+| --- | --- |
+| id | Stable id. Prefix `rst_`. |
+| recipeId | Recipe this step belongs to |
+| stepNumber | Order, starting at 1 |
+| label | Short title |
+| text | Full step |
+| minutes, station, canRunParallel, dependsOnStepId, ingredientIds, updatedAt, donenessCue, targetTempF, activeMinutes, warning, altitudeNote, parallelNote | Extra cook notes. Blank is fine. |
+
+## MealTemplatePrepSteps
+
+One backwards prep task for a meal block. The per-meal prep clock uses these when they exist. `MealTemplates.prepTimeline` is the fallback.
+
+## Other master tabs
+
+`ReceivingLog`, `Backups`, `Users`, `MealUsage`, and `Supplies` are part of the master book. The app creates them if they are missing and leaves their rows alone until a later screen uses them.
+
+New columns on older tabs are appended only: inventory fields on Ingredients, holding notes and `active` on Recipes, `defaultMealSlot` / `updatedBy` / `active` on MealTemplates, `lineType` / `portionTool` on MealTemplateItems, `status` / `updatedBy` / `active` on Retreats, `updatedAt` on RetreatMeals, `author` on RecipeNotes.
+
 OrderReports is named for later. It is not created yet.

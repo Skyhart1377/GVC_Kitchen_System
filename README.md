@@ -55,7 +55,7 @@ Tabs the app creates:
 
 Ids look like `rec_m5k2p8ab`. Renaming a row or sorting the sheet does not break links. Columns are matched by the header name, so a column typed by hand is kept. `GroupProfiles`, `Orders`, and `OrderLines` are created with the other tabs. `OrderReports` is named in `src/data/schema.ts` and is not created yet.
 
-Who can edit: the editor email saved on the setup screen is the only account that sees Save and Delete. Every other signed-in account is view-only. There is no role-admin screen. The real lock is still the spreadsheet's sharing settings in Google Drive. See `src/auth/access.ts`.
+Who can edit: the editor email saved on the setup screen stays the owner label. Anyone who signs in with that email, or with a grandviewcamp.org address, sees Save and Delete. Other signed-in accounts are view-only. There is no role-admin screen. The real lock is still the spreadsheet's sharing settings in Google Drive. See `src/auth/access.ts`.
 
 Headcount: guests + staff. A blank per-meal override uses the retreat number. Dietary counts are never subtracted. That rule lives in `src/domain/scaling.ts`. High-altitude baking changes are not applied yet; when they are, they belong in that same file. `src/domain/units.ts` only tidies the display (48 tbsp becomes 3 cups).
 
@@ -128,7 +128,7 @@ If the repository is private, GitHub Pages needs a paid GitHub plan. A public re
 4. Open **Settings** and click **Create the spreadsheet tabs** once. That writes the header row on each tab. Running it again does not erase recipes.
 5. Repeat step 2 on the phone or tablet. Each browser keeps its own copy of the connection.
 
-The editor email is the only account that sees Save and Delete. To give the camp director a look-only login later, share the spreadsheet with them in Drive as a **Viewer** and let them sign in. Do not build a second password.
+Anyone with a grandviewcamp.org account can make changes. The owner email stays the owner label. A non-camp account stays view-only. Do not build a second password.
 
 ## Day to day
 

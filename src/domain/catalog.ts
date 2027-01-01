@@ -4,8 +4,12 @@
  * (auto-swaps, oven plans, PDFs) uses the same words the sheet already stores.
  */
 
-export const SEASONS = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
+/** Camp seasons on a new retreat. Winter is no longer offered. */
+export const SEASONS = ['Spring', 'Summer', 'Fall'] as const;
 export type Season = (typeof SEASONS)[number];
+
+/** Older retreats may still say Winter. Screens must keep showing that value. */
+export const LEGACY_SEASONS = ['Winter'] as const;
 
 export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];

@@ -136,10 +136,11 @@ describe('schema stays append-only', () => {
       'updatedAt',
       'altitudeRole',
     ]);
-    expect(TABLE_HEADERS.Ingredients.slice(9)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation', 'foodRole']);
+    expect(TABLE_HEADERS.Ingredients.slice(9, 16)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation', 'foodRole']);
     expect(TABLE_HEADERS.MealTemplateItems.slice(0, 7)).toEqual(['id', 'templateId', 'recipeId', 'role', 'sortOrder', 'notes', 'dietaryTag']);
-    expect(TABLE_HEADERS.MealTemplateItems.at(-1)).toBe('chafer');
+    expect(TABLE_HEADERS.MealTemplateItems.slice(0, 13).at(-1)).toBe('chafer');
+    expect(TABLE_HEADERS.MealTemplateItems.slice(-2)).toEqual(['lineType', 'portionTool']);
     expect(TABLE_HEADERS.RetreatMealItems.slice(-3)).toEqual(['dietaryTag', 'isCustom', 'customLabel']);
-    expect(TABLE_HEADERS.MealTemplates.slice(-5)).toEqual(['drinks', 'dressings', 'pansAndUtensils', 'chaferCount', 'prepTimeline']);
+    expect(TABLE_HEADERS.MealTemplates.slice(6, 11)).toEqual(['drinks', 'dressings', 'pansAndUtensils', 'chaferCount', 'prepTimeline']);
   });
 });

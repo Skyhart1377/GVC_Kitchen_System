@@ -226,13 +226,14 @@ describe('additive schema', () => {
       'updatedAt',
     ]);
     expect(TABLE_HEADERS.Recipes.slice(9, 15)).toEqual(['bakedGood', 'panType', 'pansPerBatch', 'ovenTemp', 'ovenFan', 'cookMinutes']);
-    expect(TABLE_HEADERS.Recipes.slice(-4)).toEqual(['ovenType', 'leadHours', 'leadNote', 'isPlanB']);
+    expect(TABLE_HEADERS.Recipes.slice(15, 19)).toEqual(['ovenType', 'leadHours', 'leadNote', 'isPlanB']);
     expect(TABLE_HEADERS.Ingredients[8]).toBe('altitudeRole');
     expect(TABLE_HEADERS.Retreats.includes('archivedAt')).toBe(true);
     expect(TABLE_HEADERS.Retreats.includes('gfDfCount')).toBe(true);
     const gfIndex = TABLE_HEADERS.Retreats.indexOf('gfDfCount');
     expect(TABLE_HEADERS.Retreats[gfIndex + 1]).toBe('groupProfileId');
-    expect(TABLE_HEADERS.Retreats.at(-1)).toBe('snackTime');
+    expect(TABLE_HEADERS.Retreats.includes('snackTime')).toBe(true);
+    expect(TABLE_HEADERS.Retreats.indexOf('snackTime')).toBeLessThan(TABLE_HEADERS.Retreats.indexOf('status'));
   });
 
   it('adds new columns at the end of an existing sheet without moving data', async () => {
@@ -250,8 +251,9 @@ describe('additive schema', () => {
     expect(grid[0]?.slice(0, 8)).toEqual(['id', 'name', 'category', 'defaultUnit', 'allergens', 'notes', 'createdAt', 'updatedAt']);
     expect(grid[0]?.[8]).toBe('Bin');
     expect(grid[0]?.[9]).toBe('altitudeRole');
-    expect(grid[0]?.at(-2)).toBe('storageLocation');
-    expect(grid[0]?.at(-1)).toBe('foodRole');
+    expect(grid[0]?.includes('storageLocation')).toBe(true);
+    expect(grid[0]?.includes('foodRole')).toBe(true);
+    expect(grid[0]?.at(-1)).toBe('active');
     expect(grid[1]?.[1]).toBe('Salt');
     expect(grid[1]?.[8]).toBe('A3');
     const book = await repo.load();

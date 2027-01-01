@@ -106,10 +106,10 @@ describe('guest PDF rows', () => {
 
 describe('chef split by dish', () => {
   const dishes: RecipeCardDish[] = [
-    { id: 'roast', name: 'Beef roast', role: 'main', dietary: false, leadHours: 48, ovenTemp: 325, bakedGood: false, ingredients: [], steps: [], holding: '' },
-    { id: 'potato', name: 'Roasted potatoes', role: 'side', dietary: false, leadHours: 0, ovenTemp: 400, bakedGood: false, ingredients: [], steps: [], holding: '' },
-    { id: 'salad', name: 'Green salad', role: 'salad', dietary: false, leadHours: 0, ovenTemp: 0, bakedGood: false, ingredients: [], steps: [], holding: '' },
-    { id: 'gf', name: 'Gluten-free bun', role: 'bread', dietary: true, leadHours: 0, ovenTemp: 0, bakedGood: false, ingredients: [], steps: [], holding: '' },
+    { id: 'roast', name: 'Beef roast', role: 'main', dietary: false, leadHours: 48, ovenTemp: 325, bakedGood: false, ingredients: [], ingredientLines: [], steps: [], stepViews: [], holding: '', placeholder: false, people: 0, pansLabel: '', timeLabel: '', dietarySwaps: [] },
+    { id: 'potato', name: 'Roasted potatoes', role: 'side', dietary: false, leadHours: 0, ovenTemp: 400, bakedGood: false, ingredients: [], ingredientLines: [], steps: [], stepViews: [], holding: '', placeholder: false, people: 0, pansLabel: '', timeLabel: '', dietarySwaps: [] },
+    { id: 'salad', name: 'Green salad', role: 'salad', dietary: false, leadHours: 0, ovenTemp: 0, bakedGood: false, ingredients: [], ingredientLines: [], steps: [], stepViews: [], holding: '', placeholder: false, people: 0, pansLabel: '', timeLabel: '', dietarySwaps: [] },
+    { id: 'gf', name: 'Gluten-free bun', role: 'bread', dietary: true, leadHours: 0, ovenTemp: 0, bakedGood: false, ingredients: [], ingredientLines: [], steps: [], stepViews: [], holding: '', placeholder: false, people: 0, pansLabel: '', timeLabel: '', dietarySwaps: [] },
   ];
 
   it('keeps one list for 1 chef, splits oven work for 2, and adds dietary for 3+', () => {

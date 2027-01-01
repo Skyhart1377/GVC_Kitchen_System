@@ -294,12 +294,21 @@ export function presentMeal(data: KitchenData, retreat: Retreat, meal: RetreatMe
     }
   }
   const template = data.mealTemplates.find((item) => item.id === meal.templateId);
-  const service = template && (template.drinks || template.dressings || template.pansAndUtensils || template.prepTimeline)
+  const structuredPrep = template
+    ? (data.mealTemplatePrepSteps ?? [])
+        .filter((step) => step.templateId === template.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((step) => `${step.when ? `[${step.when}] ` : ''}${step.task}`.trim())
+        .filter(Boolean)
+        .join('\n')
+    : '';
+  const prepTimeline = structuredPrep || template?.prepTimeline || '';
+  const service = template && (template.drinks || template.dressings || template.pansAndUtensils || prepTimeline)
     ? {
         drinks: template.drinks,
         dressings: template.dressings,
         pansAndUtensils: template.pansAndUtensils,
-        prepTimeline: template.prepTimeline,
+        prepTimeline,
       }
     : null;
   return { people: head.total, guests: head.guests, staff: head.staff, dishes, oven: planOvens(ovenDishes), frozen: isArchived(retreat), service };
@@ -449,7 +458,7 @@ export function planLastYearClone(input: {
     name: (input.name || input.source.name).trim(),
     startDate,
     endDate,
-    season: input.season || suggestion?.season || input.source.season,
+    season: input.season || input.source.season,
     year: input.year || suggestion?.year || input.source.year,
     guestCount: input.guestCount && input.guestCount > 0 ? input.guestCount : input.source.guestCount,
     staffCount: input.staffCount && input.staffCount > 0 ? input.staffCount : input.source.staffCount,

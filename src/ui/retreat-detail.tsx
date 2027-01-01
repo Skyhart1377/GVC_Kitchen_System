@@ -367,7 +367,8 @@ function SlotAdder({ onTemplate, onRecipe }: { onTemplate: (id: string) => void;
   const { data } = useKitchen();
   const [kind, setKind] = useState<'template' | 'recipe' | null>(null);
   const [choice, setChoice] = useState('');
-  const templates = byName(data.mealTemplates);
+  const [showInactive, setShowInactive] = useState(false);
+  const templates = byName(data.mealTemplates).filter((item) => showInactive || (item.active ?? '').trim().toLowerCase() !== 'no');
   const recipes = byName(data.recipes);
 
   if (!kind) {
@@ -396,11 +397,18 @@ function SlotAdder({ onTemplate, onRecipe }: { onTemplate: (id: string) => void;
         setChoice('');
       }}
     >
+      {kind === 'template' ? (
+        <label className="check">
+          <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
+          <span>Show inactive blocks</span>
+        </label>
+      ) : null}
       <select aria-label={kind === 'template' ? 'Meal template' : 'Recipe'} value={choice} onChange={(event) => setChoice(event.target.value)} required>
         <option value="">Choose…</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
             {option.name}
+            {'notes' in option && /placeholder/i.test(String(option.notes ?? '')) ? ' (placeholder)' : ''}
           </option>
         ))}
       </select>
@@ -820,7 +828,7 @@ function CloneRetreat({ source, startOpen = false, onClose }: { source: Retreat;
   const [name, setName] = useState(`${source.name} copy`);
   const [startDate, setStartDate] = useState(source.startDate);
   const [endDate, setEndDate] = useState(source.endDate);
-  const [season, setSeason] = useState(source.season);
+  const [season] = useState(source.season);
   const [year, setYear] = useState(source.year);
   const [guestCount, setGuestCount] = useState(source.guestCount);
   const [staffCount, setStaffCount] = useState(source.staffCount);
@@ -886,10 +894,7 @@ function CloneRetreat({ source, startOpen = false, onClose }: { source: Retreat;
               const next = event.target.value;
               setStartDate(next);
               const suggestion = suggestSeasonYear(next);
-              if (suggestion) {
-                setSeason(suggestion.season);
-                setYear(suggestion.year);
-              }
+              if (suggestion?.year) setYear(suggestion.year);
             }}
           />
         </Field>

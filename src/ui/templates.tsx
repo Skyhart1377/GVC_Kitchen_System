@@ -10,6 +10,7 @@ import { DIETARY_ONLY_TAGS } from '../domain/diet';
 import { blankTemplate } from '../domain/drafts';
 import { createId } from '../data/ids';
 import { templateUsage } from '../domain/links';
+import { isInactiveTemplate } from '../domain/steps';
 import type { MealTemplate, MealTemplateItem } from '../domain/models';
 import { validateTemplate } from '../domain/validate';
 import { href, useRoute } from './router';
@@ -28,7 +29,10 @@ function TemplateList() {
   const { data, canEdit } = useKitchen();
   const query = usePageQuery();
   const needle = query.trim().toLowerCase();
-  const items = byName(data.mealTemplates).filter((item) => !needle || item.name.toLowerCase().includes(needle));
+  const [showInactive, setShowInactive] = useState(false);
+  const items = byName(data.mealTemplates)
+    .filter((item) => showInactive || !isInactiveTemplate(item))
+    .filter((item) => !needle || item.name.toLowerCase().includes(needle));
 
   return (
     <Page>
@@ -39,6 +43,12 @@ function TemplateList() {
           </a>
         ) : null}
       </PageHead>
+      <div className="toolbar">
+        <label className="check">
+          <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
+          <span>Show inactive blocks</span>
+        </label>
+      </div>
       {items.length === 0 ? (
         <Empty>
           <p>{data.mealTemplates.length === 0 ? 'No meal blocks yet.' : 'Nothing matches that search.'}</p>
@@ -55,7 +65,7 @@ function TemplateList() {
                 name={template.name}
                 tags={[
                   { text: count === 1 ? '1 recipe' : `${count} recipes` },
-                  { text: blurb ? blurb.slice(0, 28) : 'Meal block' },
+                  { text: isInactiveTemplate(template) ? 'inactive' : blurb ? blurb.slice(0, 28) : 'Meal block' },
                 ]}
               />
             );
@@ -174,6 +184,7 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
                   {recipes.map((recipe) => (
                     <option key={recipe.id} value={recipe.id}>
                       {recipe.name}
+                      {/placeholder/i.test(recipe.notes) ? ' (placeholder)' : ''}
                     </option>
                   ))}
                 </select>

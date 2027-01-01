@@ -60,6 +60,8 @@ import {
   toRecipeNote,
   toKitchenOrder,
   toOrderLine,
+  toRecipeStep,
+  toMealTemplatePrepStep,
 } from './mappers';
 import { TABLE_HEADERS, TABLE_NAMES, type TableName } from './schema';
 import type { TableStore } from './store';
@@ -107,6 +109,8 @@ export class KitchenRepository {
       pantry,
       orders,
       orderLines,
+      recipeSteps,
+      mealTemplatePrepSteps,
     ] = await Promise.all([
       readIf('Ingredients', toIngredient),
       readIf('Recipes', toRecipe),
@@ -126,6 +130,8 @@ export class KitchenRepository {
       readIf('Pantry', toPantryItem),
       readIf('Orders', toKitchenOrder),
       readIf('OrderLines', toOrderLine),
+      readIf('RecipeSteps', toRecipeStep),
+      readIf('MealTemplatePrepSteps', toMealTemplatePrepStep),
     ]);
 
     return {
@@ -147,6 +153,8 @@ export class KitchenRepository {
       pantry,
       orders,
       orderLines,
+      recipeSteps,
+      mealTemplatePrepSteps,
       missingTables: [...missingTables],
     };
   }

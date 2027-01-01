@@ -4,7 +4,7 @@
  * that treats the date as UTC and can show the previous day in US time zones.
  */
 
-import { SEASONS, type Season } from './catalog';
+import { LEGACY_SEASONS, SEASONS, type Season } from './catalog';
 
 export function todayISO(now = new Date()): string {
   const year = now.getFullYear();
@@ -57,22 +57,40 @@ export function spanTooLong(start: string, end: string, maxDays = 45): boolean {
   return days > maxDays;
 }
 
-/** Spring is Mar–May, Summer Jun–Aug, Fall Sep–Nov, Winter Dec–Feb. */
-export function seasonForMonth(month: number): Season {
-  if (month >= 3 && month <= 5) return 'Spring';
-  if (month >= 6 && month <= 8) return 'Summer';
-  if (month >= 9 && month <= 11) return 'Fall';
-  return 'Winter';
+/**
+ * Season is chosen by hand on the retreat form.
+ * This helper no longer guesses a season from the month, and it never returns Winter.
+ */
+export function seasonForMonth(_month: number): Season | '' {
+  return '';
 }
 
-export function suggestSeasonYear(startDate: string): { season: Season; year: string } | null {
+/** Year can still follow the start date. Season stays whatever Scott picked. */
+export function suggestSeasonYear(startDate: string): { season: ''; year: string } | null {
   const parsed = parseISODate(startDate);
   if (!parsed) return null;
-  return { season: seasonForMonth(parsed.month), year: String(parsed.year) };
+  return { season: '', year: String(parsed.year) };
 }
 
 export function isSeason(value: string): value is Season {
   return (SEASONS as readonly string[]).includes(value);
+}
+
+/** True for a current season or an older Winter value already on a retreat. */
+export function isKnownSeason(value: string): boolean {
+  return isSeason(value) || (LEGACY_SEASONS as readonly string[]).includes(value);
+}
+
+/** Years offered on the New retreat form. Uses the computer's local year, not a locked time zone. */
+export function yearChoices(now = new Date(), extra: readonly string[] = []): string[] {
+  const current = now.getFullYear();
+  const years = new Set<string>();
+  for (let year = current - 1; year <= current + 5; year += 1) years.add(String(year));
+  for (const year of extra) {
+    const trimmed = year.trim();
+    if (trimmed) years.add(trimmed);
+  }
+  return [...years].sort();
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
