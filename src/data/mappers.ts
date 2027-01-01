@@ -181,6 +181,12 @@ export function toMealTemplateItem(row: Row): MealTemplateItem {
     sortOrder: count(row, 'sortOrder'),
     notes: text(row, 'notes'),
     dietaryTag: text(row, 'dietaryTag'),
+    servedIn: text(row, 'servedIn'),
+    temp: text(row, 'temp'),
+    utensil: text(row, 'utensil'),
+    utensilQty: text(row, 'utensilQty'),
+    panSize: text(row, 'panSize'),
+    chafer: text(row, 'chafer'),
   };
 }
 
@@ -193,6 +199,12 @@ export function fromMealTemplateItem(item: MealTemplateItem): Row {
     sortOrder: fromOrder(item.sortOrder),
     notes: item.notes.trim(),
     dietaryTag: (item.dietaryTag ?? '').trim(),
+    servedIn: (item.servedIn ?? '').trim(),
+    temp: (item.temp ?? '').trim(),
+    utensil: (item.utensil ?? '').trim(),
+    utensilQty: (item.utensilQty ?? '').trim(),
+    panSize: (item.panSize ?? '').trim(),
+    chafer: (item.chafer ?? '').trim(),
   };
 }
 

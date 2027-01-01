@@ -20,6 +20,7 @@ export type Route =
   | { name: 'retreat'; id: string; editing: boolean; kitchen: boolean; view: RetreatView }
   | { name: 'weeks'; id: string }
   | { name: 'popout'; retreatId: string; mealId: string }
+  | { name: 'meal-prep'; retreatId: string; mealId: string }
   | { name: 'print'; id: string; kind: 'guest' | 'wall' | 'prep' }
   | { name: 'pantry' };
 
@@ -44,6 +45,7 @@ export function parseRoute(hash: string): Route {
     return { name: 'retreat', id, editing: false, kitchen: false, view: 'prep' };
   }
   if (section === 'retreats' && id && extra === 'board' && detail) return { name: 'popout', retreatId: id, mealId: detail };
+  if (section === 'retreats' && id && extra === 'meals' && detail) return { name: 'meal-prep', retreatId: id, mealId: detail };
   if (section === 'retreats' && id && extra === 'weeks') return { name: 'weeks', id };
   if (section === 'retreats' && id) {
     const view = (RETREAT_VIEWS as readonly string[]).includes(extra ?? '') ? (extra as RetreatView) : 'calendar';
@@ -72,7 +74,7 @@ export function navSection(route: Route): string {
   if (route.name === 'recipe') return 'recipes';
   if (route.name === 'template') return 'templates';
   if (route.name === 'group') return 'groups';
-  if (route.name === 'retreat' || route.name === 'retreat-new' || route.name === 'print' || route.name === 'weeks' || route.name === 'popout') {
+  if (route.name === 'retreat' || route.name === 'retreat-new' || route.name === 'print' || route.name === 'weeks' || route.name === 'popout' || route.name === 'meal-prep') {
     return 'retreats';
   }
   return route.name;

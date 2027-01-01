@@ -101,13 +101,17 @@ export function RetreatList() {
             {retreatHeadcount(details)} to feed · {menuLabel(details.id, data.retreatMeals)}
           </p>
           <p>All-day drinks: {allDayDrinksLabel(details.allDayDrinks)}</p>
-          <p className="chips">
-            {dietaryChips(details).map((chip) => (
-              <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
-                {chip.count} {chip.label}
-              </span>
-            ))}
-          </p>
+          {dietaryChips(details).length > 0 ? (
+            <p className="chips">
+              {dietaryChips(details).map((chip) => (
+                <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
+                  {chip.count} {chip.label}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p className="hint">No dietary needs</p>
+          )}
           <a className="btn primary" href={href(`/retreats/${details.id}`)}>
             Open retreat
           </a>

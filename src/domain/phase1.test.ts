@@ -40,7 +40,7 @@ describe('phase 1 kitchen math', () => {
       items: [{ retreatMealId: 'rml', recipeId: 'rec', isCustom: '' }],
       recipes: [{ id: 'rec', name: 'Roast', leadHours: 48, leadNote: 'Thaw' }],
     });
-    expect(reminders[0]?.text).toMatch(/Thaw Roast/);
+    expect(reminders[0]?.text).toMatch(/Thaw by Sun Mar 14/);
 
     const meals: RetreatMeal[] = [
       { id: 'a', retreatId: 'ret', date: '2027-03-14', mealSlot: 'lunch', templateId: '', name: 'Lunch', guestOverride: '', staffOverride: '', notes: '', sortOrder: 1, serveTime: '', drinks: '' },

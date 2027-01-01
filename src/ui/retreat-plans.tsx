@@ -38,7 +38,17 @@ export function PrepPlan({ retreat }: { retreat: Retreat }) {
               <article key={meal.id} className="meal">
                 <h3>
                   {mealSlotLabel(meal.mealSlot)} · {serveTime(retreat, meal.mealSlot, meal)}
-                  {meal.name ? ` · ${meal.name}` : ''}
+                  {meal.name ? (
+                    <>
+                      {' · '}
+                      <a href={href(`/retreats/${retreat.id}/meals/${meal.id}`)}>{meal.name}</a>
+                    </>
+                  ) : (
+                    <>
+                      {' · '}
+                      <a href={href(`/retreats/${retreat.id}/meals/${meal.id}`)}>Open meal</a>
+                    </>
+                  )}
                 </h3>
                 <p className="hint">{presented.people} to feed</p>
                 <MealSheet presented={presented} />

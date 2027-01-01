@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { buildGuestMenu, fitGuestMenu, guestCell } from '../domain/guestMenu';
+import { buildGuestMenu, fitGuestMenu, guestCell, guestSlotEmpty } from '../domain/guestMenu';
 import { formatDateRange } from '../domain/dates';
 import type { Retreat } from '../domain/models';
 import { useKitchen } from './kitchen';
@@ -19,6 +19,7 @@ export function GuestMenuPage({ retreat, printButton = true }: { retreat: Retrea
     mealRows: model.slots.length,
     maxCellLines: model.maxCellLines,
     showDrinks,
+    emptyRows: model.slots.filter((slot) => guestSlotEmpty(model, slot.slot)).length,
   });
 
   return (
@@ -88,16 +89,17 @@ function GuestSlotRow({
   showDrinks: boolean;
   showGf: boolean;
 }) {
+  const empty = guestSlotEmpty(model, slot.slot);
   return (
     <>
-      <div className={`guest-slot guest-slot-${slot.slot}`}>
+      <div className={`guest-slot guest-slot-${slot.slot}${empty ? ' is-empty-row' : ''}`}>
         <strong>{slot.label}</strong>
-        <small>{slot.time}</small>
+        {slot.time ? <small>{slot.time}</small> : null}
       </div>
       {days.map((day) => {
         const cell = guestCell(model, day.date, slot.slot);
         return (
-          <div key={`${day.date}-${slot.slot}`} className="guest-cell">
+          <div key={`${day.date}-${slot.slot}`} className={empty ? 'guest-cell is-empty-row' : 'guest-cell'}>
             {cell ? (
               <>
                 {cell.mealName ? <p className="guest-meal-name">{cell.mealName}</p> : null}

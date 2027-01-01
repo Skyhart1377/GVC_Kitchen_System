@@ -103,6 +103,12 @@ A live pointer from a template to a recipe. Not a copy of the recipe.
 | sortOrder | Order in the template | Whole number |
 | notes | Free notes | Text |
 | dietaryTag | Who this dish is cooked for. Blank means the full headcount. | blank, `gf`, `df`, `gf-df`, `nut-free`, `vegetarian`, `vegan` |
+| servedIn | Serving dish on the meal block. Added at the end. Older rows without this column still open. | Text |
+| temp | Holding temperature. Suggested: `Sterno`, `Iced`, `Room`, or free text. | Text |
+| utensil | Serving utensil | Text |
+| utensilQty | How many of that utensil | Text |
+| panSize | Pan size for chafer counting | blank, `Full`, `Half` |
+| chafer | Hot, Cold, or None. Blank uses the default from Temp: Sterno is Hot, Iced is Cold, otherwise None. | blank, `Hot`, `Cold`, `None` |
 
 ## Retreats
 

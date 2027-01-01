@@ -148,14 +148,18 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
       ) : null}
       {view === 'ordering' ? <OrderingPlan retreat={retreat} /> : null}
       {view === 'guest' ? <GuestPreview retreat={retreat} /> : null}
-      {view !== 'calendar' && chips.length > 0 ? (
-        <p className="chips">
-          {chips.map((chip) => (
-            <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
-              {chip.count} {chip.label}
-            </span>
-          ))}
-        </p>
+      {view !== 'calendar' ? (
+        chips.length > 0 ? (
+          <p className="chips">
+            {chips.map((chip) => (
+              <span key={chip.label} className={`chip ${dietTone(chip.label)}`}>
+                {chip.count} {chip.label}
+              </span>
+            ))}
+          </p>
+        ) : (
+          <p className="hint">No dietary needs</p>
+        )
       ) : null}
       {view === 'prep' && retreat.notes ? <p>{retreat.notes}</p> : null}
     </Page>

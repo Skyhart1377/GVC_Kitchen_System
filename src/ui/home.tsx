@@ -3,9 +3,8 @@
 import { href } from './router';
 import { useKitchen } from './kitchen';
 import { formatDate, formatDateRange, todayISO } from '../domain/dates';
-import { homeBoard, menuLabel, nextRetreatMeal, retreatDayProgress, retreatTiming } from '../domain/home';
+import { homeBoard, menuLabel, nextMealDayLine, nextRetreatMeal, retreatDayProgress, retreatTiming } from '../domain/home';
 import { mealSlotLabel } from '../domain/catalog';
-import { serveTime } from '../domain/calendar';
 import { dietaryChips, mealHeadcount, retreatHeadcount } from '../domain/scaling';
 import { prepReminders } from '../domain/phase1';
 import { usePageQuery } from './search';
@@ -87,14 +86,16 @@ export function HomeScreen() {
                 </span>
               ))}
             </p>
-          ) : null}
+          ) : (
+            <p className="hint">No dietary needs</p>
+          )}
           {nextMeal && nextCount ? (
             <div className="today-next">
               <div>
                 <p className="today-kicker">Next meal</p>
                 <p className="today-meal-name">{nextMeal.name || mealSlotLabel(nextMeal.mealSlot)}</p>
                 <p>
-                  {mealSlotLabel(nextMeal.mealSlot)} · {serveTime(current, nextMeal.mealSlot, nextMeal)} · {nextCount.total} to feed
+                  {nextMealDayLine(current, nextMeal, today)} · {nextCount.total} to feed
                 </p>
               </div>
               <button type="button" className="btn" onClick={() => openMealBoard(current.id, nextMeal.id)}>

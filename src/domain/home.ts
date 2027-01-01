@@ -5,8 +5,8 @@
  */
 
 import { serveTime } from './calendar';
-import { slotIndex } from './catalog';
-import { compareDates, daysBetween, todayISO } from './dates';
+import { mealSlotLabel, slotIndex } from './catalog';
+import { compareDates, daysBetween, monthDay, shiftISODate, todayISO, weekdayShort } from './dates';
 import type { Retreat, RetreatMeal } from './models';
 
 export type RetreatTiming = 'current' | 'upcoming' | 'past' | 'undated';
@@ -100,4 +100,17 @@ export function nextRetreatMeal(
     if (minutes === null || minutes >= nowMinutes) return meal;
   }
   return null;
+}
+
+/** Today, Tomorrow, or the weekday date, then the meal slot and serve time. */
+export function nextMealDayLine(
+  retreat: Retreat,
+  meal: RetreatMeal,
+  today = todayISO(),
+): string {
+  const day = meal.date === today ? 'Today' : meal.date === shiftISODate(today, 1) ? 'Tomorrow' : `${weekdayShort(meal.date)} ${monthDay(meal.date)}`;
+  const when = `${weekdayShort(meal.date)} ${monthDay(meal.date)}`;
+  const slot = mealSlotLabel(meal.mealSlot);
+  if (day === when) return `${when} · ${slot} ${serveTime(retreat, meal.mealSlot, meal)}`;
+  return `${day} · ${when} · ${slot} ${serveTime(retreat, meal.mealSlot, meal)}`;
 }

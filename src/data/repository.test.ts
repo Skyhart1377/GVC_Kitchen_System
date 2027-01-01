@@ -165,6 +165,27 @@ describe('kitchen repository', () => {
     expect(after.retreats[0]?.archivedAt).toBe('2027-03-20T00:00:00.000Z');
   });
 
+  it('loads an old template item that has no serving-line columns', async () => {
+    const store = new MemoryTableStore();
+    const repo = new KitchenRepository(store);
+    await repo.ensureSchema();
+    await store.writeTable('MealTemplateItems', [
+      ['id', 'templateId', 'recipeId', 'role', 'sortOrder', 'notes', 'dietaryTag'],
+      ['tli_old', 'tpl_old', 'rec_old', 'main', '10', '', ''],
+    ]);
+    const book = await repo.load();
+    expect(book.mealTemplateItems[0]).toMatchObject({
+      id: 'tli_old',
+      recipeId: 'rec_old',
+      servedIn: '',
+      temp: '',
+      utensil: '',
+      utensilQty: '',
+      panSize: '',
+      chafer: '',
+    });
+  });
+
   it('loads an old recipe swap that has no guestLabel column', async () => {
     const store = new MemoryTableStore();
     const repo = new KitchenRepository(store);

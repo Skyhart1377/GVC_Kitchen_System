@@ -102,6 +102,16 @@ export interface MealTemplateItem {
   notes: string;
   /** Blank means the full headcount. A tag means this dish is only for that diet. */
   dietaryTag: string;
+  /** Serving dish, such as a chafer or hotel pan. Blank on older templates. */
+  servedIn?: string;
+  /** Sterno, Iced, Room, or free text. Blank on older templates. */
+  temp?: string;
+  utensil?: string;
+  utensilQty?: string;
+  /** Full or Half. Blank on older templates. */
+  panSize?: string;
+  /** Hot, Cold, or None. Blank means use the default from Temp. */
+  chafer?: string;
 }
 
 export interface Retreat {

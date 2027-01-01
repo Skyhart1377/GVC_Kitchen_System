@@ -64,8 +64,8 @@ export function buildGuestMenu(data: KitchenData, retreat: Retreat): GuestMenuMo
   const slots = (meals.some((meal) => meal.mealSlot === 'snack') ? [...MEAL_SLOTS] : (['breakfast', 'lunch', 'dinner', 'snack'] as MealSlot[])).map(
     (slot) => ({
       slot,
-      label: mealSlotLabel(slot),
-      time: serveTime(retreat, slot),
+      label: slot === 'snack' ? 'Evening snack' : mealSlotLabel(slot),
+      time: slot === 'snack' ? '' : serveTime(retreat, slot),
     }),
   );
   const cells: Record<string, GuestMealCell | null> = {};
@@ -142,6 +142,11 @@ export function guestCell(model: GuestMenuModel, date: string, slot: string): Gu
   return model.cells[cellKey(date, slot)] ?? null;
 }
 
+/** True when every shown day has no meal in this slot. */
+export function guestSlotEmpty(model: GuestMenuModel, slot: string): boolean {
+  return model.days.every((day) => !guestCell(model, day.date, slot));
+}
+
 /**
  * Shrink type and padding until the estimated page fits.
  * If the 7pt floor still overflows, fits is false and nothing is dropped.
@@ -151,6 +156,7 @@ export function fitGuestMenu(input: {
   mealRows: number;
   maxCellLines: number;
   showDrinks: boolean;
+  emptyRows?: number;
 }): GuestMenuFit {
   const pageHeightIn = GUEST_PAGE_HEIGHT_IN;
   let fontPt = GUEST_FONT_START_PT;
@@ -171,7 +177,7 @@ export function fitGuestMenu(input: {
 }
 
 function estimateHeight(
-  input: { mealRows: number; maxCellLines: number; showDrinks: boolean },
+  input: { mealRows: number; maxCellLines: number; showDrinks: boolean; emptyRows?: number },
   fontPt: number,
   paddingPx: number,
 ): number {
@@ -181,5 +187,8 @@ function estimateHeight(
   const footerIn = (fontPt * 1.8) / 72 + 0.12;
   const lines = Math.max(1, input.maxCellLines) + (input.showDrinks ? 0 : -0.4);
   const rowIn = padIn + lineIn * Math.max(2, lines);
-  return headerIn + input.mealRows * rowIn + footerIn;
+  const emptyRows = Math.min(input.mealRows, input.emptyRows ?? 0);
+  const filledRows = input.mealRows - emptyRows;
+  const emptyRowIn = padIn + lineIn;
+  return headerIn + filledRows * rowIn + emptyRows * emptyRowIn + footerIn;
 }
