@@ -5,7 +5,7 @@ import { TABLE_HEADERS, TABLE_NAMES } from '../data/schema';
 import { blankRecipe, blankRetreat, blankTemplate } from './drafts';
 import { SEASONS } from './catalog';
 import { isKnownSeason, seasonForMonth, yearChoices } from './dates';
-import { buildPrepBoard, dietaryServingLines, mealPrepClock, recipeCardDishes } from './mealPrep';
+import { buildPrepBoard, dietaryServingLines, injectStepAmounts, mealPrepClock, recipeCardDishes } from './mealPrep';
 import { emptyKitchen } from './models';
 import { displaySteps, isInactiveTemplate, isPlaceholderRecipe, stepLeadLabel, stepsForRecipe } from './steps';
 import { toKitchenOrder, toOrderLine, toRetreat } from '../data/mappers';
@@ -219,6 +219,31 @@ describe('prep page master data', () => {
     const flagged = buildPrepBoard(data, retreat, meal);
     expect(flagged.cards[0]?.ingredientLines[0]?.checkUnit).toBe(true);
     expect(flagged.cards[0]?.ingredientLines[0]?.amountLabel).toContain('0.185');
+  });
+});
+
+describe('step amount injection', () => {
+  const eggs = { name: 'Eggs', amountLabel: '96', scaledAmount: 96, checkUnit: false, note: '' };
+  const links = { name: 'Sausage Links', amountLabel: '6 lb', scaledAmount: 6, checkUnit: false, note: '' };
+
+  it('matches an ingredient name and leaves unmatched text alone', () => {
+    const matched = injectStepAmounts('Crack and whisk eggs', [eggs]);
+    expect(matched.filter((part) => part.chip).map((part) => part.text)).toEqual(['96']);
+    expect(matched.map((part) => part.text).join('')).toBe('Crack and whisk 96 eggs');
+    expect(injectStepAmounts('Turn on the oven', [eggs])).toEqual([{ text: 'Turn on the oven' }]);
+  });
+
+  it('replaces a hard-coded number beside the ingredient and scales when the line doubles', () => {
+    const replaced = injectStepAmounts('Crack 12 eggs into a bowl', [eggs]);
+    expect(replaced.map((part) => part.text).join('')).toBe('Crack 96 eggs into a bowl');
+    const doubled = injectStepAmounts('Crack and whisk eggs', [{ ...eggs, amountLabel: '192', scaledAmount: 192 }]);
+    expect(doubled.filter((part) => part.chip)[0]?.text).toBe('192');
+  });
+
+  it('keeps the check-unit tag on an injected amount and prefers the longest name', () => {
+    const flagged = injectStepAmounts('Pan the sausage links', [{ ...links, amountLabel: '0.09 0.185', checkUnit: true }]);
+    expect(flagged.find((part) => part.chip)?.checkUnit).toBe(true);
+    expect(flagged.find((part) => part.chip)?.text).toBe('0.09 0.185');
   });
 });
 

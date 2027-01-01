@@ -281,8 +281,16 @@ function formatLead(minutes: number): string {
 export interface PrepIngredientLine {
   name: string;
   amountLabel: string;
+  /** Same scaled number the amount label was built from. */
+  scaledAmount: number;
   checkUnit: boolean;
   note: string;
+}
+
+export interface StepTextPart {
+  text: string;
+  chip?: boolean;
+  checkUnit?: boolean;
 }
 
 export interface DietarySwapNote {
@@ -461,10 +469,69 @@ function scaledIngredientLines(
       return {
         name: food?.name ?? 'Ingredient',
         amountLabel: known ? formatQuantity(total, unit) : `${formatNumber(total)}${unit ? ` ${unit}` : ''}`.trim(),
+        scaledAmount: total,
         checkUnit: !known,
         note: line.prepNote.trim(),
       };
     });
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Simple plural: egg/eggs, and a name that already ends in s. */
+function namePattern(name: string): string {
+  const trimmed = name.trim();
+  const base = escapeRegExp(trimmed);
+  if (/s$/i.test(trimmed)) return `${base}?`;
+  if (/[^aeiou]y$/i.test(trimmed)) return `${escapeRegExp(trimmed.slice(0, -1))}(?:y|ies)`;
+  return `${base}(?:s|es)?`;
+}
+
+/**
+ * Put the ingredient list's scaled amount into a step.
+ * Longest name wins. A hard-coded number beside that name is replaced.
+ * The amount comes from the same scaled line the ingredient list shows.
+ */
+export function injectStepAmounts(text: string, lines: readonly PrepIngredientLine[]): StepTextPart[] {
+  if (!text || lines.length === 0) return [{ text }];
+  const ordered = [...lines].filter((line) => line.name.trim()).sort((a, b) => b.name.length - a.name.length);
+  type Hit = { start: number; end: number; line: PrepIngredientLine };
+  const hits: Hit[] = [];
+  for (const line of ordered) {
+    const pattern = new RegExp(`(?:\\d+(?:\\.\\d+)?\\s*(?:[a-zA-Z]+)?\\s+)?\\b(${namePattern(line.name)})\\b`, 'gi');
+    for (const match of text.matchAll(pattern)) {
+      const start = match.index ?? 0;
+      const end = start + match[0].length;
+      if (hits.some((hit) => start < hit.end && end > hit.start)) continue;
+      hits.push({ start, end, line });
+    }
+  }
+  hits.sort((a, b) => a.start - b.start);
+  if (hits.length === 0) return [{ text }];
+  const parts: StepTextPart[] = [];
+  let cursor = 0;
+  for (const hit of hits) {
+    const matched = text.slice(hit.start, hit.end);
+    const nameOnly = matched.replace(/^\d+(?:\.\d+)?\s*(?:[a-zA-Z]+)?\s+/, '');
+    if (hit.start > cursor) parts.push({ text: text.slice(cursor, hit.start) });
+    parts.push({ text: hit.line.amountLabel, chip: true, checkUnit: hit.line.checkUnit });
+    parts.push({ text: ` ${nameOnly}` });
+    cursor = hit.end;
+  }
+  if (cursor < text.length) parts.push({ text: text.slice(cursor) });
+  return parts;
+}
+
+/** One real example for the steps hint, taken from a card already on the page. */
+export function stepAmountHint(cards: readonly RecipeCardDish[], guestCount: number): string {
+  for (const card of cards) {
+    const line = card.ingredientLines.find((item) => item.scaledAmount > 0 && item.name);
+    if (!line) continue;
+    return `Amounts in steps scale with headcount, e.g. ${guestCount} guests = ${line.amountLabel} ${line.name}`;
+  }
+  return 'Amounts in steps scale with headcount.';
 }
 
 function versionOfMain(dietaryName: string, mainName: string, mealName: string): boolean {

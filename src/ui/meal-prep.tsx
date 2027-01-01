@@ -18,6 +18,8 @@ import {
   servingLines,
   splitByChef,
   buildPrepBoard,
+  injectStepAmounts,
+  stepAmountHint,
   type ChefCount,
   type RecipeCardDish,
 } from '../domain/mealPrep';
@@ -234,9 +236,10 @@ function MealPrepBody({
           <div key={column.label} className="cook-column">
             {chefs > 1 ? <h3>{column.label}</h3> : null}
             <h3>Recipes</h3>
+            <p className="hint">{stepAmountHint(column.dishes, presented.people)}</p>
             <div className="prep-recipe-grid">
               {column.dishes.map((dish) => (
-                <PrepRecipeCard key={`${column.label}-${dish.id}`} dish={dish} />
+                <PrepRecipePair key={`${column.label}-${dish.id}`} dish={dish} />
               ))}
             </div>
           </div>
@@ -304,81 +307,99 @@ function MealPrepBody({
 
 const STEP_PREVIEW = 8;
 
-/** One compact card per unique recipe: ingredients, then numbered steps. */
-function PrepRecipeCard({ dish }: { dish: RecipeCardDish }) {
+function PrepCardHead({ dish, kind }: { dish: RecipeCardDish; kind: string }) {
+  return (
+    <>
+      <h4>
+        {dish.name}
+        {dish.placeholder ? <span className="tag tag-attention"> placeholder</span> : null}
+        {dish.dietary ? <span className="hint"> · Dietary</span> : null}
+        <span className="hint"> · {kind}</span>
+      </h4>
+      <p className="prep-card-meta">
+        {dish.people > 0 ? `Makes ${dish.people}` : 'Makes —'}
+        {dish.pansLabel ? ` · ${dish.pansLabel}` : ''}
+        {dish.timeLabel ? ` · ${dish.timeLabel}` : ''}
+      </p>
+    </>
+  );
+}
+
+/** Ingredients card and steps card for one recipe, paired on the prep page. */
+function PrepRecipePair({ dish }: { dish: RecipeCardDish }) {
   const [open, setOpen] = useState(false);
   const steps = dish.stepViews;
   const long = steps.length > STEP_PREVIEW;
   const visible = long && !open ? steps.slice(0, STEP_PREVIEW) : steps;
 
   return (
-    <article className={long && !open ? 'prep-recipe-card is-collapsed' : 'prep-recipe-card'}>
-      <h4>
-        {dish.name}
-        {dish.placeholder ? <span className="tag tag-attention"> placeholder</span> : null}
-        {dish.dietary ? <span className="hint"> · Dietary</span> : null}
-      </h4>
-      <p className="prep-card-meta">
-        {dish.people > 0 ? `Makes ${dish.people}` : null}
-        {dish.pansLabel ? ` · ${dish.pansLabel}` : null}
-        {dish.timeLabel ? ` · ${dish.timeLabel}` : null}
-      </p>
-      {dish.ingredientLines.length === 0 ? (
-        steps.length === 0 ? null : <p className="hint">No ingredient lines yet.</p>
-      ) : (
-        <ul className="prep-ings">
-          {dish.ingredientLines.map((line) => (
-            <li key={`${line.name}:${line.note}`}>
-              {line.amountLabel} {line.name}
-              {line.note ? `, ${line.note}` : ''}
-              {line.checkUnit ? <span className="tag tag-attention"> check unit</span> : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      {steps.length === 0 ? <p className="hint">No steps yet</p> : null}
-      <ol className="prep-steps">
-        {visible.map((step) => (
-          <li key={`${dish.id}:${step.number}`}>
-            <PrepStepLine step={step} />
-          </li>
-        ))}
-        {/* Print CSS shows these even when the on-screen card is collapsed. */}
-        {long && !open
-          ? steps.slice(STEP_PREVIEW).map((step) => (
-              <li key={`${dish.id}:more:${step.number}`} className="prep-step-extra">
-                <PrepStepLine step={step} />
-              </li>
-            ))
-          : null}
-      </ol>
-      {long ? (
-        <button type="button" className="btn quiet small no-print" onClick={() => setOpen((value) => !value)}>
-          {open ? 'Show fewer steps' : `Show all ${steps.length} steps`}
-        </button>
-      ) : null}
-      {dish.dietarySwaps.length > 0 ? (
-        <div className="dietary-swaps">
-          <strong>Dietary swaps</strong>
-          <ul>
-            {dish.dietarySwaps.map((swap) => (
-              <li key={swap.recipeId}>
-                {swap.label} · use a separate pan and utensils
+    <div className="prep-pair">
+      <article className="prep-recipe-card">
+        <PrepCardHead dish={dish} kind="Ingredients" />
+        <p className="prep-section-label">Ingredients</p>
+        {dish.ingredientLines.length === 0 ? (
+          <p className="hint prep-list-start">No ingredient lines yet.</p>
+        ) : (
+          <ul className="prep-ings prep-list-start">
+            {dish.ingredientLines.map((line) => (
+              <li key={`${line.name}:${line.note}`}>
+                <span className="prep-ing-amount">{line.amountLabel}</span>
+                <span>
+                  {line.name}
+                  {line.note ? `, ${line.note}` : ''}
+                  {line.checkUnit ? <span className="tag tag-attention"> check unit</span> : null}
+                </span>
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
-      {dish.holding ? (
-        <p className="holding-line">
-          <strong>Holding/Leftovers:</strong> {dish.holding}
-        </p>
-      ) : null}
-    </article>
+        )}
+      </article>
+      <article className={long && !open ? 'prep-recipe-card is-collapsed' : 'prep-recipe-card'}>
+        <PrepCardHead dish={dish} kind="Steps" />
+        <p className="prep-section-label">Steps</p>
+        {steps.length === 0 ? <p className="hint prep-list-start">No steps yet</p> : null}
+        <ol className="prep-steps prep-list-start">
+          {visible.map((step) => (
+            <li key={`${dish.id}:${step.number}`}>
+              <PrepStepLine step={step} lines={dish.ingredientLines} />
+            </li>
+          ))}
+          {long && !open
+            ? steps.slice(STEP_PREVIEW).map((step) => (
+                <li key={`${dish.id}:more:${step.number}`} className="prep-step-extra">
+                  <PrepStepLine step={step} lines={dish.ingredientLines} />
+                </li>
+              ))
+            : null}
+        </ol>
+        {long ? (
+          <button type="button" className="btn quiet small no-print" onClick={() => setOpen((value) => !value)}>
+            {open ? 'Show fewer steps' : `Show all ${steps.length} steps`}
+          </button>
+        ) : null}
+        {dish.dietarySwaps.length > 0 ? (
+          <div className="dietary-swaps">
+            <strong>Dietary swaps</strong>
+            <ul>
+              {dish.dietarySwaps.map((swap) => (
+                <li key={swap.recipeId}>
+                  {swap.label} · use a separate pan and utensils
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {dish.holding ? (
+          <p className="holding-line">
+            <strong>Holding/Leftovers:</strong> {dish.holding}
+          </p>
+        ) : null}
+      </article>
+    </div>
   );
 }
 
-function PrepStepLine({ step }: { step: PrepStepView }) {
+function PrepStepLine({ step, lines }: { step: PrepStepView; lines: RecipeCardDish['ingredientLines'] }) {
   const warning = /^(caution|warning|do not|don't)\b/i.test(step.text.trim());
   const temps = temperatureChecks(step);
   const body = step.lead && step.text.toLowerCase().startsWith(step.lead.toLowerCase())
@@ -388,7 +409,7 @@ function PrepStepLine({ step }: { step: PrepStepView }) {
     <span>
       {step.lead ? <strong>{step.lead}</strong> : null}
       {step.lead && body ? ' ' : null}
-      <HighlightedCookText text={body || step.text} />
+      <HighlightedCookText text={body || step.text} lines={lines} />
       {step.minutes > 0 ? <span className="cook-time"> · {step.minutes} min</span> : null}
       {step.donenessCue ? <span className="cook-cue"> · {step.donenessCue}</span> : null}
       {temps.map((temp) => (
@@ -419,19 +440,30 @@ function temperatureChecks(step: PrepStepView): string[] {
 }
 
 /** Pick out times so they stand out. Temperatures are listed on their own line. */
-function HighlightedCookText({ text }: { text: string }) {
-  const parts = text.split(/(\d+\s*(?:minutes?|mins?|hours?|hrs?))/gi);
+function HighlightedCookText({ text, lines }: { text: string; lines: RecipeCardDish['ingredientLines'] }) {
+  const injected = injectStepAmounts(text, lines);
   return (
     <>
-      {parts.map((part, index) =>
-        /^\d+\s*(?:minutes?|mins?|hours?|hrs?)$/i.test(part) ? (
-          <span key={index} className="cook-time">
-            {part}
-          </span>
-        ) : (
-          <span key={index}>{part}</span>
-        ),
-      )}
+      {injected.map((part, index) => {
+        if (part.chip) {
+          return (
+            <span key={index} className="amount-chip">
+              {part.text}
+              {part.checkUnit ? <span className="tag tag-attention"> check unit</span> : null}
+            </span>
+          );
+        }
+        const bits = part.text.split(/(\d+\s*(?:minutes?|mins?|hours?|hrs?))/gi);
+        return bits.map((bit, bitIndex) =>
+          /^\d+\s*(?:minutes?|mins?|hours?|hrs?)$/i.test(bit) ? (
+            <span key={`${index}-${bitIndex}`} className="cook-time">
+              {bit}
+            </span>
+          ) : (
+            <span key={`${index}-${bitIndex}`}>{bit}</span>
+          ),
+        );
+      })}
     </>
   );
 }
