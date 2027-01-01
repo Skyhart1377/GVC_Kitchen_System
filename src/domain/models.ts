@@ -156,6 +156,8 @@ export interface RecipeSwap {
   recipeId: string;
   dietaryTag: string;
   swapRecipeId: string;
+  /** Short guest-menu label, such as GF Noodles. Blank falls back to the swap recipe name. */
+  guestLabel: string;
 }
 
 /**
@@ -203,6 +205,8 @@ export interface SnapshotSwap {
   sourceRecipeId: string;
   dietaryTag: string;
   swapSourceRecipeId: string;
+  /** Copied from the live swap at archive time. Blank on older snapshots. */
+  guestLabel: string;
 }
 
 export interface RecipeNote {

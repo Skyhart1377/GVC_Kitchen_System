@@ -374,6 +374,7 @@ export function planArchive(data: KitchenData, retreatId: string, newId: (prefix
       sourceRecipeId: swap.recipeId,
       dietaryTag: swap.dietaryTag,
       swapSourceRecipeId: swap.swapRecipeId,
+      guestLabel: swap.guestLabel ?? '',
     });
   }
   return { recipes, lines, swaps };

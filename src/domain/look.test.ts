@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { daysWithMeals, mealCellTotal } from './calendar';
-import { fitGuestMenu, GUEST_FONT_FLOOR_PT, guestMenuSpanLabel } from './guestMenu';
-import { blankRetreat } from './drafts';
+import { fitGuestMenu, GUEST_FONT_FLOOR_PT, glutenFreeSwapName, guestMenuSpanLabel } from './guestMenu';
+import { emptyKitchen } from './models';
+import { blankRecipe, blankRetreat } from './drafts';
 import { nextRetreatMeal, retreatDayProgress } from './home';
 import type { RetreatMeal } from './models';
 import { samplePinesDates } from '../data/samplePractice';
@@ -106,6 +107,20 @@ describe('guest menu fit', () => {
 
   it('names the menu from the first and last meal days', () => {
     expect(guestMenuSpanLabel(['2027-01-08', '2027-01-09', '2027-01-10'])).toBe('Fri – Sun Menu');
+  });
+
+  it('uses the gluten-free swap recipe name and stays blank without a swap', () => {
+    const data = emptyKitchen();
+    const retreat = { ...blankRetreat(), id: 'ret', archivedAt: '' };
+    data.recipes.push(
+      { ...blankRecipe(), id: 'bun', name: 'Burger bun' },
+      { ...blankRecipe(), id: 'gfbun', name: 'Gluten-free bun' },
+    );
+    data.recipeSwaps.push({ id: 'swp', recipeId: 'bun', dietaryTag: 'gf', swapRecipeId: 'gfbun', guestLabel: '' });
+    expect(glutenFreeSwapName(data, retreat, 'bun')).toBe('Gluten-free bun');
+    data.recipeSwaps[0]!.guestLabel = 'GF bun';
+    expect(glutenFreeSwapName(data, retreat, 'bun')).toBe('GF bun');
+    expect(glutenFreeSwapName(data, retreat, 'gfbun')).toBe('');
   });
 });
 

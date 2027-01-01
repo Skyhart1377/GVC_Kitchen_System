@@ -51,7 +51,7 @@ export function GuestMenuPage({ retreat, printButton = true }: { retreat: Retrea
           <h1>{retreat.name}</h1>
           <div className="guest-page-meta">
             <p>{formatDateRange(retreat.startDate, retreat.endDate)}</p>
-            {model.eventType ? <p>Event Type: {model.eventType}</p> : null}
+            {retreat.eventType.trim() ? <p>Event Type: {retreat.eventType.trim()}</p> : null}
             <p>{model.spanLabel}</p>
           </div>
         </header>

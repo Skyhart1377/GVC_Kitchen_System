@@ -196,6 +196,7 @@ A substitute cooked **in addition to** the main recipe.
 | recipeId | Main recipe | `Recipes.id` |
 | dietaryTag | Which diet gets the substitute | `gf`, `df`, `nut-free`, `vegetarian`, `vegan` |
 | swapRecipeId | Substitute recipe | `Recipes.id` |
+| guestLabel | Short guest-menu label, such as `GF Noodles`. Blank uses the substitute recipe name. Added at the end. Older rows without this column still open. | Text |
 
 The retreat's matching count (for example `gfCount`) is how many people the substitute is cooked for. The main recipe is still scaled to the full headcount.
 
@@ -253,6 +254,7 @@ Frozen dietary substitutes for an archived retreat.
 | sourceRecipeId | Main recipe id at archive time | `Recipes.id` |
 | dietaryTag | Diet | `gf`, `df`, `nut-free`, `vegetarian`, `vegan` |
 | swapSourceRecipeId | Substitute recipe id at archive time | `Recipes.id` |
+| guestLabel | Short guest-menu label copied at archive time. Blank on older snapshots. | Text |
 
 The substitute's text is in `SnapshotRecipes` under the same `retreatId` and `sourceRecipeId`.
 

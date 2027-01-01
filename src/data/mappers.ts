@@ -348,6 +348,7 @@ export function toRecipeSwap(row: Row): RecipeSwap {
     recipeId: text(row, 'recipeId'),
     dietaryTag: text(row, 'dietaryTag'),
     swapRecipeId: text(row, 'swapRecipeId'),
+    guestLabel: text(row, 'guestLabel'),
   };
 }
 
@@ -357,6 +358,7 @@ export function fromRecipeSwap(item: RecipeSwap): Row {
     recipeId: item.recipeId,
     dietaryTag: item.dietaryTag.trim(),
     swapRecipeId: item.swapRecipeId.trim(),
+    guestLabel: (item.guestLabel ?? '').trim(),
   };
 }
 
@@ -445,6 +447,7 @@ export function toSnapshotSwap(row: Row): SnapshotSwap {
     sourceRecipeId: text(row, 'sourceRecipeId'),
     dietaryTag: text(row, 'dietaryTag'),
     swapSourceRecipeId: text(row, 'swapSourceRecipeId'),
+    guestLabel: text(row, 'guestLabel'),
   };
 }
 
@@ -455,6 +458,7 @@ export function fromSnapshotSwap(item: SnapshotSwap): Row {
     sourceRecipeId: item.sourceRecipeId,
     dietaryTag: item.dietaryTag.trim(),
     swapSourceRecipeId: item.swapSourceRecipeId.trim(),
+    guestLabel: (item.guestLabel ?? '').trim(),
   };
 }
 

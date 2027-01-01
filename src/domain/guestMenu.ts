@@ -9,7 +9,7 @@ import { drinksForMeal, serveTime } from './calendar';
 import { weekdayShort } from './dates';
 import { itemsForMeal, mealsOnDate, scheduledDates } from './menu';
 import type { KitchenData, Retreat, RetreatMeal } from './models';
-import { viewRecipe } from './archive';
+import { isArchived, viewRecipe } from './archive';
 
 export const GUEST_PAGE_HEIGHT_IN = 7.7;
 export const GUEST_FONT_START_PT = 11;
@@ -86,7 +86,7 @@ export function buildGuestMenu(data: KitchenData, retreat: Retreat): GuestMenuMo
   return {
     title: retreat.name,
     datesLabel: retreat.startDate && retreat.endDate ? `${retreat.startDate} – ${retreat.endDate}` : '',
-    eventType: retreat.eventType || retreat.season,
+    eventType: retreat.eventType.trim(),
     spanLabel: guestMenuSpanLabel(days.map((day) => day.date)),
     days,
     slots,
@@ -104,12 +104,12 @@ function mealCell(data: KitchenData, retreat: Retreat, meal: RetreatMeal): Guest
     }
     const view = viewRecipe(data, retreat, item.recipeId);
     if (!view) continue;
+    // The red label is the gluten-free swap recipe's name. No swap means no label.
+    const sourceId = item.swappedFromRecipeId || item.recipeId;
     const original = item.swappedFromRecipeId ? viewRecipe(data, retreat, item.swappedFromRecipeId) : null;
-    const swap = data.recipeSwaps.find((entry) => entry.recipeId === item.recipeId && entry.swapRecipeId);
-    const swapView = swap ? viewRecipe(data, retreat, swap.swapRecipeId) : null;
     dishes.push({
       name: original?.name || view.name,
-      gfSubstitute: original ? view.name : swapView?.name || '',
+      gfSubstitute: glutenFreeSwapName(data, retreat, sourceId),
     });
   }
   const template = meal.templateId ? data.mealTemplates.find((entry) => entry.id === meal.templateId)?.drinks ?? '' : '';
@@ -118,6 +118,24 @@ function mealCell(data: KitchenData, retreat: Retreat, meal: RetreatMeal): Guest
     dishes,
     drinks: drinksForMeal(meal, template, retreat.allDayDrinks === 'yes'),
   };
+}
+
+/**
+ * Guest PDF label for a gluten-free substitute.
+ * Uses guestLabel when it is filled in, otherwise the swap recipe name.
+ * Blank when the recipe has no gluten-free swap.
+ */
+export function glutenFreeSwapName(data: KitchenData, retreat: Retreat, recipeId: string): string {
+  if (isArchived(retreat)) {
+    const swap = data.snapshotSwaps.find(
+      (entry) => entry.retreatId === retreat.id && entry.sourceRecipeId === recipeId && entry.dietaryTag === 'gf' && entry.swapSourceRecipeId,
+    );
+    if (!swap) return '';
+    return (swap.guestLabel ?? '').trim() || viewRecipe(data, retreat, swap.swapSourceRecipeId)?.name || '';
+  }
+  const swap = data.recipeSwaps.find((entry) => entry.recipeId === recipeId && entry.dietaryTag === 'gf' && entry.swapRecipeId);
+  if (!swap) return '';
+  return (swap.guestLabel ?? '').trim() || viewRecipe(data, retreat, swap.swapRecipeId)?.name || '';
 }
 
 export function guestCell(model: GuestMenuModel, date: string, slot: string): GuestMealCell | null {
