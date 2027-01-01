@@ -853,6 +853,23 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   .prep-print .meal, .prep-print .day-block, .prep-print .oven-plan { break-inside: avoid; }
   .prep-print h2, .prep-print h3 { break-after: avoid; }
   .prep-print .scaled li { border-bottom-color: #ccc; }
+  .prep-print,
+  .prep-print .meal,
+  .prep-print .day-block,
+  .prep-print .scaled,
+  .prep-print .oven-plan,
+  .prep-print .notice {
+    background: white !important;
+    color: black !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+  .prep-print .hint,
+  .prep-print small,
+  .prep-print .brand-kicker,
+  .prep-print .altitude {
+    color: #222 !important;
+  }
 }
 
 @media (max-width: 900px) {
