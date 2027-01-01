@@ -867,7 +867,9 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   .prep-print .hint,
   .prep-print small,
   .prep-print .brand-kicker,
-  .prep-print .altitude {
+  .prep-print .altitude,
+  .prep-print .plain-list span,
+  .prep-print .plain-list strong {
     color: #222 !important;
   }
 }
