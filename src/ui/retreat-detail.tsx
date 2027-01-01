@@ -25,7 +25,6 @@ import { dietTone } from './tiles';
 import { useKitchen } from './kitchen';
 import { RetreatFields } from './retreats';
 import { MealSheet } from './meal-sheet';
-import { usePhoneOrTablet } from './kitchen-mode';
 import { openMealBoard } from './popout';
 import { byName, ConfirmButton, Empty, errorText, Field, Notice, onSubmit, Page, PageHead } from './widgets';
 
@@ -74,7 +73,6 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
-  const narrow = usePhoneOrTablet();
   const archived = isArchived(retreat);
   const query = usePageQuery();
   if (view === 'board') return <BoardPlan retreat={retreat} />;
@@ -113,7 +111,6 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
         view={view}
         canEdit={canEdit}
         archived={archived}
-        narrow={narrow}
         onAskArchive={() => setConfirmArchive(true)}
       />
       {confirmArchive && canEdit && !archived ? (
@@ -129,13 +126,25 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
       ) : null}
       {view === 'calendar' ? <RetreatCalendar retreat={retreat} query={query} /> : null}
       {view === 'prep' || view === 'oven' ? (
-        <>
+        <div className="prep-print print-kind-prep">
+          <div className="no-print row-actions">
+            <button type="button" className="btn primary" onClick={() => window.print()}>
+              Print prep plan
+            </button>
+          </div>
+          <header className="prep-print-head">
+            <p className="brand-kicker">Grand View Camp</p>
+            <h2>{retreat.name}</h2>
+            <p>
+              {formatDateRange(retreat.startDate, retreat.endDate)} · Prep plan
+            </p>
+          </header>
           <PrepPlan retreat={retreat} />
           <section className="stack">
             <h2>Oven plan</h2>
             <OvenPlan retreat={retreat} />
           </section>
-        </>
+        </div>
       ) : null}
       {view === 'ordering' ? <OrderingPlan retreat={retreat} /> : null}
       {view === 'guest' ? <GuestPreview retreat={retreat} /> : null}
@@ -166,14 +175,12 @@ function RetreatViews({
   view,
   canEdit,
   archived,
-  narrow,
   onAskArchive,
 }: {
   id: string;
   view: RetreatView;
   canEdit: boolean;
   archived: boolean;
-  narrow: boolean;
   onAskArchive: () => void;
 }) {
   const kitchen = useKitchen();
@@ -211,27 +218,13 @@ function RetreatViews({
             Edit menu
           </a>
         ) : null}
+        {canEdit ? (
         <div className="more-menu">
           <button type="button" className="btn small" aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((open) => !open)}>
             ⋯ More
           </button>
           {moreOpen ? (
             <div className="more-panel" role="menu">
-              <p className="more-label">Print</p>
-              <a role="menuitem" href={href(`/retreats/${id}/print/guest`)} onClick={() => setMoreOpen(false)}>
-                Guest menu
-              </a>
-              <a role="menuitem" href={href(`/retreats/${id}/print/wall`)} onClick={() => setMoreOpen(false)}>
-                Wall menu
-              </a>
-              <a role="menuitem" href={href(`/retreats/${id}/print/prep`)} onClick={() => setMoreOpen(false)}>
-                Prep sheet
-              </a>
-              {narrow ? (
-                <a role="menuitem" href={href(`/retreats/${id}/kitchen`)} onClick={() => setMoreOpen(false)}>
-                  Kitchen mode
-                </a>
-              ) : null}
               {canEdit && retreat ? (
                 <button
                   type="button"
@@ -259,6 +252,7 @@ function RetreatViews({
             </div>
           ) : null}
         </div>
+        ) : null}
       </div>
       {cloneOpen && retreat ? <CloneRetreat source={retreat} startOpen onClose={() => setCloneOpen(false)} /> : null}
     </div>

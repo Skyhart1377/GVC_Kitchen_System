@@ -69,7 +69,7 @@ export function CalendarScreen({ id }: { id: string }) {
         <a className="btn quiet" href={href(`/retreats/${retreat.id}`)}>
           Retreat
         </a>
-        <a className="btn quiet" href={href(`/retreats/${retreat.id}/print/guest`)}>
+        <a className="btn quiet" href={href(`/retreats/${retreat.id}/guest`)}>
           Guest PDF
         </a>
       </PageHead>

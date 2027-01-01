@@ -14,7 +14,6 @@ import { RecipesScreen } from './recipes';
 import { KitchenMode } from './kitchen-mode';
 import { PantryScreen } from './pantry';
 import { MealBoard } from './popout';
-import { PrintView } from './print';
 import { RetreatDetail } from './retreat-detail';
 import { NewRetreat, RetreatList } from './retreats';
 import { useRoute } from './router';
@@ -200,7 +199,6 @@ function Framed({
   else if (route.name === 'groups' || route.name === 'group') screen = <GroupsScreen />;
   else if (route.name === 'retreats') screen = <RetreatList />;
   else if (route.name === 'retreat-new') screen = <NewRetreat />;
-  else if (route.name === 'print') screen = <PrintView id={route.id} kind={route.kind} />;
   else if (route.name === 'weeks') screen = <CalendarScreen id={route.id} />;
   else if (route.name === 'pantry') screen = <PantryScreen />;
   else if (route.name === 'retreat' && route.kitchen) screen = <KitchenMode id={route.id} />;

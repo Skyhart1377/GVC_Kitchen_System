@@ -37,8 +37,11 @@ export function parseRoute(hash: string): Route {
   if (section === 'groups') return id ? { name: 'group', id } : { name: 'groups' };
   if (section === 'pantry') return { name: 'pantry' };
   if (section === 'retreats' && id === 'new') return { name: 'retreat-new' };
-  if (section === 'retreats' && id && extra === 'print' && (detail === 'guest' || detail === 'wall' || detail === 'prep')) {
-    return { name: 'print', id, kind: detail };
+  if (section === 'retreats' && id && extra === 'print' && (detail === 'guest' || detail === 'wall')) {
+    return { name: 'retreat', id, editing: false, kitchen: false, view: 'guest' };
+  }
+  if (section === 'retreats' && id && extra === 'print' && detail === 'prep') {
+    return { name: 'retreat', id, editing: false, kitchen: false, view: 'prep' };
   }
   if (section === 'retreats' && id && extra === 'board' && detail) return { name: 'popout', retreatId: id, mealId: detail };
   if (section === 'retreats' && id && extra === 'weeks') return { name: 'weeks', id };
