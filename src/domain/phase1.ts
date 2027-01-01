@@ -82,12 +82,22 @@ export function prepReminders(input: {
       const start = shiftDate(meal.date, -leadDays);
       if (input.today >= start && input.today <= meal.date) {
         reminders.push({
-          text: `${recipe.leadNote || 'Prep'} ${recipe.name} for ${meal.name || meal.mealSlot} on ${meal.date} (${retreat.name}).`,
+          text: `${recipe.leadNote || 'Prep'} by ${shortDay(meal.date)} · ${recipe.name} for ${meal.name || meal.mealSlot} (${retreat.name}).`,
         });
       }
     }
   }
   return reminders;
+}
+
+/** Thu Dec 31, without the year, for a reminder line. */
+function shortDay(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  if (!year || !month || !day) return iso;
+  const date = new Date(year, month - 1, day);
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${weekdays[date.getDay()] ?? ''} ${months[month - 1] ?? ''} ${day}`.trim();
 }
 
 function shiftDate(iso: string, days: number): string {

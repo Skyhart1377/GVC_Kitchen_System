@@ -87,7 +87,7 @@ export function dietaryChips(retreat: Retreat): DietaryChip[] {
   ];
   if (retreat.otherDietaryCount > 0) {
     chips.push({
-      label: retreat.otherDietaryLabel || 'Other dietary',
+      label: retreat.otherDietaryLabel || 'Other',
       count: retreat.otherDietaryCount,
     });
   }

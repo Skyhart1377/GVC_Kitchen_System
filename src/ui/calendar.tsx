@@ -120,7 +120,9 @@ export function CalendarScreen({ id }: { id: string }) {
             </span>
           ))}
         </p>
-      ) : null}
+      ) : (
+        <p className="hint">No dietary needs</p>
+      )}
       {selected ? (
         <Drawer title={selected.name || mealSlotLabel(selected.mealSlot)} onClose={() => setOpenMeal(null)}>
           <p>

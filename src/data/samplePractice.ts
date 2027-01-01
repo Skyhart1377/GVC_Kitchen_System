@@ -4,9 +4,9 @@
  * Sample Pines Retreat as underway while Scott reviews the new look.
  */
 
-import { blankIngredient, blankRecipe, blankRetreat } from '../domain/drafts';
+import { blankIngredient, blankRecipe, blankRetreat, blankTemplate } from '../domain/drafts';
 import { daysBetween, parseISODate, seasonForMonth, shiftISODate, todayISO } from '../domain/dates';
-import type { Ingredient, Recipe, RecipeIngredient, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
+import type { Ingredient, MealTemplateItem, Recipe, RecipeIngredient, Retreat, RetreatMeal, RetreatMealItem } from '../domain/models';
 import type { KitchenRepository } from './repository';
 
 export const SAMPLE_PINES_ID = 'ret_sample_pines';
@@ -144,7 +144,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     category: 'Main',
     cookMinutes: 45,
     ovenType: 'griddle/stovetop',
-    instructions: 'Brown the beef, add onion and beans, and simmer.',
+    instructions: 'Brown the beef.\nAdd onion and beans, and simmer.\nHolding: keep hot on the line.',
   });
   const eggs = recipe({
     id: 'rec_sample_eggs',
@@ -166,6 +166,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     category: 'Salad',
     cookMinutes: 0,
     ovenType: 'none',
+    instructions: 'Wash and tear the lettuce.\nToss just before serving.',
   });
   const potatoes = recipe({
     id: 'rec_sample_potatoes',
@@ -176,6 +177,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     ovenType: 'Blodgett',
     panType: 'full-sheet',
     pansPerBatch: 2,
+    instructions: 'Cut into chunks.\nRoast until browned.',
   });
   const roast = recipe({
     id: 'rec_sample_roast',
@@ -186,13 +188,14 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     ovenType: 'Blodgett',
     leadHours: Math.max(48, (daysBetween(today, dates.monday) + 1) * 24),
     leadNote: 'Thaw',
-    instructions: 'Thaw in the fridge, then roast.',
+    instructions: 'Thaw in the fridge.\nRoast until the center is done.\nHolding: rest, then slice for the line.',
   });
   const buns = recipe({
     id: 'rec_sample_buns',
     name: 'Burger bun',
     category: 'Bread',
     ovenType: 'none',
+    instructions: 'Warm the buns and set them on the line.',
   });
   const gfBuns = recipe({
     id: 'rec_sample_gfbuns',
@@ -200,6 +203,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     category: 'Bread',
     dietaryTags: 'gf',
     ovenType: 'none',
+    instructions: 'Set the gluten-free buns on a separate plate.',
   });
   const pancakes = recipe({
     id: 'rec_sample_pancakes',
@@ -217,7 +221,7 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
   await repo.saveRecipe(eggs, [line('rli_sample_eggs', eggs.id, 'ing_sample_eggs', 2, 'each', 10)]);
   await repo.saveRecipe(oats, [line('rli_sample_oats', oats.id, 'ing_sample_oats', 0.1, 'lb', 10)]);
   await repo.saveRecipe(salad, [line('rli_sample_salad', salad.id, 'ing_sample_lettuce', 0.15, 'lb', 10)]);
-  await repo.saveRecipe(potatoes, [line('rli_sample_potato', potatoes.id, 'ing_sample_potato', 0.4, 'lb', 10)]);
+  await repo.saveRecipe(potatoes, [{ ...line('rli_sample_potato', potatoes.id, 'ing_sample_potato', 0.4, 'lb', 10), prepNote: 'cut into 1½-inch chunks' }]);
   await repo.saveRecipe(roast, [line('rli_sample_roast', roast.id, 'ing_sample_roast', 0.35, 'lb', 10)]);
   await repo.saveRecipe(buns, [line('rli_sample_bun', buns.id, 'ing_sample_bun', 1, 'each', 10)], [
     { id: 'swp_sample_gf', recipeId: buns.id, dietaryTag: 'gf', swapRecipeId: gfBuns.id, guestLabel: 'GF bun' },
@@ -268,7 +272,25 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
   const fridayDinner = meal('rml_sample_fri_dinner', pines.id, dates.friday, 'dinner', 'Chili supper', 30);
   const sundayBreakfast = meal('rml_sample_sun_breakfast', pines.id, dates.sunday, 'breakfast', 'Sunday breakfast', 10);
   const sundayLunch = meal('rml_sample_sun_lunch', pines.id, dates.sunday, 'lunch', 'Sunday lunch', 20);
-  const sundayDinner = meal('rml_sample_sun_dinner', pines.id, dates.sunday, 'dinner', 'Sunday supper', 30);
+  const sundayTemplate = {
+    ...blankTemplate(),
+    id: 'tpl_sample_sunday',
+    name: 'Sunday supper',
+    pansAndUtensils: 'Sheet pans and serving spoons',
+    chaferCount: 3,
+  };
+  const sundayItems: MealTemplateItem[] = [
+    { id: 'tli_sample_roast', templateId: sundayTemplate.id, recipeId: roast.id, role: 'main', sortOrder: 10, notes: '', dietaryTag: '', servedIn: 'Chafer', temp: 'Sterno', utensil: 'Tongs', utensilQty: '2', panSize: 'Full', chafer: '' },
+    { id: 'tli_sample_potato', templateId: sundayTemplate.id, recipeId: potatoes.id, role: 'side', sortOrder: 20, notes: '', dietaryTag: '', servedIn: 'Chafer', temp: 'Sterno', utensil: 'Spoon', utensilQty: '1', panSize: 'Half', chafer: '' },
+    { id: 'tli_sample_salad', templateId: sundayTemplate.id, recipeId: salad.id, role: 'salad', sortOrder: 30, notes: '', dietaryTag: '', servedIn: 'Bowl', temp: 'Iced', utensil: 'Tongs', utensilQty: '1', panSize: 'Full', chafer: '' },
+    { id: 'tli_sample_bun', templateId: sundayTemplate.id, recipeId: buns.id, role: 'bread', sortOrder: 40, notes: '', dietaryTag: '', servedIn: 'Basket', temp: 'Room', utensil: '', utensilQty: '', panSize: '', chafer: 'None' },
+  ];
+  await repo.saveTemplate(sundayTemplate, sundayItems);
+
+  const sundayDinner = {
+    ...meal('rml_sample_sun_dinner', pines.id, dates.sunday, 'dinner', 'Sunday supper', 30),
+    templateId: sundayTemplate.id,
+  };
   const mondayBreakfast = meal('rml_sample_mon_breakfast', pines.id, dates.monday, 'breakfast', 'Monday breakfast', 10);
 
   await repo.saveMeal(fridayDinner, [
@@ -284,9 +306,10 @@ export async function writeSamplePractice(repo: KitchenRepository, today = today
     item('rmi_sample_sun_salad', sundayLunch.id, salad.id, 'salad', 20),
   ]);
   await repo.saveMeal(sundayDinner, [
-    item('rmi_sample_sun_roast', sundayDinner.id, roast.id, 'main', 10),
-    item('rmi_sample_sun_potato', sundayDinner.id, potatoes.id, 'side', 20),
-    item('rmi_sample_sun_bun', sundayDinner.id, gfBuns.id, 'bread', 30, { swappedFromRecipeId: buns.id }),
+    item('rmi_sample_sun_roast', sundayDinner.id, roast.id, 'main', 10, { sourceTemplateId: sundayTemplate.id, sourceTemplateItemId: 'tli_sample_roast' }),
+    item('rmi_sample_sun_potato', sundayDinner.id, potatoes.id, 'side', 20, { sourceTemplateId: sundayTemplate.id, sourceTemplateItemId: 'tli_sample_potato' }),
+    item('rmi_sample_sun_salad', sundayDinner.id, salad.id, 'salad', 25, { sourceTemplateId: sundayTemplate.id, sourceTemplateItemId: 'tli_sample_salad' }),
+    item('rmi_sample_sun_bun', sundayDinner.id, buns.id, 'bread', 30, { sourceTemplateId: sundayTemplate.id, sourceTemplateItemId: 'tli_sample_bun' }),
   ]);
   await repo.saveMeal(mondayBreakfast, [
     item('rmi_sample_mon_pancakes', mondayBreakfast.id, pancakes.id, 'main', 10),

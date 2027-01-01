@@ -157,7 +157,7 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
                 onClick={() =>
                   setItems((current) => [
                     ...current,
-                    { id: createId('tli'), templateId: template.id, recipeId: '', role: 'side', sortOrder: (current.length + 1) * 10, notes: '', dietaryTag: '' },
+                    { id: createId('tli'), templateId: template.id, recipeId: '', role: 'side', sortOrder: (current.length + 1) * 10, notes: '', dietaryTag: '', servedIn: '', temp: '', utensil: '', utensilQty: '', panSize: '', chafer: '' },
                   ])
                 }
               >
@@ -191,6 +191,21 @@ function TemplateForm({ initial, initialItems, isNew }: { initial: MealTemplate;
                       {label} only
                     </option>
                   ))}
+                </select>
+                <input aria-label="Served in" placeholder="Served in" value={item.servedIn ?? ''} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, servedIn: event.target.value } : row)))} />
+                <input aria-label="Temp" placeholder="Sterno, Iced, Room" value={item.temp ?? ''} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, temp: event.target.value } : row)))} />
+                <input aria-label="Utensil" placeholder="Utensil" value={item.utensil ?? ''} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, utensil: event.target.value } : row)))} />
+                <input aria-label="Utensil qty" placeholder="Qty" value={item.utensilQty ?? ''} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, utensilQty: event.target.value } : row)))} />
+                <select aria-label="Pan size" value={item.panSize ?? ''} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, panSize: event.target.value } : row)))}>
+                  <option value="">Pan</option>
+                  <option value="Full">Full</option>
+                  <option value="Half">Half</option>
+                </select>
+                <select aria-label="Chafer" value={item.chafer ?? ''} onChange={(event) => setItems((current) => current.map((row) => (row.id === item.id ? { ...row, chafer: event.target.value } : row)))}>
+                  <option value="">Default from temp</option>
+                  <option value="Hot">Hot</option>
+                  <option value="Cold">Cold</option>
+                  <option value="None">None</option>
                 </select>
                 <span className="row-actions">
                   <button type="button" className="btn quiet small" onClick={() => move(index, -1)} disabled={index === 0}>

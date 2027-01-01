@@ -8,6 +8,8 @@ import { allDayDrinksLabel, countStack, dailyMealTotals, daysWithMeals, drinksFo
 import { monthDay, spanTooLong, todayISO, weekdayShort } from '../domain/dates';
 import { mealsOnDate } from '../domain/menu';
 import type { Retreat, RetreatMeal } from '../domain/models';
+import { dietaryChips } from '../domain/scaling';
+import { href } from './router';
 import { useKitchen } from './kitchen';
 import { dietTone } from './tiles';
 
@@ -18,7 +20,7 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
   const today = todayISO();
   const needle = query.trim().toLowerCase();
   const totals = dailyMealTotals(retreat, meals, dates);
-  const both = retreat.gfDfCount || 0;
+  const chips = dietaryChips(retreat);
   const head = countStack(retreat);
   const staffRows = [
     ['Volunteers', retreat.volunteerCount],
@@ -96,19 +98,18 @@ export function RetreatCalendar({ retreat, query }: { retreat: Retreat; query: s
         </section>
         <section>
           <h2>Dietary counts</h2>
-          <ul className="metric-list">
-            <DietRow label="Gluten Free" count={retreat.gfCount + both} />
-            <DietRow label="Dairy Free" count={retreat.dfCount + both} />
-            <DietRow label="Gluten + Dairy Free" count={both} />
-            <li>
-              <span className="tag tag-allergy">Other</span>
-              <strong>
-                {retreat.otherDietaryCount > 0
-                  ? `${retreat.otherDietaryLabel || 'Note'} (${retreat.otherDietaryCount})`
-                  : '0'}
-              </strong>
-            </li>
-          </ul>
+          {chips.length === 0 ? (
+            <p className="hint">No dietary needs</p>
+          ) : (
+            <ul className="metric-list">
+              {chips.map((chip) => (
+                <li key={chip.label}>
+                  <span className={`tag ${dietTone(chip.label)}`}>{chip.label}</span>
+                  <strong>{chip.count}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="hint">All-day drinks: {allDayDrinksLabel(retreat.allDayDrinks)}</p>
         </section>
       </aside>
@@ -147,10 +148,16 @@ function SlotRow({
         const drinks = meal ? drinksForMeal(meal, template, retreat.allDayDrinks === 'yes') : retreat.allDayDrinks === 'yes' ? 'All-day drinks' : '';
         const haystack = [...names, meal?.name ?? '', drinks].join(' ').toLowerCase();
         const dim = Boolean(needle) && !haystack.includes(needle);
+        const lastSlot = slot === 'snack';
+        const todayClass = date === today ? (lastSlot ? 'cal-cell is-today is-today-end' : 'cal-cell is-today') : 'cal-cell';
         return (
-          <div key={`${slot}-${date}`} className={date === today ? 'cal-cell is-today' : 'cal-cell'}>
+          <div key={`${slot}-${date}`} className={todayClass}>
             <div className={dim ? 'cal-main is-dim' : 'cal-main'}>
-              {meal?.name ? <p className="cal-meal-name">{meal.name}</p> : null}
+              {meal?.name ? (
+                <p className="cal-meal-name">
+                  <a href={href(`/retreats/${retreat.id}/meals/${meal.id}`)}>{meal.name}</a>
+                </p>
+              ) : null}
               {names.length === 0 ? <p className="hint">—</p> : <ul className="cal-dishes">{names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}</ul>}
               {drinks ? <p className="cal-drinks">Drinks: {drinks}</p> : <p className="cal-drinks">Drinks: —</p>}
             </div>
@@ -181,11 +188,3 @@ function TotalRow({ label, values }: { label: string; values: (number | null)[] 
   );
 }
 
-function DietRow({ label, count }: { label: string; count: number }) {
-  return (
-    <li>
-      <span className={`tag ${dietTone(label)}`}>{label}</span>
-      <strong>{count}</strong>
-    </li>
-  );
-}

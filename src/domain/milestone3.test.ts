@@ -137,7 +137,8 @@ describe('schema stays append-only', () => {
       'altitudeRole',
     ]);
     expect(TABLE_HEADERS.Ingredients.slice(9)).toEqual(['itemNumber', 'packSize', 'packUnit', 'casePrice', 'vendor', 'storageLocation', 'foodRole']);
-    expect(TABLE_HEADERS.MealTemplateItems.at(-1)).toBe('dietaryTag');
+    expect(TABLE_HEADERS.MealTemplateItems.slice(0, 7)).toEqual(['id', 'templateId', 'recipeId', 'role', 'sortOrder', 'notes', 'dietaryTag']);
+    expect(TABLE_HEADERS.MealTemplateItems.at(-1)).toBe('chafer');
     expect(TABLE_HEADERS.RetreatMealItems.slice(-3)).toEqual(['dietaryTag', 'isCustom', 'customLabel']);
     expect(TABLE_HEADERS.MealTemplates.slice(-5)).toEqual(['drinks', 'dressings', 'pansAndUtensils', 'chaferCount', 'prepTimeline']);
   });

@@ -13,6 +13,7 @@ import { KitchenProvider } from './kitchen';
 import { RecipesScreen } from './recipes';
 import { KitchenMode } from './kitchen-mode';
 import { PantryScreen } from './pantry';
+import { MealPrepPage } from './meal-prep';
 import { MealBoard } from './popout';
 import { RetreatDetail } from './retreat-detail';
 import { NewRetreat, RetreatList } from './retreats';
@@ -191,7 +192,8 @@ function Framed({
   const route = useRoute();
   if (route.name === 'popout') return <MealBoard retreatId={route.retreatId} mealId={route.mealId} />;
   let screen = <HomeScreen />;
-  if (route.name === 'settings') {
+  if (route.name === 'meal-prep') screen = <MealPrepPage retreatId={route.retreatId} mealId={route.mealId} />;
+  else if (route.name === 'settings') {
     screen = <SettingsScreen theme={theme} onToggleTheme={onToggleTheme} onSignOut={onSignOut} onChangeConnection={onChangeConnection} />;
   } else if (route.name === 'ingredients' || route.name === 'ingredient') screen = <IngredientsScreen />;
   else if (route.name === 'recipes' || route.name === 'recipe') screen = <RecipesScreen />;

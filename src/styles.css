@@ -718,9 +718,10 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .cal-head, .cal-cell { background: var(--tile); padding: 0.35rem 0.4rem; }
 .cal-head { display: grid; font-size: 0.82rem; }
 .cal-head span, .cal-slot small { color: var(--muted); font-size: 0.75rem; }
-.cal-head.is-today, .cal-cell.is-today { box-shadow: inset 0 3px 0 var(--golden-edge); }
-.cal-head.is-today { background: var(--golden); color: var(--ink); }
+.cal-head.is-today { background: var(--golden); color: var(--ink); box-shadow: inset 2px 2px 0 var(--golden-edge), inset -2px 0 0 var(--golden-edge); border-radius: 8px 8px 0 0; }
 .cal-head.is-today span { color: var(--ink); }
+.cal-cell.is-today { box-shadow: inset 2px 0 0 var(--golden-edge), inset -2px 0 0 var(--golden-edge); }
+.cal-cell.is-today-end { box-shadow: inset 2px 0 0 var(--golden-edge), inset -2px 0 0 var(--golden-edge), inset 0 -2px 0 var(--golden-edge); border-radius: 0 0 8px 8px; }
 .cal-slot { padding: 0.4rem; display: grid; align-content: start; }
 .cal-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; align-items: start; min-height: 4.6rem; }
 .cal-meal-name { margin: 0 0 0.15rem; font-weight: 650; font-size: 0.82rem; }
@@ -826,6 +827,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
 .guest-slot-dinner { border-left-color: #2f7a45; }
 .guest-slot-snack { border-left-color: #7a4ea3; }
 .guest-cell { padding: var(--guest-pad, 6px); text-align: center; min-height: 4.2rem; }
+.guest-slot.is-empty-row, .guest-cell.is-empty-row { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
 .guest-cell ul { list-style: none; margin: 0; padding: 0; }
 .guest-meal-name { margin: 0 0 0.15rem; color: #1b365d; font-weight: 700; }
 .guest-gf { color: #8b1e1e; font-weight: 650; }
@@ -980,6 +982,37 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; 
   .popout h1 { font-size: 2.8rem; }
   .popout h2 { font-size: 1.8rem; }
 }
+.meal-prep { display: grid; gap: 0.8rem; }
+.meal-prep-head { display: grid; gap: 0.45rem; }
+.meal-prep-cards { display: grid; gap: 0.8rem; }
+.meal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem; display: grid; gap: 0.55rem; }
+.meal-block-layout { display: grid; gap: 0.8rem; }
+.meal-block-main, .prep-clock { min-width: 0; overflow-x: auto; }
+.serving-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.serving-table th, .serving-table td { text-align: left; padding: 0.28rem 0.35rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.serving-table td:first-child, .serving-table th:first-child { white-space: normal; }
+.serving-table input[type='checkbox'] { width: 1.05rem; height: 1.05rem; accent-color: #8fb08f; }
+.serving-table tr.is-ready { background: #243524; }
+.dietary-line { background: #243524; border-radius: 8px; padding: 0.45rem 0.55rem; }
+.dietary-line ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.chafer-box { margin: 0; font-weight: 700; }
+.recipe-meta { margin: 0; font-style: italic; color: var(--muted); }
+.cook-columns { display: grid; gap: 0.8rem; }
+.cook-columns.is-split { grid-template-columns: 1fr; }
+.card-switch, .chef-switch { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+@media (min-width: 1400px) {
+  .meal-prep-cards { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .meal-block-layout { grid-template-columns: 1fr; }
+  .cook-columns.is-split { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+}
+.print-kind-meal { page: kitchen; }
+@media print {
+  .page:has(.print-kind-meal) > :not(.print-kind-meal) { display: none !important; }
+  .print-kind-meal, .print-kind-meal .meal-card, .print-kind-meal .serving-table { background: white !important; color: black !important; }
+  .print-kind-meal .serving-table tr.is-ready, .print-kind-meal .dietary-line { background: #e7f0e7 !important; }
+  .meal-prep-cards { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 800px) {
   .browse { grid-template-columns: 1fr; }
 }
