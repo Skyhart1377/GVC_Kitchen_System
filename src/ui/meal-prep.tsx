@@ -317,9 +317,9 @@ function PrepCardHead({ dish, kind }: { dish: RecipeCardDish; kind: string }) {
         <span className="hint"> · {kind}</span>
       </h4>
       <p className="prep-card-meta">
-        {dish.people > 0 ? `Makes ${dish.people}` : 'Makes —'}
-        {dish.pansLabel ? ` · ${dish.pansLabel}` : ''}
-        {dish.timeLabel ? ` · ${dish.timeLabel}` : ''}
+        {dish.people > 0 ? `Makes ${dish.people}` : null}
+        {dish.pansLabel ? ` · ${dish.pansLabel}` : null}
+        {dish.timeLabel ? ` · ${dish.timeLabel}` : null}
       </p>
     </>
   );
@@ -336,19 +336,15 @@ function PrepRecipePair({ dish }: { dish: RecipeCardDish }) {
     <div className="prep-pair">
       <article className="prep-recipe-card">
         <PrepCardHead dish={dish} kind="Ingredients" />
-        <p className="prep-section-label">Ingredients</p>
         {dish.ingredientLines.length === 0 ? (
-          <p className="hint prep-list-start">No ingredient lines yet.</p>
+          <p className="hint">No ingredient lines yet.</p>
         ) : (
-          <ul className="prep-ings prep-list-start">
+          <ul className="prep-ings">
             {dish.ingredientLines.map((line) => (
               <li key={`${line.name}:${line.note}`}>
-                <span className="prep-ing-amount">{line.amountLabel}</span>
-                <span>
-                  {line.name}
-                  {line.note ? `, ${line.note}` : ''}
-                  {line.checkUnit ? <span className="tag tag-attention"> check unit</span> : null}
-                </span>
+                {line.amountLabel} {line.name}
+                {line.note ? `, ${line.note}` : ''}
+                {line.checkUnit ? <span className="tag tag-attention"> check unit</span> : null}
               </li>
             ))}
           </ul>
@@ -356,9 +352,8 @@ function PrepRecipePair({ dish }: { dish: RecipeCardDish }) {
       </article>
       <article className={long && !open ? 'prep-recipe-card is-collapsed' : 'prep-recipe-card'}>
         <PrepCardHead dish={dish} kind="Steps" />
-        <p className="prep-section-label">Steps</p>
-        {steps.length === 0 ? <p className="hint prep-list-start">No steps yet</p> : null}
-        <ol className="prep-steps prep-list-start">
+        {steps.length === 0 ? <p className="hint">No steps yet</p> : null}
+        <ol className="prep-steps">
           {visible.map((step) => (
             <li key={`${dish.id}:${step.number}`}>
               <PrepStepLine step={step} lines={dish.ingredientLines} />
@@ -402,14 +397,13 @@ function PrepRecipePair({ dish }: { dish: RecipeCardDish }) {
 function PrepStepLine({ step, lines }: { step: PrepStepView; lines: RecipeCardDish['ingredientLines'] }) {
   const warning = /^(caution|warning|do not|don't)\b/i.test(step.text.trim());
   const temps = temperatureChecks(step);
-  const body = step.lead && step.text.toLowerCase().startsWith(step.lead.toLowerCase())
-    ? step.text.slice(step.lead.length).replace(/^[:.\s-]+/, '')
-    : step.text;
+  const leadIsStart = Boolean(step.lead && step.text.toLowerCase().startsWith(step.lead.toLowerCase()));
+  // Bold the opening of the step itself. Do not print the label and then the same words again.
+  const rest = leadIsStart ? step.text.slice(step.lead.length) : step.text;
   const content = (
     <span>
-      {step.lead ? <strong>{step.lead}</strong> : null}
-      {step.lead && body ? ' ' : null}
-      <HighlightedCookText text={body || step.text} lines={lines} />
+      {leadIsStart ? <strong>{step.lead}</strong> : null}
+      <HighlightedCookText text={leadIsStart ? rest : step.text} lines={lines} />
       {step.minutes > 0 ? <span className="cook-time"> · {step.minutes} min</span> : null}
       {step.donenessCue ? <span className="cook-cue"> · {step.donenessCue}</span> : null}
       {temps.map((temp) => (
