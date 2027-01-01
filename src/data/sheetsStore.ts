@@ -2,7 +2,12 @@
  * Reads and writes Scott's Google Sheet with the signed-in account's token.
  * The browser talks to Google directly. There is no camp server in the middle.
  *
- * Each save rewrites one tab. That is simple and safe at kitchen scale
+ * A full app load asks Google for the tab list once, then reads every needed
+ * tab in one values:batchGet call. Later readTable calls use that in-memory
+ * copy. A save updates the copy so the next screen does not spend another
+ * read. Parallel callers share the same in-flight load.
+ *
+ * Each save still rewrites one tab. That is simple and safe at kitchen scale
  * (hundreds of rows, not hundreds of thousands). Unknown columns are kept
  * because the repository sends back every header it read.
  */
@@ -10,6 +15,9 @@
 import type { TableStore } from './store';
 
 const SHEETS_ROOT = 'https://sheets.googleapis.com/v4/spreadsheets';
+/** How long a pop-out window may reuse the main window's last read. */
+const SHARED_CACHE_MS = 60_000;
+const SHARED_CACHE_KEY = 'gvc.sheets.book.v1';
 
 export class SheetsError extends Error {
   readonly status: number;
@@ -41,6 +49,97 @@ interface SheetsStoreOptions {
   spreadsheetId: string;
   getToken: () => string;
   fetchImpl?: typeof fetch;
+}
+
+interface SheetTab {
+  title: string;
+  sheetId: number | null;
+}
+
+interface BookCache {
+  tabs: SheetTab[];
+  tables: Map<string, string[][]>;
+  savedAt: number;
+}
+
+interface SharedBook {
+  spreadsheetId: string;
+  savedAt: number;
+  tabs: SheetTab[];
+  tables: Record<string, string[][]>;
+}
+
+/** One cache per spreadsheet, shared by every store in this window. */
+const books = new Map<string, BookCache>();
+const inflight = new Map<string, Promise<BookCache>>();
+
+/** Tests call this so one mocked spreadsheet does not leak into the next test. */
+export function resetSheetsCache(): void {
+  books.clear();
+  inflight.clear();
+}
+
+function cloneGrid(rows: string[][]): string[][] {
+  return rows.map((row) => [...row]);
+}
+
+function cellsToGrid(values: unknown[][] | undefined): string[][] {
+  return (values ?? []).map((row) => row.map((cell) => (cell === null || cell === undefined ? '' : String(cell))));
+}
+
+function popoutWindow(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.location.hash.includes('popout=1');
+  } catch {
+    return false;
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function readSharedBook(spreadsheetId: string): BookCache | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(SHARED_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SharedBook;
+    if (!parsed || parsed.spreadsheetId !== spreadsheetId || !parsed.tables || !Array.isArray(parsed.tabs)) return null;
+    if (Date.now() - parsed.savedAt > SHARED_CACHE_MS) return null;
+    const tables = new Map<string, string[][]>();
+    for (const [name, rows] of Object.entries(parsed.tables)) {
+      tables.set(name, cloneGrid(rows));
+    }
+    return { tabs: parsed.tabs, tables, savedAt: parsed.savedAt };
+  } catch {
+    return null;
+  }
+}
+
+function writeSharedBook(spreadsheetId: string, book: BookCache): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const tables: Record<string, string[][]> = {};
+    for (const [name, rows] of book.tables) tables[name] = cloneGrid(rows);
+    const payload: SharedBook = {
+      spreadsheetId,
+      savedAt: book.savedAt,
+      tabs: book.tabs,
+      tables,
+    };
+    localStorage.setItem(SHARED_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // A full disk or a private window should not block the kitchen screens.
+  }
+}
+
+function remember(spreadsheetId: string, book: BookCache): void {
+  book.savedAt = Date.now();
+  books.set(spreadsheetId, book);
+  writeSharedBook(spreadsheetId, book);
 }
 
 export function createSheetsStore(options: SheetsStoreOptions): TableStore {
@@ -87,42 +186,97 @@ export function createSheetsStore(options: SheetsStoreOptions): TableStore {
     return JSON.parse(text) as unknown;
   }
 
-  async function sheetId(name: string): Promise<number | null> {
+  async function fetchBook(): Promise<BookCache> {
     const payload = (await request('GET', '?fields=sheets(properties(sheetId,title))')) as {
       sheets?: { properties?: { sheetId?: number; title?: string } }[];
     };
-    const match = (payload.sheets ?? []).find((sheet) => sheet.properties?.title === name);
-    return match?.properties?.sheetId ?? null;
+    const tabs: SheetTab[] = (payload.sheets ?? [])
+      .map((sheet) => ({
+        title: sheet.properties?.title ?? '',
+        sheetId: sheet.properties?.sheetId ?? null,
+      }))
+      .filter((tab) => tab.title);
+
+    // Read every tab that exists, including a leftover Sheet1, in one request.
+    const needed = tabs.map((tab) => tab.title);
+    const tables = new Map<string, string[][]>();
+    if (needed.length > 0) {
+      // One read for every kitchen tab. Google counts this as a single values request.
+      const params = new URLSearchParams();
+      params.set('majorDimension', 'ROWS');
+      for (const name of needed) params.append('ranges', sheetRange(name, 'A1:ZZ5000'));
+      const batch = (await request('GET', `/values:batchGet?${params.toString()}`)) as {
+        valueRanges?: { values?: unknown[][] }[];
+      };
+      needed.forEach((name, index) => {
+        tables.set(name, cellsToGrid(batch.valueRanges?.[index]?.values));
+      });
+    }
+
+    const book: BookCache = { tabs, tables, savedAt: Date.now() };
+    remember(spreadsheetId, book);
+    return book;
+  }
+
+  async function loadBook(): Promise<BookCache> {
+    const cached = books.get(spreadsheetId);
+    if (cached) return cached;
+    const pending = inflight.get(spreadsheetId);
+    if (pending) return pending;
+
+    let shared = readSharedBook(spreadsheetId);
+    // A pop-out opens a second window. Give the main window a moment to finish
+    // its one read so the pop-out can reuse that copy instead of asking Google again.
+    if (!shared && popoutWindow()) {
+      for (let attempt = 0; attempt < 20 && !shared; attempt += 1) {
+        await wait(100);
+        shared = readSharedBook(spreadsheetId);
+      }
+    }
+    if (shared) {
+      books.set(spreadsheetId, shared);
+      return shared;
+    }
+
+    const work = fetchBook().finally(() => {
+      inflight.delete(spreadsheetId);
+    });
+    inflight.set(spreadsheetId, work);
+    return work;
+  }
+
+  function currentBook(): BookCache | undefined {
+    return books.get(spreadsheetId);
   }
 
   return {
     async listTables() {
-      const payload = (await request('GET', '?fields=sheets(properties(title))')) as {
-        sheets?: { properties?: { title?: string } }[];
-      };
-      return (payload.sheets ?? [])
-        .map((sheet) => sheet.properties?.title ?? '')
-        .filter(Boolean);
+      const book = await loadBook();
+      return book.tabs.map((tab) => tab.title);
     },
 
     async readTable(name) {
-      const range = encodeURIComponent(sheetRange(name, 'A1:ZZ5000'));
-      const payload = (await request('GET', `/values/${range}?majorDimension=ROWS`)) as {
-        values?: unknown[][];
-      };
-      return (payload.values ?? []).map((row) => row.map((cell) => (cell === null || cell === undefined ? '' : String(cell))));
+      const book = await loadBook();
+      return cloneGrid(book.tables.get(name) ?? []);
     },
 
     async writeTable(name, rows) {
       // Clear first so a shorter save does not leave deleted rows behind.
       const clearRange = encodeURIComponent(sheetRange(name, 'A1:ZZ5000'));
       await request('POST', `/values/${clearRange}:clear`, {});
-      if (rows.length === 0) return;
-      const writeRange = encodeURIComponent(sheetRange(name, 'A1'));
-      await request('PUT', `/values/${writeRange}?valueInputOption=RAW`, {
-        majorDimension: 'ROWS',
-        values: rows,
-      });
+      if (rows.length > 0) {
+        const writeRange = encodeURIComponent(sheetRange(name, 'A1'));
+        await request('PUT', `/values/${writeRange}?valueInputOption=RAW`, {
+          majorDimension: 'ROWS',
+          values: rows,
+        });
+      }
+      const book = currentBook() ?? (await loadBook());
+      book.tables.set(name, cloneGrid(rows));
+      if (!book.tabs.some((tab) => tab.title === name)) {
+        book.tabs.push({ title: name, sheetId: null });
+      }
+      remember(spreadsheetId, book);
     },
 
     async addTable(name) {
@@ -138,14 +292,29 @@ export function createSheetsStore(options: SheetsStoreOptions): TableStore {
           },
         ],
       });
+      const book = currentBook() ?? (await loadBook());
+      if (!book.tabs.some((tab) => tab.title === name)) {
+        book.tabs.push({ title: name, sheetId: null });
+      }
+      if (!book.tables.has(name)) book.tables.set(name, []);
+      remember(spreadsheetId, book);
     },
 
     async deleteTable(name) {
-      const id = await sheetId(name);
+      const book = currentBook() ?? (await loadBook());
+      const id = book.tabs.find((tab) => tab.title === name)?.sheetId ?? null;
       if (id === null) return;
       await request('POST', ':batchUpdate', {
         requests: [{ deleteSheet: { sheetId: id } }],
       });
+      book.tabs = book.tabs.filter((tab) => tab.title !== name);
+      book.tables.delete(name);
+      remember(spreadsheetId, book);
+    },
+
+    async invalidateReads() {
+      books.delete(spreadsheetId);
+      inflight.delete(spreadsheetId);
     },
   };
 }

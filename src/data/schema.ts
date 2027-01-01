@@ -26,6 +26,8 @@ export const TABLE_NAMES = [
   'GroupProfiles',
   'MealTasks',
   'Pantry',
+  'Orders',
+  'OrderLines',
 ] as const;
 
 export type TableName = (typeof TABLE_NAMES)[number];
@@ -230,7 +232,9 @@ export const TABLE_HEADERS: Record<TableName, readonly string[]> = {
   ],
   MealTasks: ['id', 'retreatMealId', 'task', 'sortOrder'],
   Pantry: ['id', 'ingredientId', 'storageLocation', 'quantity', 'unit', 'notes', 'updatedAt'],
+  Orders: ['id', 'retreatId', 'poNumber', 'status', 'deliveryDate', 'bufferPercent', 'createdAt', 'updatedAt', 'notes'],
+  OrderLines: ['id', 'orderId', 'ingredientId', 'productNumber', 'quantity', 'unit', 'source', 'note'],
 };
 
-/** Later ordering work. Not created yet. */
-export const FUTURE_TABLES = ['Orders', 'OrderLines', 'OrderReports'] as const;
+/** Named for later. Not created yet. */
+export const FUTURE_TABLES = ['OrderReports'] as const;

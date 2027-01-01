@@ -168,6 +168,8 @@ export function normalizeKitchen(data: Partial<KitchenData> | null | undefined):
     recipeNotes: source.recipeNotes ?? [],
     mealTasks: source.mealTasks ?? [],
     pantry: source.pantry ?? [],
+    orders: source.orders ?? [],
+    orderLines: source.orderLines ?? [],
     missingTables: source.missingTables ?? [],
   };
 }

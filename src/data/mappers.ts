@@ -10,6 +10,8 @@ import type {
   MealTask,
   MealTemplate,
   MealTemplateItem,
+  KitchenOrder,
+  OrderLine,
   PantryItem,
   Recipe,
   RecipeIngredient,
@@ -555,6 +557,7 @@ export function fromMealTask(item: MealTask): Row {
 }
 
 export function toPantryItem(row: Row): PantryItem {
+  const rawQuantity = (row.quantity ?? '').trim();
   return {
     id: text(row, 'id'),
     ingredientId: text(row, 'ingredientId'),
@@ -563,6 +566,7 @@ export function toPantryItem(row: Row): PantryItem {
     unit: text(row, 'unit'),
     notes: row.notes ?? '',
     updatedAt: text(row, 'updatedAt'),
+    quantityKnown: rawQuantity !== '',
   };
 }
 
@@ -571,9 +575,63 @@ export function fromPantryItem(item: PantryItem): Row {
     id: item.id,
     ingredientId: item.ingredientId,
     storageLocation: item.storageLocation.trim(),
-    quantity: fromAmount(item.quantity),
+    quantity: item.quantityKnown === false ? '' : fromAmount(item.quantity),
     unit: item.unit.trim(),
     notes: item.notes.trim(),
     updatedAt: item.updatedAt,
+  };
+}
+
+export function toKitchenOrder(row: Row): KitchenOrder {
+  return {
+    id: text(row, 'id'),
+    retreatId: text(row, 'retreatId'),
+    poNumber: text(row, 'poNumber'),
+    status: text(row, 'status'),
+    deliveryDate: text(row, 'deliveryDate'),
+    bufferPercent: amount(row, 'bufferPercent'),
+    createdAt: text(row, 'createdAt'),
+    updatedAt: text(row, 'updatedAt'),
+    notes: row.notes ?? '',
+  };
+}
+
+export function fromKitchenOrder(item: KitchenOrder): Row {
+  return {
+    id: item.id,
+    retreatId: item.retreatId,
+    poNumber: item.poNumber.trim(),
+    status: item.status.trim(),
+    deliveryDate: item.deliveryDate.trim(),
+    bufferPercent: fromAmount(item.bufferPercent),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+    notes: item.notes.trim(),
+  };
+}
+
+export function toOrderLine(row: Row): OrderLine {
+  return {
+    id: text(row, 'id'),
+    orderId: text(row, 'orderId'),
+    ingredientId: text(row, 'ingredientId'),
+    productNumber: text(row, 'productNumber'),
+    quantity: amount(row, 'quantity'),
+    unit: text(row, 'unit'),
+    source: text(row, 'source'),
+    note: row.note ?? '',
+  };
+}
+
+export function fromOrderLine(item: OrderLine): Row {
+  return {
+    id: item.id,
+    orderId: item.orderId,
+    ingredientId: item.ingredientId,
+    productNumber: item.productNumber.trim(),
+    quantity: fromAmount(item.quantity),
+    unit: item.unit.trim(),
+    source: item.source.trim(),
+    note: item.note.trim(),
   };
 }

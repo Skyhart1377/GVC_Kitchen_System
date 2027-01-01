@@ -16,7 +16,6 @@ import { backwardsTimeline, laterToday, lineCost, varietyWarnings } from '../dom
 import { dietaryChips, mealHeadcount, retreatHeadcount } from '../domain/scaling';
 import { validateRetreat } from '../domain/validate';
 import { createId } from '../data/ids';
-import { allDayDrinksLabel } from '../domain/calendar';
 import { href, type RetreatView } from './router';
 import { usePageQuery } from './search';
 import { RetreatCalendar } from './retreat-calendar';
@@ -93,7 +92,7 @@ function RetreatView({ retreat, view }: { retreat: Retreat; view: RetreatView })
     <Page>
       <PageHead
         title={retreat.name}
-        lede={`${retreat.eventType ? `${retreat.eventType} · ` : ''}${retreat.season} ${retreat.year} · ${formatDateRange(retreat.startDate, retreat.endDate)} · All-day drinks: ${allDayDrinksLabel(retreat.allDayDrinks)}`}
+        lede={`${retreat.eventType ? `${retreat.eventType} · ` : ''}${retreat.season} ${retreat.year} · ${formatDateRange(retreat.startDate, retreat.endDate)}`}
       />
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {archived ? (

@@ -11,8 +11,10 @@ import type {
   GroupProfile,
   Ingredient,
   KitchenData,
+  KitchenOrder,
   MealTemplate,
   MealTemplateItem,
+  OrderLine,
   Recipe,
   RecipeIngredient,
   RecipeSwap,
@@ -50,10 +52,14 @@ import {
   fromMealTask,
   fromPantryItem,
   fromRecipeNote,
+  fromKitchenOrder,
+  fromOrderLine,
   toGroupProfile,
   toMealTask,
   toPantryItem,
   toRecipeNote,
+  toKitchenOrder,
+  toOrderLine,
 } from './mappers';
 import { TABLE_HEADERS, TABLE_NAMES, type TableName } from './schema';
 import type { TableStore } from './store';
@@ -99,6 +105,8 @@ export class KitchenRepository {
       groupProfiles,
       mealTasks,
       pantry,
+      orders,
+      orderLines,
     ] = await Promise.all([
       readIf('Ingredients', toIngredient),
       readIf('Recipes', toRecipe),
@@ -116,6 +124,8 @@ export class KitchenRepository {
       readIf('GroupProfiles', toGroupProfile),
       readIf('MealTasks', toMealTask),
       readIf('Pantry', toPantryItem),
+      readIf('Orders', toKitchenOrder),
+      readIf('OrderLines', toOrderLine),
     ]);
 
     return {
@@ -135,6 +145,8 @@ export class KitchenRepository {
       groupProfiles,
       mealTasks,
       pantry,
+      orders,
+      orderLines,
       missingTables: [...missingTables],
     };
   }
@@ -237,6 +249,14 @@ export class KitchenRepository {
     await this.replaceChildren('RetreatMeals', 'retreatId', id, []);
     await this.replaceChildren('SnapshotRecipes', 'retreatId', id, []);
     await this.replaceChildren('SnapshotSwaps', 'retreatId', id, []);
+    const orders = await this.readRows('Orders');
+    const orderIds = new Set(orders.filter((row) => row.retreatId === id).map((row) => row.id));
+    await this.replaceChildren('Orders', 'retreatId', id, []);
+    if (orderIds.size > 0) {
+      const { headers, rows } = await this.readBundle('OrderLines');
+      const kept = rows.filter((row) => !orderIds.has(row.orderId ?? ''));
+      await this.store.writeTable('OrderLines', rowsToGrid(headers, kept));
+    }
     if (snapshotIds.size > 0) {
       const { headers, rows } = await this.readBundle('SnapshotRecipeIngredients');
       const kept = rows.filter((row) => !snapshotIds.has(row.snapshotRecipeId ?? ''));
@@ -288,8 +308,15 @@ export class KitchenRepository {
     await this.replaceChildren('MealTasks', 'retreatMealId', mealId, tasks.map(fromMealTask));
   }
 
-  async savePantryItem(item: { id: string; ingredientId: string; storageLocation: string; quantity: number; unit: string; notes: string; updatedAt: string }, now = new Date().toISOString()): Promise<void> {
-    await this.upsertPlain('Pantry', item.id, fromPantryItem({ ...item, updatedAt: now }));
+  async savePantryItem(item: { id: string; ingredientId: string; storageLocation: string; quantity: number; unit: string; notes: string; updatedAt: string; quantityKnown?: boolean }, now = new Date().toISOString()): Promise<void> {
+    await this.upsertPlain('Pantry', item.id, fromPantryItem({ ...item, quantityKnown: item.quantityKnown !== false, updatedAt: now }));
+  }
+
+  /** Saves one order header and replaces that order's lines. Older orders stay. */
+  async saveOrder(order: KitchenOrder, lines: OrderLine[], now = new Date().toISOString()): Promise<void> {
+    await this.upsert('Orders', order.id, fromKitchenOrder(order), now);
+    const kept = lines.map((line) => fromOrderLine({ ...line, orderId: order.id }));
+    await this.replaceChildren('OrderLines', 'orderId', order.id, kept);
   }
 
   async deletePantryItem(id: string): Promise<void> {
